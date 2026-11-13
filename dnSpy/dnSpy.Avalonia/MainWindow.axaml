@@ -8,6 +8,14 @@
         Icon="avares://dnSpy.Avalonia/Images/dnSpy.ico"
         Width="1280" Height="800"
         DragDrop.AllowDrop="True">
+  <Window.Styles>
+    <!-- Compact headers for the document and tool tabs, the Fluent theme's are very big -->
+    <Style Selector="TabControl#tabControl TabItem, TabControl#toolTabControl TabItem">
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="MinHeight" Value="28" />
+      <Setter Property="Padding" Value="8,2" />
+    </Style>
+  </Window.Styles>
   <DockPanel>
     <DockPanel DockPanel.Dock="Top" LastChildFill="False">
       <Menu DockPanel.Dock="Left">
@@ -41,8 +49,16 @@
           <MenuItem x:Name="showInHexEditorMenuItem" Header="_Show in Hex Editor" Click="ShowInHexEditor_Click" />
         </MenuItem>
         <MenuItem Header="_View">
+          <MenuItem Header="_New Tab" InputGesture="Ctrl+T" Click="NewTab_Click" />
+          <MenuItem Header="_Close Tab" InputGesture="Ctrl+W" Click="CloseTab_Click" />
+          <MenuItem Header="Close _All Tabs" Click="CloseAllTabs_Click" />
+          <Separator />
+          <MenuItem Header="A_nalyzer" Click="ShowAnalyzer_Click" />
+          <Separator />
           <MenuItem Header="_Back" InputGesture="Alt+Left" Click="Back_Click" />
           <MenuItem Header="_Forward" InputGesture="Alt+Right" Click="Forward_Click" />
+          <Separator />
+          <MenuItem Header="_Search" InputGesture="Ctrl+Shift+K" Click="Search_Click" />
           <Separator />
           <MenuItem Header="_Theme">
             <MenuItem Header="_System" Click="ThemeSystem_Click" />
@@ -79,11 +95,13 @@
         </TreeView.ItemTemplate>
       </TreeView>
       <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
-      <TabControl x:Name="tabControl" Grid.Column="2" Padding="0">
-        <TabItem Header="Code">
-          <c:CodeViewer x:Name="codeViewer" />
-        </TabItem>
-      </TabControl>
+      <!-- The tool panel row is hidden until a tool (eg. the analyzer) is shown, see MainWindow.ToolPanels.cs -->
+      <Grid x:Name="rightGrid" Grid.Column="2" RowDefinitions="*,0,0">
+        <!-- Document tabs (see MainWindow.Tabs.cs) and hex editor tabs -->
+        <TabControl x:Name="tabControl" Grid.Row="0" Padding="0" SelectionChanged="TabControl_SelectionChanged" />
+        <GridSplitter x:Name="toolPanelSplitter" Grid.Row="1" ResizeDirection="Rows" IsVisible="False" />
+        <TabControl x:Name="toolTabControl" Grid.Row="2" Padding="0" IsVisible="False" />
+      </Grid>
     </Grid>
   </DockPanel>
 </Window>

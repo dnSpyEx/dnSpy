@@ -123,7 +123,7 @@ namespace dnSpy.Avalonia {
 			}
 		}
 
-		void EditSettings_Click(object? sender, RoutedEventArgs e) => EditSettings(codeViewer.IsKeyboardFocusWithin);
+		void EditSettings_Click(object? sender, RoutedEventArgs e) => EditSettings(CodeViewer.IsKeyboardFocusWithin);
 
 		internal void EditSettings(bool fromCodeViewer) {
 			var target = GetEditSettingsTarget(fromCodeViewer);
@@ -215,8 +215,8 @@ namespace dnSpy.Avalonia {
 		// The method whose body is edited: the selected method node or the method at the caret in the code viewer
 		MethodDef? GetEditMethodBodyTarget(bool fromCodeViewer) => GetEditTarget(fromCodeViewer).member as MethodDef;
 
-		void EditMethodBody_Click(object? sender, RoutedEventArgs e) => EditMethodBody(codeViewer.IsKeyboardFocusWithin);
-		void ReplaceMethodBodyWithStub_Click(object? sender, RoutedEventArgs e) => ReplaceMethodBodyWithStub(codeViewer.IsKeyboardFocusWithin);
+		void EditMethodBody_Click(object? sender, RoutedEventArgs e) => EditMethodBody(CodeViewer.IsKeyboardFocusWithin);
+		void ReplaceMethodBodyWithStub_Click(object? sender, RoutedEventArgs e) => ReplaceMethodBodyWithStub(CodeViewer.IsKeyboardFocusWithin);
 
 		internal void EditMethodBody(bool fromCodeViewer) {
 			if (GetEditMethodBodyTarget(fromCodeViewer) is not MethodDef method)

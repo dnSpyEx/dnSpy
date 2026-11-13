@@ -51,6 +51,9 @@ namespace dnSpy.Extension {
 		}
 		LoadedExtension[]? loadedExtensions = null;
 
+		// Called when an extension's IAutoLoaded or IExtension part throws. The exception isn't caught if it's null.
+		public Action<Exception>? ExceptionHandler { get; set; }
+
 		[ImportingConstructor]
 		ExtensionService([ImportMany] IEnumerable<Lazy<IAutoLoaded, IAutoLoadedMetadata>> mefAutoLoaded, [ImportMany] IEnumerable<Lazy<IExtension, IExtensionMetadata>> extensions) {
 			this.mefAutoLoaded = mefAutoLoaded.OrderBy(a => a.Metadata.Order).ToArray();
@@ -68,13 +71,30 @@ namespace dnSpy.Extension {
 
 		void LoadAutoLoaded(AutoLoadedLoadType loadType) {
 			foreach (var m in mefAutoLoaded.Where(a => a.Metadata.LoadType == loadType)) {
-				var o = m.Value;
+				try {
+					var o = m.Value;
+				}
+				catch (Exception ex) when (HandleException(ex)) {
+				}
 			}
 		}
 
 		void NotifyExtensions(ExtensionEvent @event, object? obj) {
-			foreach (var m in extensions)
-				m.Value.OnEvent(@event, obj);
+			foreach (var m in extensions) {
+				try {
+					m.Value.OnEvent(@event, obj);
+				}
+				catch (Exception ex) when (HandleException(ex)) {
+				}
+			}
+		}
+
+		bool HandleException(Exception ex) {
+			var handler = ExceptionHandler;
+			if (handler is null)
+				return false;
+			handler(ex);
+			return true;
 		}
 
 		public void OnAppLoaded() {

@@ -141,8 +141,15 @@ namespace dnSpy.Avalonia.Editing {
 			ModifiedStateChanged?.Invoke(this, EventArgs.Empty);
 		}
 
-		// Writes the module to a file. If options is null, the WPF save module dialog's defaults are used.
+		// Writes the module to a file and marks it as saved. If options is null, the WPF save module dialog's defaults are used.
 		public void Save(ModuleDef module, string filename, ModuleWriterOptionsBase? options = null) {
+			Write(module, filename, options);
+			MarkAsSaved(module, filename);
+		}
+
+		// Writes the module to a file. It can be called on any thread, call MarkAsSaved() on the UI thread afterwards.
+		// If options is null, the WPF save module dialog's defaults are used.
+		public void Write(ModuleDef module, string filename, ModuleWriterOptionsBase? options = null) {
 			filename = Path.GetFullPath(filename);
 			// dnlib reads the file lazily (memory mapped I/O) so the file can't be overwritten until that's disabled
 			foreach (var document in documentService.GetDocuments().SelectMany(a => a.GetAllChildrenAndSelf())) {
@@ -183,11 +190,23 @@ namespace dnSpy.Avalonia.Editing {
 				if (File.Exists(tempPdb))
 					File.Delete(tempPdb);
 			}
+		}
 
-			if (StringComparer.OrdinalIgnoreCase.Equals(module.Location, filename) || string.IsNullOrEmpty(module.Location)) {
-				modifiedCounts.Remove(module);
-				ModifiedStateChanged?.Invoke(this, EventArgs.Empty);
+		// Called on the UI thread after Write(). The module isn't modified anymore if it was saved to its own file. A
+		// module that had no file (eg. a new netmodule) now has one, like WPF.
+		public void MarkAsSaved(ModuleDef module, string filename) {
+			filename = Path.GetFullPath(filename);
+			if (string.IsNullOrEmpty(module.Location)) {
+				module.Location = filename;
+				foreach (var document in documentService.GetDocuments().SelectMany(a => a.GetAllChildrenAndSelf())) {
+					if (document.ModuleDef == module && string.IsNullOrEmpty(document.Filename))
+						document.Filename = filename;
+				}
 			}
+			else if (!StringComparer.OrdinalIgnoreCase.Equals(module.Location, filename))
+				return;
+			modifiedCounts.Remove(module);
+			ModifiedStateChanged?.Invoke(this, EventArgs.Empty);
 		}
 	}
 }

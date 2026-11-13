@@ -12,6 +12,12 @@ Work to make dnSpy run on Linux and macOS: the cross-platform `dnSpy.Console`, t
 - [x] `dnSpy.Avalonia` browser, code editing, hex editor and most AsmEditor dialogs, with a headless smoke test (`./build.sh avalonia-test`)
 - [x] Edit-code compile fix (CS8055, `SourceText` needs an encoding for PDB emit)
 - [x] Shared Rider run configurations in `.run/`
+- [x] `dnSpy.Avalonia` tabs, search, analyzer and extension loading (`*.ax.dll`, `dnSpy.Contracts.Avalonia` menu commands, `Example3.Avalonia.Extension`)
+- [x] `-h`/`--help` option for `dnSpy.Console`, with a string in every resx language
+- [x] `dnSpy.Console` finds the WPF reference assemblies and installed .NET runtime assemblies automatically, so BAML doesn't need `--asm-path` on Linux/macOS
+- [x] `dnSpy.Avalonia` image, icon and ImageListStreamer resource element dialogs without System.Drawing/WinForms (Skia decodes the images, `ImageListStreamerSerializer` reads and writes comctl32 image lists)
+- [x] `dnSpy.Avalonia` Save Resources commands (Save, Raw Save, with or without sub dirs)
+- [x] `dnSpy.Avalonia` Save All shows the Save Module dialog (one module) or the Save Modules dialog with each module's options (several modules)
 
 ## Correctness
 
@@ -26,17 +32,10 @@ Work to make dnSpy run on Linux and macOS: the cross-platform `dnSpy.Console`, t
 
 ## Avalonia GUI
 
-- [ ] Tabs
-- [ ] Search
-- [ ] Analyzer
-- [ ] Extension loading
-- [ ] Image, icon and ImageListStreamer resource element dialogs (need a System.Drawing/WinForms replacement)
-- [ ] Save Resources commands
-- [ ] Options dialog for Save All (it uses the default options)
 - [ ] Debugger: COM wrappers, then CoreCLR launch/attach, then Mono/Unity
+  - COM wrappers: the 132 `[ComImport]` interfaces in `dnSpy.Debugger.DotNet.CorDebug/dndbg/COM` (CorDebug, MetaHost, metadata) need source generated `ComWrappers` (`[GeneratedComInterface]`), built-in COM interop only exists on Windows. `libdbgshim`/`libmscordbi` provide `ICorDebug` on Linux/macOS.
+  - The four debugger projects are WPF projects (`UseWPF`), the engine needs to be split from the UI like the `*.Core` projects, then the Avalonia GUI needs its own debugger windows (breakpoints, call stack, locals, threads, modules).
 
 ## Console and CI
 
-- [ ] A real `--help` option for `dnSpy.Console` (needs a string in every resx language)
-- [ ] Find the WPF reference assemblies automatically for BAML on Linux/macOS, so `--asm-path` isn't needed
 - [ ] Check that the macOS and Windows CI jobs, `build.ps1 console` and the Wine notes in the README work

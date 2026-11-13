@@ -49,15 +49,37 @@
     <Compile Include="..\Roslyn\dnSpy.Roslyn\Compiler\FrameworkDetector.cs" Link="Editing\FrameworkDetector.cs" />
   </ItemGroup>
 
+  <!-- The analyzer nodes are shared with the WPF analyzer (Extensions/dnSpy.Analyzer). They're compiled
+  against the Avalonia base classes in Analyzer/AnalyzerTreeNodeData.cs, the WPF base classes, tree view
+  helpers and commands are left out. -->
+  <PropertyGroup>
+    <DnSpyAnalyzerDir>..\..\Extensions\dnSpy.Analyzer\</DnSpyAnalyzerDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(DnSpyAnalyzerDir)TreeNodes\*.cs" Exclude="$(DnSpyAnalyzerDir)TreeNodes\AnalyzerTreeNodeData.cs;$(DnSpyAnalyzerDir)TreeNodes\AsyncFetchChildrenHelper.cs;$(DnSpyAnalyzerDir)TreeNodes\Commands.cs;$(DnSpyAnalyzerDir)TreeNodes\IAnalyzerTreeNodeDataContext.cs;$(DnSpyAnalyzerDir)TreeNodes\SearchNode.cs" LinkBase="Analyzer\TreeNodes" />
+    <Compile Include="$(DnSpyAnalyzerDir)TreeTraversal.cs" Link="Analyzer\TreeTraversal.cs" />
+    <Compile Include="$(DnSpyAnalyzerDir)Properties\dnSpy.Analyzer.Resources.Designer.cs" Link="Analyzer\Properties\dnSpy.Analyzer.Resources.Designer.cs" />
+    <!-- Same resource names as in dnSpy.Analyzer.x.dll so the designer class finds them -->
+    <EmbeddedResource Include="$(DnSpyAnalyzerDir)Properties\dnSpy.Analyzer.Resources*.resx" LinkBase="Analyzer\Properties" LogicalName="dnSpy.Analyzer.Properties.%(Filename).resources" />
+  </ItemGroup>
+
   <!-- The XAML compiler re-signs the assembly with the key file which needs SHA-1. That fails where
   Directory.Build.targets uses public signing (eg. Fedora) so keep the public signature instead. -->
   <Target Name="DnSpyKeepPublicSignature" BeforeTargets="CompileAvaloniaXaml" Condition=" '$(PublicSign)' == 'true' ">
     <PropertyGroup>
+      <DnSpyOriginalDelaySign>$(DelaySign)</DnSpyOriginalDelaySign>
       <DelaySign>true</DelaySign>
+    </PropertyGroup>
+  </Target>
+  <!-- The satellite assemblies (analyzer strings) are compiled later and Csc rejects PublicSign + DelaySign -->
+  <Target Name="DnSpyRestoreDelaySign" AfterTargets="CompileAvaloniaXaml" Condition=" '$(PublicSign)' == 'true' ">
+    <PropertyGroup>
+      <DelaySign>$(DnSpyOriginalDelaySign)</DelaySign>
     </PropertyGroup>
   </Target>
 
   <ItemGroup>
+    <ProjectReference Include="..\dnSpy.Contracts.Avalonia\dnSpy.Contracts.Avalonia.csproj" />
     <ProjectReference Include="..\dnSpy.Contracts.DnSpy.Core\dnSpy.Contracts.DnSpy.Core.csproj" />
     <ProjectReference Include="..\dnSpy.Contracts.Logic\dnSpy.Contracts.Logic.csproj" />
     <ProjectReference Include="..\dnSpy.Core\dnSpy.Core.csproj" />

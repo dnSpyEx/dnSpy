@@ -35,15 +35,6 @@ using dnSpy.Contracts.Utilities;
 using dnSpy.Properties;
 
 namespace dnSpy.Search {
-	enum SearchLocation {
-		AllFiles,
-		SelectedFiles,
-		AllFilesInSameDir,
-		SelectedType,
-
-		Last,
-	}
-
 	sealed class SearchControlVM : ViewModelBase {
 		const int DEFAULT_DELAY_SEARCH_MS = 500;
 

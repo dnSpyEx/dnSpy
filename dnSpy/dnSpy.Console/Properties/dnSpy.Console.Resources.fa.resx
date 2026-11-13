@@ -321,4 +321,7 @@
   <data name="CmdLineDescription_SdkProject" xml:space="preserve">
     <value>ایجاد فایل‌های پروژه به سبک SDK</value>
   </data>
+  <data name="CmdLineDescription_Help" xml:space="preserve">
+    <value>نمایش این راهنما و خروج</value>
+  </data>
 </root>

@@ -26,6 +26,8 @@ using dnlib.DotNet;
 using dnlib.DotNet.Resources;
 using dnlib.PE;
 using dnSpy.AsmEditor.Commands;
+using dnSpy.AsmEditor.Resources;
+using dnSpy.Avalonia.AsmEditor;
 using dnSpy.Avalonia.Controls;
 using dnSpy.Contracts.Decompiler;
 using dnSpy.Contracts.Documents;
@@ -224,19 +226,27 @@ namespace dnSpy.Avalonia.TreeNodes {
 		public override object? Reference => resource;
 		// Editing a resource element creates a new embedded resource with the same name
 		protected override object? ReuseKey => resource.Name.String;
-		protected override string ImageName => IsResourceSet ? DsImageStrings.SourceFileGroup : resource.ResourceType == ResourceType.Embedded ? DsImageStrings.BinaryFile : DsImageStrings.Reference;
+		protected override string ImageName =>
+			IsResourceSet ? DsImageStrings.SourceFileGroup :
+			resource is EmbeddedResource ? (IsImage ? DsImageStrings.Image : DsImageStrings.BinaryFile) :
+			DsImageStrings.Reference;
 		public bool IsResourceSet => ResourceChanges.IsResourceSet(resource);
 		protected override bool HasChildren => IsResourceSet;
+		// An image file (png, ico, ...)
+		public bool IsImage => isImage ??= resource is EmbeddedResource er && !IsResourceSet && ResourceDataUtils.CouldBeImage(er);
+		bool? isImage;
 
 		protected override void UpdateFrom(TreeNode newNode) {
 			var other = (ResourceNode)newNode;
 			if (other.resource != resource) {
 				resource = other.resource;
 				resourceElementSet = null;
+				isImage = null;
 			}
 		}
 
-		ResourceElementSet? GetResourceElementSet() {
+		// The .resources file's elements or null if it's not a .resources file
+		public ResourceElementSet? GetResourceElementSet() {
 			if (resourceElementSet is null && resource is EmbeddedResource er && IsResourceSet) {
 				try {
 					resourceElementSet = ResourceChanges.ReadResourceSet(module, er);
@@ -260,7 +270,7 @@ namespace dnSpy.Avalonia.TreeNodes {
 			WriteInfo(ctx, resource);
 			if (GetResourceElementSet() is ResourceElementSet set) {
 				foreach (var element in set.ResourceElements)
-					ResourceElementNode.WriteInfo(ctx, element);
+					ResourceElementNode.WriteInfo(ctx, module, element);
 			}
 		}
 
@@ -268,7 +278,8 @@ namespace dnSpy.Avalonia.TreeNodes {
 			var name = NameUtilities.CleanName(resource.Name);
 			switch (resource) {
 			case EmbeddedResource er:
-				ctx.Decompiler.WriteCommentLine(ctx.Output, $"{name} ({er.Length} bytes, {er.Attributes & ManifestResourceAttributes.VisibilityMask})");
+				var imageInfo = ResourceDataUtils.CouldBeImage(er) && !ResourceChanges.IsResourceSet(er) && ImageUtils.TryDecode(er.CreateReader().ToArray()) is Bgra32Image image ? $"image {image.Width}x{image.Height}, " : string.Empty;
+				ctx.Decompiler.WriteCommentLine(ctx.Output, $"{name} ({imageInfo}{er.Length} bytes, {er.Attributes & ManifestResourceAttributes.VisibilityMask})");
 				break;
 			case AssemblyLinkedResource alr:
 				ctx.Decompiler.WriteCommentLine(ctx.Output, $"{name} => {NameUtilities.CleanName(alr.Assembly.FullName)}");
@@ -286,7 +297,7 @@ namespace dnSpy.Avalonia.TreeNodes {
 	// An element in a .resources file
 	sealed class ResourceElementNode : TreeNode {
 		public ResourceNode ResourceNode { get; }
-		public ResourceElement ResourceElement { get; }
+		public ResourceElement ResourceElement { get; private set; }
 
 		public ResourceElementNode(TreeNodeContext context, ResourceNode resourceNode, ResourceElement resourceElement) : base(context) {
 			ResourceNode = resourceNode;
@@ -295,19 +306,40 @@ namespace dnSpy.Avalonia.TreeNodes {
 
 		public override object? Reference => ResourceElement;
 		protected override object? ReuseKey => ResourceElement.Name;
-		protected override string ImageName => ResourceElement.ResourceData.Code switch {
-			ResourceTypeCode.String => DsImageStrings.String,
-			ResourceTypeCode.ByteArray or ResourceTypeCode.Stream => DsImageStrings.BinaryFile,
-			ResourceTypeCode.UserTypes => DsImageStrings.UserDefinedDataType,
-			_ => DsImageStrings.FieldPublic,
+		protected override string ImageName => Kind switch {
+			ResourceElementKind.Image or ResourceElementKind.SerializedImage or ResourceElementKind.ImageListStreamer => DsImageStrings.Image,
+			_ => ResourceElement.ResourceData.Code switch {
+				ResourceTypeCode.String => DsImageStrings.String,
+				ResourceTypeCode.ByteArray or ResourceTypeCode.Stream => DsImageStrings.BinaryFile,
+				ResourceTypeCode.UserTypes => DsImageStrings.UserDefinedDataType,
+				_ => DsImageStrings.FieldPublic,
+			},
 		};
+
+		// The kind decides which dialog edits the element
+		public ResourceElementKind Kind => kind ??= ResourceDataUtils.GetKind(ResourceNode.Module, ResourceElement);
+		ResourceElementKind? kind;
+
+		// The element was edited (a new element with the same name)
+		protected override void UpdateFrom(TreeNode newNode) {
+			var other = (ResourceElementNode)newNode;
+			if (other.ResourceElement != ResourceElement) {
+				ResourceElement = other.ResourceElement;
+				kind = null;
+			}
+		}
 
 		protected override void WriteText(ColoredText output, IDecompiler decompiler) => output.Write(BoxedTextColor.Text, NameUtilities.CleanName(ResourceElement.Name));
 
-		public override void Decompile(in DecompileContext ctx) => WriteInfo(ctx, ResourceElement);
+		public override void Decompile(in DecompileContext ctx) => WriteInfo(ctx, ResourceNode.Module, ResourceElement);
 
-		internal static void WriteInfo(in DecompileContext ctx, ResourceElement element) {
+		internal static void WriteInfo(in DecompileContext ctx, ModuleDef module, ResourceElement element) {
 			var name = NameUtilities.CleanName(element.Name);
+			string? imageInfo = GetImageInfo(module, element);
+			if (imageInfo is not null) {
+				ctx.Decompiler.WriteCommentLine(ctx.Output, $"{name} = {imageInfo}");
+				return;
+			}
 			string value = element.ResourceData switch {
 				BuiltInResourceData { Data: string str } => "\"" + str.Replace("\r", "\\r").Replace("\n", "\\n") + "\"",
 				BuiltInResourceData { Data: byte[] bytes } => $"byte[{bytes.Length}]",
@@ -316,6 +348,24 @@ namespace dnSpy.Avalonia.TreeNodes {
 				var data => data.ToString() ?? string.Empty,
 			};
 			ctx.Decompiler.WriteCommentLine(ctx.Output, $"{name} = {value}");
+		}
+
+		// "image 16x16 (...)" or "ImageListStreamer, 3 images 16x16" or null if it's not an image
+		static string? GetImageInfo(ModuleDef module, ResourceElement element) {
+			switch (ResourceDataUtils.GetKind(module, element)) {
+			case ResourceElementKind.Image:
+			case ResourceElementKind.SerializedImage:
+				var data = ResourceDataUtils.GetImageData(module, element);
+				var image = ImageUtils.TryDecode(data);
+				// The type without the assembly name
+				var type = element.ResourceData is BinaryResourceData binData ? binData.TypeName.Split(',')[0].Trim() : element.ResourceData.Code.ToString();
+				return image is null ? null : $"image {image.Width}x{image.Height} ({type}, {data!.Length} bytes)";
+			case ResourceElementKind.ImageListStreamer:
+				var list = ImageListStreamerSerializer.TryRead(module, element);
+				return list is null ? null : $"ImageListStreamer, {list.Images.Count} image(s) {list.ImageWidth}x{list.ImageHeight}, {(int)list.ColorDepth}-bit";
+			default:
+				return null;
+			}
 		}
 	}
 }

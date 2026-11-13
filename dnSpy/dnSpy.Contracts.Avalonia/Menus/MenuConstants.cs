@@ -17,31 +17,24 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-namespace dnSpy.Search {
-	enum SearchType {
-		AssemblyDef,
-		ModuleDef,
-		Namespace,
-		TypeDef,
-		FieldDef,
-		MethodDef,
-		PropertyDef,
-		EventDef,
-		ParamDef,
-		Local,
-		ParamLocal,
-		AssemblyRef,
-		ModuleRef,
-		Resource,
-		GenericTypeDef,
-		NonGenericTypeDef,
-		EnumTypeDef,
-		InterfaceTypeDef,
-		ClassTypeDef,
-		StructTypeDef,
-		DelegateTypeDef,
-		Member,
-		Any,
-		Literal,
+namespace dnSpy.Contracts.Avalonia.Menus {
+	/// <summary>
+	/// Names of the main window's top-level menus
+	/// </summary>
+	public static class MenuConstants {
+		/// <summary>
+		/// File menu
+		/// </summary>
+		public const string MAIN_MENU_FILE = "_File";
+
+		/// <summary>
+		/// Edit menu
+		/// </summary>
+		public const string MAIN_MENU_EDIT = "_Edit";
+
+		/// <summary>
+		/// View menu
+		/// </summary>
+		public const string MAIN_MENU_VIEW = "_View";
 	}
 }

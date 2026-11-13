@@ -173,6 +173,7 @@ namespace dnSpy_Console {
 		bool decompileBaml = true;
 		bool colorizeOutput;
 		bool sdkProject;
+		bool showHelp;
 		Guid projectGuid = Guid.NewGuid();
 		int numThreads;
 		int mdToken;
@@ -188,7 +189,7 @@ namespace dnSpy_Console {
 		string language = DecompilerConstants.LANGUAGE_CSHARP.ToString();
 		readonly DecompilationContext decompilationContext;
 		readonly ModuleContext moduleContext;
-		readonly AssemblyResolver assemblyResolver;
+		readonly ConsoleAssemblyResolver assemblyResolver;
 		readonly IBamlDecompiler? bamlDecompiler;
 		readonly HashSet<string> reservedOptions;
 #if NET
@@ -207,8 +208,11 @@ namespace dnSpy_Console {
 			userGacPaths = new List<string>();
 			gacFiles = new List<string>();
 			decompilationContext = new DecompilationContext();
-			moduleContext = ModuleDef.CreateModuleContext(); // Same as dnSpy.exe
-			assemblyResolver = (AssemblyResolver)moduleContext.AssemblyResolver;
+			// Same as ModuleDef.CreateModuleContext() (used by dnSpy.exe) but it also searches the .NET runtimes and reference assemblies
+			moduleContext = new ModuleContext();
+			assemblyResolver = new ConsoleAssemblyResolver(moduleContext);
+			moduleContext.AssemblyResolver = assemblyResolver;
+			moduleContext.Resolver = new Resolver(assemblyResolver);
 			assemblyResolver.EnableFrameworkRedirect = false; // Same as dnSpy.exe
 			assemblyResolver.FindExactMatch = true; // Same as dnSpy.exe
 			assemblyResolver.EnableTypeDefCache = true;
@@ -266,6 +270,10 @@ namespace dnSpy_Console {
 		public int Run(string[] args) {
 			try {
 				ParseCommandLine(args);
+				if (showHelp) {
+					PrintHelp();
+					return 0;
+				}
 				if (allLanguages.Length == 0)
 					throw new ErrorException(dnSpy_Console_Resources.NoLanguagesFound);
 				if (GetLanguageOrNull() is null)
@@ -332,6 +340,7 @@ namespace dnSpy_Console {
 			}
 		}
 		static readonly UsageInfo[] usageInfos = new UsageInfo[] {
+			new UsageInfo("-h, --help", null, dnSpy_Console_Resources.CmdLineDescription_Help),
 			new UsageInfo("--sdk-project", null, dnSpy_Console_Resources.CmdLineDescription_SdkProject),
 			new UsageInfo("--asm-path", dnSpy_Console_Resources.CmdLinePath, dnSpy_Console_Resources.CmdLineDescription_AsmPath),
 			new UsageInfo("--user-gac", dnSpy_Console_Resources.CmdLinePath, dnSpy_Console_Resources.CmdLineDescription_UserGAC),
@@ -458,6 +467,7 @@ namespace dnSpy_Console {
 			"md",
 			"gac-file",
 			"project-guid",
+			"help",
 		};
 
 		void ParseCommandLine(string[] args) {
@@ -487,6 +497,12 @@ namespace dnSpy_Console {
 					case "--":
 						canParseCommands = false;
 						break;
+
+					case "-h":
+					case "-?":
+					case "--help":
+						showHelp = true;
+						return;
 
 					case "-r":
 					case "--recursive":
@@ -859,7 +875,7 @@ namespace dnSpy_Console {
 			var oldFindExactMatch = assemblyResolver.FindExactMatch;
 			assemblyResolver.FindExactMatch = false;
 			foreach (var asmName in gacFiles) {
-				var asm = assemblyResolver.Resolve(new AssemblyNameInfo(asmName), null);
+				var asm = ((IAssemblyResolver)assemblyResolver).Resolve(new AssemblyNameInfo(asmName), null);
 				if (asm is null)
 					throw new ErrorException(string.Format(dnSpy_Console_Resources.CouldNotResolveGacFileX, asmName));
 				yield return CreateProjectModuleOptions(asm.ManifestModule);
@@ -969,7 +985,7 @@ namespace dnSpy_Console {
 
 		ProjectModuleOptions CreateProjectModuleOptions(ModuleDef mod) {
 			mod.EnableTypeDefFindCache = true;
-			((AssemblyResolver)moduleContext.AssemblyResolver).AddToCache(mod);
+			assemblyResolver.AddToCache(mod);
 			AddSearchPath(Path.GetDirectoryName(mod.Location)!);
 			var proj = new ProjectModuleOptions(mod, GetLanguage(), decompilationContext);
 			proj.DontReferenceStdLib = !addCorlibRef;

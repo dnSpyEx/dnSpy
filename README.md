@@ -53,7 +53,7 @@ On Windows use `./build.ps1 console -Rid win-x64,win-arm64`. Publish `osx-*` on 
 
 `./build.sh all` builds the whole solution, including the Windows-only GUI targets (they compile on Linux but don't run there).
 
-Decompiling BAML to XAML needs the .NET Framework WPF assemblies (`PresentationFramework`, `PresentationCore`, `WindowsBase` 4.0.0.0), which aren't installed on Linux or macOS. The [Microsoft.NETFramework.ReferenceAssemblies.net48](https://www.nuget.org/packages/Microsoft.NETFramework.ReferenceAssemblies.net48) package (already in your NuGet cache after building) provides them:
+Decompiling BAML to XAML needs the WPF assemblies (`PresentationFramework`, `PresentationCore`, `WindowsBase`), which aren't installed on Linux or macOS. `dnSpy.Console` finds their reference assemblies automatically in the .NET SDK's `packs/Microsoft.WindowsDesktop.App.Ref` folder or the NuGet cache (`microsoft.windowsdesktop.app.ref`, and `microsoft.netframework.referenceassemblies.net4*` for .NET Framework assemblies), which are there after building dnSpy. It also resolves the installed .NET runtime assemblies. If they're somewhere else, use `--asm-path`:
 
 ```sh
 refs=~/.nuget/packages/microsoft.netframework.referenceassemblies.net48/1.0.3/build/.NETFramework/v4.8
@@ -62,15 +62,17 @@ dnSpy/dnSpy/bin/Release/net10.0/dnSpy.Console --asm-path "$refs:$refs/Facades" -
 
 To work in JetBrains Rider, open `dnSpy.sln` and use the shared `dnSpy.Console (net10.0)` run configuration. If Rider picks up an older SDK, point *Settings | Build, Execution, Deployment | Toolset and Build | .NET CLI executable path* at a .NET 10 `dotnet`.
 
-### Cross-platform browser (preview)
+### Cross-platform GUI (preview)
 
-`dnSpy.Avalonia` is an early [Avalonia](https://avaloniaui.net/) port of the GUI that runs on Windows, Linux and macOS. It's a read-only browser: open assemblies (File menu, command line or drag and drop), browse the assembly tree and read the decompiled code in any of the decompiler languages. Click a reference to go to its definition, `Alt+Left` / `Alt+Right` go back and forward. There's no debugger, editing, search, tabs or extension support yet. It remembers the open assemblies in the same settings file as the WPF GUI.
+`dnSpy.Avalonia` is an early [Avalonia](https://avaloniaui.net/) port of the GUI that runs on Windows, Linux and macOS. Open assemblies (File menu, command line or drag and drop), browse the assembly tree and read the decompiled code in any of the decompiler languages, in several tabs. Click a reference to go to its definition, `Alt+Left` / `Alt+Right` go back and forward. It has search, the analyzer, the hex editor, extensions and most of the editing features: edit code with C#/VB, the assembly/type/member and IL dialogs, and resources, including images, serialized `System.Drawing.Bitmap`/`Icon` and `ImageListStreamer` resources. Save Module and Save All have the WPF GUI's options dialogs, and resources can be saved to files. There's no debugger yet. It remembers the open assemblies in the same settings file as the WPF GUI.
 
 ```sh
 ./build.sh avalonia
 dnSpy/dnSpy/bin/Release/net10.0/dnSpy.Avalonia MyApp.dll
 ./build.sh avalonia-publish             # self-contained, eg. dnSpy/dnSpy/bin/Release/net10.0/linux-x64/publish/dnSpy.Avalonia
 ```
+
+`dnSpy.Avalonia` loads its own extensions, not the WPF ones (`*.x.dll`). An extension is a `net10.0` class library whose filename ends in `.ax.dll` (eg. `<AssemblyName>MyExtension.ax</AssemblyName>`) that doesn't reference WPF or `dnSpy.Contracts.DnSpy`. Put it (and its dependencies that aren't in the app dir) in the app dir's `Extensions` dir or a subdir of it, or in the user's `Extensions` dir (eg. `~/.config/dnSpy/Extensions` on Linux). It can export the UI-independent MEF parts from `dnSpy.Contracts.DnSpy.Core` / `dnSpy.Contracts.Logic` (eg. `IDecompilerCreator`, `IDsDocumentProvider`, `IExtension`, `IAutoLoaded`, settings) and add commands to the main menu and the tree view / code viewer context menus with `[ExportMenuCommand]` and `IMenuCommand` from `dnSpy.Contracts.Avalonia`. Extensions that fail to load are listed in a message box and on stderr. See [Example3.Avalonia.Extension](Extensions/Examples/Example3.Avalonia.Extension); `./build.sh avalonia` builds it into `dnSpy/dnSpy/bin/Release/net10.0/Extensions`.
 
 ### Running the GUI with Wine
 

@@ -321,4 +321,7 @@
   <data name="CmdLineDescription_SdkProject" xml:space="preserve">
     <value>генерировать файлы проекта в стиле SDK</value>
   </data>
+  <data name="CmdLineDescription_Help" xml:space="preserve">
+    <value>показать эту справку и выйти</value>
+  </data>
 </root>

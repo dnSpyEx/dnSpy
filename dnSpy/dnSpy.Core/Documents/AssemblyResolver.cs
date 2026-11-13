@@ -651,6 +651,14 @@ namespace dnSpy.Documents {
 						if (document is not null)
 							return documentService.GetOrAddCanDispose(document, assembly, isAutoLoaded: true);
 					}
+					// There's no GAC on Linux and macOS, use the reference assemblies (eg. WPF for BAML) if they're in the NuGet cache
+					if (fwkKind == FrameworkKind.DotNetFramework4 && GacInfo.GacPaths.Length == 0) {
+						foreach (var path in ReferenceAssemblyLocator.GetNetFrameworkPaths(null)) {
+							document = TryLoadFromDir(assembly, checkVersion: true, checkPublicKeyToken: true, path);
+							if (document is not null)
+								return documentService.GetOrAddCanDispose(document, assembly, isAutoLoaded: true);
+						}
+					}
 				}
 				break;
 
@@ -730,7 +738,8 @@ namespace dnSpy.Documents {
 			List<string>? configProbePaths;
 			if (dotNetCoreAppVersion is not null) {
 				int bitness = (sourceModule?.GetPointerSize(IntPtr.Size) ?? IntPtr.Size) * 8;
-				dotNetPaths = dotNetPathProvider.TryGetSharedDotNetPaths(dotNetCoreAppVersion, bitness);
+				// It adds the WPF and Windows Forms reference assemblies if they're not installed (Linux, macOS)
+				dotNetPaths = ReferenceAssemblyLocator.TryGetDotNetPaths(dotNetPathProvider, dotNetCoreAppVersion, bitness);
 				configProbePaths = rtConfig?.AdditionalProbingPaths;
 			}
 			else {

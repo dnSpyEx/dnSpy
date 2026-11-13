@@ -30,6 +30,7 @@ using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using dnSpy.Avalonia.Controls;
 using dnSpy.Avalonia.TreeNodes;
 using dnSpy.Contracts.Decompiler;
 using dnSpy.Contracts.Documents;
@@ -40,10 +41,6 @@ namespace dnSpy.Avalonia {
 	sealed partial class MainWindow : Window {
 		readonly DnSpyHost host;
 		readonly DocumentTreeModel treeModel;
-		readonly List<(TreeNode node, int caret)> backStack = new List<(TreeNode node, int caret)>();
-		readonly List<(TreeNode node, int caret)> forwardStack = new List<(TreeNode node, int caret)>();
-		TreeNode? currentNode;
-		CancellationTokenSource? decompileCancellation;
 		// Set when the tree view selection is changed by code, eg. when going back
 		bool ignoreSelectionChanged;
 
@@ -60,11 +57,15 @@ namespace dnSpy.Avalonia {
 			decompilerComboBox.SelectedItem = host.DecompilerService.Decompiler;
 			host.DecompilerService.DecompilerChanged += DecompilerService_DecompilerChanged;
 
-			codeViewer.ReferenceClicked += CodeViewer_ReferenceClicked;
+			InitializeTabs();
 			InitializeEditing();
+			InitializeAnalyzer();
+			InitializeSearch();
 			AddHandler(DragDrop.DropEvent, Window_Drop);
 			AddHandler(DragDrop.DragOverEvent, Window_DragOver);
 			AddHandler(PointerPressedEvent, Window_PointerPressed, RoutingStrategies.Tunnel);
+			// The tree views handle Left/Right even if Alt is pressed
+			AddHandler(KeyDownEvent, Window_NavigationKeyDown, RoutingStrategies.Tunnel);
 
 			using (host.DocumentService.DisableAssemblyLoad()) {
 				foreach (var info in host.GetSavedDocuments())
@@ -72,18 +73,19 @@ namespace dnSpy.Avalonia {
 			}
 			OpenFiles(args, select: true);
 			UpdateTitle();
+			InitializeExtensions();
 		}
 
 		void UpdateTitle() {
 			var version = typeof(MainWindow).Assembly.GetName().Version;
 			var name = $"dnSpy {version?.ToString(3)} (Avalonia preview)";
-			Title = currentNode is null ? name : $"{currentNode} - {name}";
+			Title = CurrentNode is null ? name : $"{CurrentNode} - {name}";
 			// Edited modules that haven't been saved
 			if (editService is not null && editService.ModifiedModules.Any())
 				Title = "*" + Title;
 		}
 
-		void OpenFiles(IEnumerable<string> filenames, bool select) {
+		internal void OpenFiles(IEnumerable<string> filenames, bool select) {
 			DocumentNode? lastNode = null;
 			foreach (var filename in filenames) {
 				// The filename is saved in the settings file so it can't be relative to the current dir
@@ -136,7 +138,8 @@ namespace dnSpy.Avalonia {
 		}
 		void Exit_Click(object? sender, RoutedEventArgs e) => Close();
 
-		async void CloseSelectedDocuments() {
+		// Used by File -> Close, the Delete key and the smoke test
+		internal async void CloseSelectedDocuments() {
 			var nodes = treeView.SelectedItems.OfType<TreeNode>().Select(GetRootNode).OfType<DocumentNode>().Distinct().ToArray();
 			if (nodes.Length == 0)
 				return;
@@ -152,15 +155,16 @@ namespace dnSpy.Avalonia {
 			return node as DocumentNode;
 		}
 
+		// Called when documents were closed: tabs showing them are closed and the history can't go to them
 		void ClearHistory() {
-			backStack.Clear();
-			forwardStack.Clear();
 			editService.RemoveClosedModules();
-			if (currentNode is not null && GetRootNode(currentNode) is DocumentNode root && !treeModel.Roots.Contains(root)) {
-				currentNode = null;
-				codeViewer.SetText(string.Empty);
-				UpdateTitle();
+			foreach (var tab in documentTabs.ToArray()) {
+				tab.BackStack.Clear();
+				tab.ForwardStack.Clear();
+				if (tab.Node is not null && !IsInTree(tab.Node))
+					CloseDocumentTab(tab);
 			}
+			UpdateTitle();
 		}
 
 		void TreeView_KeyDown(object? sender, KeyEventArgs e) {
@@ -183,7 +187,23 @@ namespace dnSpy.Avalonia {
 				_ = OpenAsync();
 				e.Handled = true;
 			}
-			else if (e.Key == Key.Left && e.KeyModifiers == KeyModifiers.Alt) {
+			else if (e.Key == Key.R && e.KeyModifiers == KeyModifiers.Control) {
+				AnalyzeSelection();
+				e.Handled = true;
+			}
+			else if (e.Key == Key.T && e.KeyModifiers == KeyModifiers.Control) {
+				NewTab();
+				e.Handled = true;
+			}
+			else if ((e.Key == Key.W || e.Key == Key.F4) && e.KeyModifiers == KeyModifiers.Control) {
+				CloseActiveTab();
+				e.Handled = true;
+			}
+
+		}
+
+		void Window_NavigationKeyDown(object? sender, KeyEventArgs e) {
+			if (e.Key == Key.Left && e.KeyModifiers == KeyModifiers.Alt) {
 				GoBack();
 				e.Handled = true;
 			}
@@ -233,23 +253,31 @@ namespace dnSpy.Avalonia {
 			foreach (var root in treeModel.Roots)
 				root.RefreshText();
 			// The old caret offset means nothing in the other language's output so move it to the definition
-			if (currentNode is not null)
-				Decompile(currentNode, caret: null);
+			foreach (var tab in documentTabs) {
+				if (tab.Node is not null) {
+					tab.UpdateHeader();
+					Decompile(tab, tab.Node, caret: null);
+				}
+			}
 		}
 
 		void TreeView_SelectionChanged(object? sender, SelectionChangedEventArgs e) {
 			if (ignoreSelectionChanged)
 				return;
-			if (treeView.SelectedItem is TreeNode node && node != currentNode && node is not PlaceholderNode) {
+			if (treeView.SelectedItem is TreeNode node && node != CurrentNode && node is not PlaceholderNode) {
 				// Show the code if a hex editor tab is active
-				tabControl.SelectedIndex = 0;
-				NavigateTo(node, caret: null);
+				tabControl.SelectedItem = activeTab.TabItem;
+				NavigateTo(activeTab, node, caret: null);
 			}
 		}
 
-		void CodeViewer_ReferenceClicked(object? sender, ReferenceInfo e) {
-			var node = treeModel.FindNode(e.Reference);
-			if (node is not null)
+		void CodeViewer_ReferenceClicked(object? sender, ReferenceClickedEventArgs e) {
+			var node = treeModel.FindNode(e.Reference.Reference);
+			if (node is null)
+				return;
+			if (e.OpenInNewTab)
+				OpenInNewTab(node);
+			else
 				SelectNode(node);
 		}
 
@@ -265,44 +293,58 @@ namespace dnSpy.Avalonia {
 			}, DispatcherPriority.Loaded);
 		}
 
-		void NavigateTo(TreeNode node, int? caret) {
-			if (currentNode is not null) {
-				backStack.Add((currentNode, codeViewer.CaretOffset));
-				forwardStack.Clear();
-			}
-			Decompile(node, caret);
-		}
-
-		void Back_Click(object? sender, RoutedEventArgs e) => GoBack();
-		void Forward_Click(object? sender, RoutedEventArgs e) => GoForward();
-		void GoBack() => GoBackOrForward(backStack, forwardStack);
-		void GoForward() => GoBackOrForward(forwardStack, backStack);
-
-		void GoBackOrForward(List<(TreeNode node, int caret)> from, List<(TreeNode node, int caret)> to) {
-			if (from.Count == 0)
-				return;
-			var (node, caret) = from[from.Count - 1];
-			from.RemoveAt(from.Count - 1);
-			if (currentNode is not null)
-				to.Add((currentNode, codeViewer.CaretOffset));
+		// Selects the node in the tree view without decompiling it
+		void SelectNodeNoDecompile(TreeNode? node) {
 			ignoreSelectionChanged = true;
 			try {
-				SelectNode(node);
+				if (node is null)
+					treeView.SelectedItem = null;
+				else
+					SelectNode(node);
 			}
 			finally {
 				ignoreSelectionChanged = false;
 			}
-			Decompile(node, caret);
 		}
 
-		async void Decompile(TreeNode node, int? caret) {
-			currentNode = node;
-			UpdateTitle();
-			decompileCancellation?.Cancel();
-			var cancellation = decompileCancellation = new CancellationTokenSource();
+		void NavigateTo(DocumentTab tab, TreeNode node, int? caret, Func<CodeViewer, bool>? moveCaret = null) {
+			if (tab.Node is not null) {
+				tab.BackStack.Add((tab.Node, tab.Viewer.CaretOffset));
+				tab.ForwardStack.Clear();
+			}
+			Decompile(tab, node, caret, moveCaret);
+		}
+
+		void Back_Click(object? sender, RoutedEventArgs e) => GoBack();
+		void Forward_Click(object? sender, RoutedEventArgs e) => GoForward();
+		void GoBack() => GoBackOrForward(activeTab.BackStack, activeTab.ForwardStack);
+		void GoForward() => GoBackOrForward(activeTab.ForwardStack, activeTab.BackStack);
+
+		void GoBackOrForward(List<(TreeNode node, int caret)> from, List<(TreeNode node, int caret)> to) {
+			if (from.Count == 0)
+				return;
+			var tab = activeTab;
+			var (node, caret) = from[from.Count - 1];
+			from.RemoveAt(from.Count - 1);
+			if (tab.Node is not null)
+				to.Add((tab.Node, tab.Viewer.CaretOffset));
+			tabControl.SelectedItem = tab.TabItem;
+			SelectNodeNoDecompile(node);
+			Decompile(tab, node, caret);
+		}
+
+		// moveCaret moves the caret after it's been decompiled, if it returns false, the caret is moved to the definition
+		async void Decompile(DocumentTab tab, TreeNode node, int? caret, Func<CodeViewer, bool>? moveCaret = null) {
+			tab.Node = node;
+			tab.UpdateHeader();
+			if (tab == activeTab)
+				UpdateTitle();
+			tab.DecompileCancellation?.Cancel();
+			var cancellation = tab.DecompileCancellation = new CancellationTokenSource();
 			var decompiler = host.DecompilerService.Decompiler;
 			var documentService = host.DocumentService;
 			var contentCustomDataService = host.ContentCustomDataService;
+			var codeViewer = tab.Viewer;
 
 			var task = Task.Run(() => {
 				var output = new DocumentViewerOutputBase();
@@ -327,7 +369,7 @@ namespace dnSpy.Avalonia {
 			}, cancellation.Token);
 
 			// Don't show the old code while a slow node (eg. a big namespace) is being decompiled
-			if (await Task.WhenAny(task, Task.Delay(250)) != task && cancellation == decompileCancellation)
+			if (await Task.WhenAny(task, Task.Delay(250)) != task && cancellation == tab.DecompileCancellation)
 				codeViewer.SetText("Decompiling...");
 
 			DocumentViewerContent content;
@@ -337,15 +379,15 @@ namespace dnSpy.Avalonia {
 			catch (OperationCanceledException) {
 				return;
 			}
-			if (cancellation != decompileCancellation)
+			if (cancellation != tab.DecompileCancellation)
 				return;
-			decompileCancellation = null;
+			tab.DecompileCancellation = null;
 			cancellation.Dispose();
 
 			codeViewer.SetContent(content);
 			if (caret is int offset)
 				codeViewer.MoveCaret(offset);
-			else if (!codeViewer.MoveCaretToDefinition(node.Reference))
+			else if (moveCaret?.Invoke(codeViewer) != true && !codeViewer.MoveCaretToDefinition(node.Reference))
 				codeViewer.MoveCaret(0);
 		}
 	}

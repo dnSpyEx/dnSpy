@@ -31,14 +31,27 @@ using dnSpy.Contracts.Documents.Tabs.DocViewer;
 using dnSpy.Contracts.Text;
 
 namespace dnSpy.Avalonia.Controls {
+	sealed class ReferenceClickedEventArgs : EventArgs {
+		public ReferenceInfo Reference { get; }
+		// Ctrl+click or middle click
+		public bool OpenInNewTab { get; }
+
+		public ReferenceClickedEventArgs(ReferenceInfo reference, bool openInNewTab) {
+			Reference = reference;
+			OpenInNewTab = openInNewTab;
+		}
+	}
+
 	// Read-only text editor that shows decompiled code. References can be followed by clicking
-	// them and all references to the one at the caret are highlighted.
+	// them (Ctrl+click or middle click opens them in a new tab) and all references to the one at
+	// the caret are highlighted.
 	sealed class CodeViewer : TextEditor {
 		readonly DecompiledTextColorizer colorizer = new DecompiledTextColorizer();
 		DocumentViewerContent? content;
 		Point? pointerPressedPosition;
+		MouseButton pointerPressedButton;
 
-		public event EventHandler<ReferenceInfo>? ReferenceClicked;
+		public event EventHandler<ReferenceClickedEventArgs>? ReferenceClicked;
 
 		public DocumentViewerContent? Content => content;
 
@@ -143,19 +156,22 @@ namespace dnSpy.Avalonia.Controls {
 			return spanData;
 		}
 
-		void TextArea_PointerPressed(object? sender, PointerPressedEventArgs e) =>
-			pointerPressedPosition = e.GetCurrentPoint(this).Properties.IsLeftButtonPressed ? e.GetPosition(this) : null;
+		void TextArea_PointerPressed(object? sender, PointerPressedEventArgs e) {
+			var props = e.GetCurrentPoint(this).Properties;
+			pointerPressedButton = props.IsLeftButtonPressed ? MouseButton.Left : props.IsMiddleButtonPressed ? MouseButton.Middle : MouseButton.None;
+			pointerPressedPosition = pointerPressedButton != MouseButton.None ? e.GetPosition(this) : null;
+		}
 
 		void TextArea_PointerReleased(object? sender, PointerReleasedEventArgs e) {
 			var pressedPosition = pointerPressedPosition;
 			pointerPressedPosition = null;
-			if (pressedPosition is null || e.InitialPressMouseButton != MouseButton.Left || SelectionLength != 0)
+			if (pressedPosition is null || e.InitialPressMouseButton != pointerPressedButton || (pointerPressedButton == MouseButton.Left && SelectionLength != 0))
 				return;
 			var delta = e.GetPosition(this) - pressedPosition.Value;
 			if (Math.Abs(delta.X) > 4 || Math.Abs(delta.Y) > 4)
 				return;
 			if (GetReferenceAt(e) is SpanData<ReferenceInfo> spanData && CanFollow(spanData.Data))
-				ReferenceClicked?.Invoke(this, spanData.Data);
+				ReferenceClicked?.Invoke(this, new ReferenceClickedEventArgs(spanData.Data, pointerPressedButton == MouseButton.Middle || (e.KeyModifiers & KeyModifiers.Control) != 0));
 		}
 
 		void TextArea_PointerMoved(object? sender, PointerEventArgs e) =>

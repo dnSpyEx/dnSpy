@@ -40,11 +40,27 @@ namespace dnSpy.Composition {
 		public List<Assembly> Assemblies { get; } = new List<Assembly>();
 		public bool LoadExtensions { get; set; } = true;
 		public string? ExtraExtensionDirectory { get; set; }
+		// More directories with extensions. Extensions are in the directory or in one of its subdirectories.
+		public List<string> ExtensionDirectories { get; } = new List<string>();
+		// The extensions' filename pattern
+		public string ExtensionSearchPattern { get; set; } = "*.x.dll";
+		// Returns an error message if a loaded extension assembly can't be used (eg. it needs another UI framework)
+		public Func<Assembly, string?>? CheckExtension { get; set; }
 		// Version that's compared against the extensions' *.x.dll.xml config files
 		public Version AppVersion { get; set; } = typeof(MefHost).Assembly.GetName().Version!;
 		public bool UseCache { get; set; } = true;
 		public string CacheFilename { get; set; } = MefHost.DefaultCacheFilename;
 		public bool ReadSettings { get; set; } = true;
+	}
+
+	sealed class FailedExtension {
+		public string Filename { get; }
+		public string Message { get; }
+		public FailedExtension(string filename, string message) {
+			Filename = filename;
+			Message = message;
+		}
+		public override string ToString() => $"{Path.GetFileName(Filename)}: {Message}";
 	}
 
 	// Creates the MEF export provider without depending on any UI framework. There can only be
@@ -55,6 +71,8 @@ namespace dnSpy.Composition {
 		readonly MefHostOptions options;
 		readonly ResourceManagerTokenCacheImpl resourceManagerTokenCacheImpl;
 		readonly List<LoadedExtension> loadedExtensions = new List<LoadedExtension>();
+		readonly List<FailedExtension> failedExtensions = new List<FailedExtension>();
+		readonly HashSet<Assembly> extensionAssemblies = new HashSet<Assembly>();
 		readonly object lockObj = new object();
 		long resourceManagerTokensOffset = -1;
 		volatile Assembly[]? mefAssemblies;
@@ -65,6 +83,9 @@ namespace dnSpy.Composition {
 #endif
 
 		public IReadOnlyList<LoadedExtension> LoadedExtensions => loadedExtensions;
+		// Extensions that couldn't be loaded and extension parts that MEF rejected. Parts are only checked
+		// when the MEF cache isn't used.
+		public IReadOnlyList<FailedExtension> FailedExtensions => failedExtensions;
 
 		public Assembly[] Assemblies => mefAssemblies ?? throw new InvalidOperationException("Called too early");
 
@@ -149,16 +170,37 @@ namespace dnSpy.Composition {
 			Debug2.Assert(mefAssemblies is not null);
 			var discovery = new AttributedPartDiscoveryV1(resolver);
 			var parts = discovery.CreatePartsAsync(mefAssemblies).Result;
-			Debug.Assert(parts.ThrowOnErrors() == parts);
+			int extensionErrors = 0;
+			foreach (var error in parts.DiscoveryErrors) {
+				var asm = error.ScannedType?.Assembly ?? extensionAssemblies.FirstOrDefault(a => StringComparer.OrdinalIgnoreCase.Equals(a.Location, error.AssemblyPath));
+				if (asm is not null && extensionAssemblies.Contains(asm)) {
+					failedExtensions.Add(new FailedExtension(asm.Location, error.Message));
+					extensionErrors++;
+				}
+			}
+			Debug.Assert(parts.DiscoveryErrors.Count == extensionErrors || parts.ThrowOnErrors() == parts);
 
 			var catalog = ComposableCatalog.Create(resolver).AddParts(parts);
 			var config = CompositionConfiguration.Create(catalog);
+			// The parts with errors (and the parts that need them) aren't created
+			int compositionErrors = 0;
+			foreach (var diagnostics in config.CompositionErrors) {
+				foreach (var diagnostic in diagnostics) {
+					compositionErrors++;
+					var asm = diagnostic.Parts.Select(a => a.Definition.Type.Assembly).FirstOrDefault(a => extensionAssemblies.Contains(a));
+					if (asm is not null) {
+						failedExtensions.Add(new FailedExtension(asm.Location, diagnostic.Message));
+						extensionErrors++;
+					}
+				}
+			}
 			// If this fails/throws, one of the following is probably true:
 			//	- you didn't build all projects or all files aren't in the same output dir
 			//	- netcoreapp: dnSpy isn't the startup project (eg. dnSpy-x86 is)
-			Debug.Assert(config.ThrowOnErrors() == config);
+			Debug.Assert(compositionErrors == 0 || extensionErrors > 0 || config.ThrowOnErrors() == config);
 
-			if (options.UseCache) {
+			// Don't cache it so the errors are reported each time the extensions are loaded
+			if (options.UseCache && extensionErrors == 0) {
 				lock (lockObj)
 					writingCachedMefFile = true;
 				Task.Run(() => SaveMefStateAsync(config)).ContinueWith(t => {
@@ -268,9 +310,12 @@ namespace dnSpy.Composition {
 
 		Assembly[] LoadExtensionAssemblies() {
 			var dir = AppDirectories.BinDirectory;
-			var unsortedFiles = GetExtensionFiles(dir);
+			var pattern = options.ExtensionSearchPattern;
+			var unsortedFiles = GetExtensionFiles(dir, pattern);
 			if (!string2.IsNullOrEmpty(options.ExtraExtensionDirectory))
-				unsortedFiles = unsortedFiles.Concat(GetExtensionFiles(options.ExtraExtensionDirectory));
+				unsortedFiles = unsortedFiles.Concat(GetExtensionFiles(options.ExtraExtensionDirectory, pattern));
+			foreach (var extensionDir in options.ExtensionDirectories)
+				unsortedFiles = unsortedFiles.Concat(GetFilesInDirectoryAndSubdirectories(extensionDir, pattern));
 
 			// Load the modules in a predictable order or multicore-JIT could stop recording. See
 			// "Understanding Background JIT compilation -> What can go wrong with background JIT compilation"
@@ -290,36 +335,51 @@ namespace dnSpy.Composition {
 					var asm = Assembly.LoadFrom(file);
 					if (!CanLoadExtension(asm)) {
 						Debug.WriteLine($"Old extension detected ({file})");
+						failedExtensions.Add(new FailedExtension(file, "It was built for an old dnSpy version"));
 						continue;
 					}
+					var errorMessage = options.CheckExtension?.Invoke(asm);
+					if (errorMessage is not null) {
+						failedExtensions.Add(new FailedExtension(file, errorMessage));
+						continue;
+					}
+					if (asms.Contains(asm))
+						continue;
 					asms.Add(asm);
+					extensionAssemblies.Add(asm);
 					loadedExtensions.Add(new LoadedExtension(asm));
 					foreach (var attr in asm.GetCustomAttributes<ExtensionPartsAssemblyAttribute>()) {
 						var partsAsm = attr.Type.Assembly;
-						if (!asms.Contains(partsAsm) && !options.Assemblies.Contains(partsAsm))
+						if (!asms.Contains(partsAsm) && !options.Assemblies.Contains(partsAsm)) {
 							asms.Add(partsAsm);
+							extensionAssemblies.Add(partsAsm);
+						}
 					}
 				}
 				catch (Exception ex) {
 					Debug.WriteLine($"Failed to load file '{file}', msg: {ex.Message}");
+					failedExtensions.Add(new FailedExtension(file, ex.Message));
 				}
 			}
 			return asms.ToArray();
 		}
 
-		static IEnumerable<string> GetExtensionFiles(string baseDir) {
-			const string EXTENSION_SEARCH_PATTERN = "*.x.dll";
+		static IEnumerable<string> GetExtensionFiles(string baseDir, string searchPattern) {
 			const string EXTENSIONS_SUBDIR = "Extensions";
-			foreach (var f in GetFiles(baseDir, EXTENSION_SEARCH_PATTERN))
+			foreach (var f in GetFiles(baseDir, searchPattern))
 				yield return f;
-			var extensionsSubDir = Path.Combine(baseDir, EXTENSIONS_SUBDIR);
-			if (Directory.Exists(extensionsSubDir)) {
-				foreach (var f in GetFiles(extensionsSubDir, EXTENSION_SEARCH_PATTERN))
+			foreach (var f in GetFilesInDirectoryAndSubdirectories(Path.Combine(baseDir, EXTENSIONS_SUBDIR), searchPattern))
+				yield return f;
+		}
+
+		static IEnumerable<string> GetFilesInDirectoryAndSubdirectories(string dir, string searchPattern) {
+			if (!Directory.Exists(dir))
+				yield break;
+			foreach (var f in GetFiles(dir, searchPattern))
+				yield return f;
+			foreach (var d in GetDirectories(dir)) {
+				foreach (var f in GetFiles(d, searchPattern))
 					yield return f;
-				foreach (var d in GetDirectories(extensionsSubDir)) {
-					foreach (var f in GetFiles(d, EXTENSION_SEARCH_PATTERN))
-						yield return f;
-				}
 			}
 		}
 

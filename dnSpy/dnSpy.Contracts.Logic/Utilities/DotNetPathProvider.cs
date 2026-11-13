@@ -229,6 +229,8 @@ namespace dnSpy.Contracts.Utilities {
 			return best;
 		}
 
+		internal static IEnumerable<string> GetDotNetBaseDirectories() => GetDotNetBaseDirs().Select(a => a.Directory);
+
 		static readonly string DotNetExeName = RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "dotnet.exe" : "dotnet";
 		static readonly Regex NetCoreRuntimePattern = new Regex(@"\.NET( Core)? \d+\.\d+\.\d+");
 

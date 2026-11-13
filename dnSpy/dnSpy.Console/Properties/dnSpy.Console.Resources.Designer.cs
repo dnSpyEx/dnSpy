@@ -88,6 +88,15 @@ namespace dnSpy.Console.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to show this help and exit.
+        /// </summary>
+        internal static string CmdLineDescription_Help {
+            get {
+                return ResourceManager.GetString("CmdLineDescription_Help", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to set language, default is C#. Guids can be used..
         /// </summary>
         internal static string CmdLineDescription_Language {

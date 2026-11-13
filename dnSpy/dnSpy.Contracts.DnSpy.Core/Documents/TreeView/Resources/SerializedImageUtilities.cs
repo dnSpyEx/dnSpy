@@ -18,13 +18,11 @@
 */
 
 using System;
-using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Text;
 using dnlib.DotNet;
 using dnlib.DotNet.Resources;
-using dnSpy.Contracts.Utilities;
 
 namespace dnSpy.Contracts.Documents.TreeView.Resources {
 	/// <summary>
@@ -149,35 +147,26 @@ namespace dnSpy.Contracts.Documents.TreeView.Resources {
 		/// <returns></returns>
 		public static ResourceElement Serialize(ResourceElement resElem, SerializationFormat format) {
 			var data = (byte[])((BuiltInResourceData)resElem.ResourceData).Data;
-			bool isIcon = BitConverter.ToUInt32(data, 0) == 0x00010000;
+			bool isIcon = data.Length >= 4 && BitConverter.ToUInt32(data, 0) == 0x00010000;
 
 			byte[] serializedData;
-			if (format == SerializationFormat.BinaryFormatter) {
+			switch (format) {
+			case SerializationFormat.BinaryFormatter:
 				serializedData = isIcon
 					? SerializationUtilities.SerializeIcon(data, default, SystemDrawingAsm.FullName)
 					: SerializationUtilities.SerializeBitmap(data, SystemDrawingAsm.FullName);
-			}
-			else {
-				using var memoryStream = new MemoryStream(data);
-				using IDisposable obj = isIcon ? new System.Drawing.Icon(memoryStream) : new System.Drawing.Bitmap(memoryStream);
-				if (format == SerializationFormat.TypeConverterByteArray) {
-					var converter = TypeDescriptor.GetConverter(obj.GetType());
-					var byteArr = converter.ConvertTo(obj, typeof(byte[]));
-					if (byteArr is not byte[] d)
-						throw new InvalidOperationException("Failed to serialize image");
-					serializedData = d;
-				}
-				else if (format == SerializationFormat.ActivatorStream) {
-					using (var stream = new MemoryStream()) {
-						if (obj is System.Drawing.Bitmap bitmap)
-							bitmap.Save(stream, bitmap.RawFormat);
-						else
-							((System.Drawing.Icon)obj).Save(stream);
-						serializedData = stream.ToArray();
-					}
-				}
-				else
-					throw new ArgumentOutOfRangeException(nameof(format));
+				break;
+
+			// ImageConverter/IconConverter and Bitmap/Icon(Stream) read the image file as is (Icon/Bitmap.Save() in
+			// the original format would write the same image) so it's not decoded and encoded again. This doesn't
+			// need System.Drawing so it works on all OSes, and a JPEG isn't re-compressed.
+			case SerializationFormat.TypeConverterByteArray:
+			case SerializationFormat.ActivatorStream:
+				serializedData = (byte[])data.Clone();
+				break;
+
+			default:
+				throw new ArgumentOutOfRangeException(nameof(format));
 			}
 
 			string typeName = isIcon ? SystemDrawingIcon.AssemblyQualifiedName : SystemDrawingBitmap.AssemblyQualifiedName;

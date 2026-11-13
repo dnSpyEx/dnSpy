@@ -56,7 +56,7 @@ namespace dnSpy.Avalonia {
 			InitializeAsmEditor();
 
 			treeView.ContextMenu = CreateEditContextMenu(fromCodeViewer: false);
-			codeViewer.ContextMenu = CreateEditContextMenu(fromCodeViewer: true);
+			SetCodeViewerContextMenuFactory(() => CreateEditContextMenu(fromCodeViewer: true));
 			editMenu.SubmenuOpened += (s, e) => UpdateEditMenuItems();
 			AddHandler(KeyDownEvent, Window_PreviewKeyDown, RoutingStrategies.Tunnel);
 			Closing += MainWindow_Closing;
@@ -98,9 +98,13 @@ namespace dnSpy.Avalonia {
 					saveModule,
 				},
 			};
+			var updateSaveResourceItems = AddSaveResourceMenuItems(menu.Items, fromCodeViewer);
+			var updateNavigationItems = InsertNavigationMenuItems(menu.Items, fromCodeViewer);
 			menu.Items.Add(new Separator());
 			var updateCreateDeleteItems = AddCreateDeleteMenuItems(menu.Items, fromCodeViewer);
 			menu.Opening += (s, e) => {
+				updateNavigationItems();
+				updateSaveResourceItems();
 				updateCreateDeleteItems();
 				var target = GetEditTarget(fromCodeViewer);
 				editMethod.IsEnabled = CanEditCode(EditCodeKind.EditMethod, target);
@@ -118,7 +122,7 @@ namespace dnSpy.Avalonia {
 		}
 
 		void UpdateEditMenuItems() {
-			bool fromCodeViewer = codeViewer.IsKeyboardFocusWithin;
+			bool fromCodeViewer = CodeViewer.IsKeyboardFocusWithin;
 			var target = GetEditTarget(fromCodeViewer);
 			var hex = GetActiveHexPanel();
 			undoMenuItem.IsEnabled = hex?.Document.CanUndo ?? editService.CanUndo;
@@ -152,9 +156,9 @@ namespace dnSpy.Avalonia {
 			object? reference = null;
 			TreeNode? node = treeView.SelectedItem as TreeNode;
 			if (fromCodeViewer) {
-				node = currentNode;
-				var content = codeViewer.Content;
-				var spanData = content?.ReferenceCollection.Find(codeViewer.CaretOffset);
+				node = CurrentNode;
+				var content = CodeViewer.Content;
+				var spanData = content?.ReferenceCollection.Find(CodeViewer.CaretOffset);
 				if (spanData is not null && !spanData.Value.Data.IsLocal)
 					reference = spanData.Value.Data.Reference;
 			}
@@ -246,11 +250,11 @@ namespace dnSpy.Avalonia {
 			}
 		}
 
-		void EditMethod_Click(object? sender, RoutedEventArgs e) => _ = EditCodeAsync(EditCodeKind.EditMethod, codeViewer.IsKeyboardFocusWithin);
-		void EditClass_Click(object? sender, RoutedEventArgs e) => _ = EditCodeAsync(EditCodeKind.EditClass, codeViewer.IsKeyboardFocusWithin);
-		void AddMembers_Click(object? sender, RoutedEventArgs e) => _ = EditCodeAsync(EditCodeKind.AddMembers, codeViewer.IsKeyboardFocusWithin);
-		void AddClass_Click(object? sender, RoutedEventArgs e) => _ = EditCodeAsync(EditCodeKind.AddClass, codeViewer.IsKeyboardFocusWithin);
-		void EditAssembly_Click(object? sender, RoutedEventArgs e) => _ = EditCodeAsync(EditCodeKind.EditAssembly, codeViewer.IsKeyboardFocusWithin);
+		void EditMethod_Click(object? sender, RoutedEventArgs e) => _ = EditCodeAsync(EditCodeKind.EditMethod, CodeViewer.IsKeyboardFocusWithin);
+		void EditClass_Click(object? sender, RoutedEventArgs e) => _ = EditCodeAsync(EditCodeKind.EditClass, CodeViewer.IsKeyboardFocusWithin);
+		void AddMembers_Click(object? sender, RoutedEventArgs e) => _ = EditCodeAsync(EditCodeKind.AddMembers, CodeViewer.IsKeyboardFocusWithin);
+		void AddClass_Click(object? sender, RoutedEventArgs e) => _ = EditCodeAsync(EditCodeKind.AddClass, CodeViewer.IsKeyboardFocusWithin);
+		void EditAssembly_Click(object? sender, RoutedEventArgs e) => _ = EditCodeAsync(EditCodeKind.EditAssembly, CodeViewer.IsKeyboardFocusWithin);
 
 		// Used by the smoke test
 		internal EditCodeWindow? LastEditCodeWindow { get; private set; }
@@ -288,7 +292,7 @@ namespace dnSpy.Avalonia {
 				EditCodeKind.AddClass => importer.NewNonNestedTypes.Select(a => a.TargetType).FirstOrDefault() ?? (object)module,
 				_ => module.Assembly ?? (object)module,
 			};
-			if (treeModel.FindNode(toSelect) is TreeNode node && node != currentNode)
+			if (treeModel.FindNode(toSelect) is TreeNode node && node != CurrentNode)
 				SelectNode(node);
 		}
 
@@ -306,8 +310,7 @@ namespace dnSpy.Avalonia {
 			foreach (var root in changes.Modules.Select(a => treeModel.FindNode(a)).OfType<TreeNode>().Select(GetRootNode).OfType<DocumentNode>().Distinct().ToArray())
 				root.ReloadChildren();
 			// The decompiled code is cached nowhere so just decompile it again
-			if (currentNode is not null && IsInTree(currentNode))
-				Decompile(currentNode, codeViewer.CaretOffset);
+			RefreshDocumentTabs();
 			UpdateTitle();
 		}
 
@@ -356,21 +359,22 @@ namespace dnSpy.Avalonia {
 			}
 			else if (e.Key == Key.Enter && e.KeyModifiers == KeyModifiers.Alt) {
 				// The dialog is modal so it's shown after the key event has been handled
-				bool fromCodeViewer = codeViewer.IsKeyboardFocusWithin;
+				bool fromCodeViewer = CodeViewer.IsKeyboardFocusWithin;
 				global::Avalonia.Threading.Dispatcher.UIThread.Post(() => EditSettings(fromCodeViewer));
 				e.Handled = true;
 			}
 			else if (e.Key == Key.S && e.KeyModifiers == (KeyModifiers.Control | KeyModifiers.Shift)) {
-				_ = SaveModuleAsync(codeViewer.IsKeyboardFocusWithin);
+				_ = SaveModuleAsync(CodeViewer.IsKeyboardFocusWithin);
 				e.Handled = true;
 			}
 			else if (e.Key == Key.S && e.KeyModifiers == KeyModifiers.Control && GetActiveHexPanel() is null) {
-				_ = SaveAllAsync();
+				// The dialog is modal so it's shown after the key event has been handled
+				global::Avalonia.Threading.Dispatcher.UIThread.Post(() => _ = SaveAllAsync());
 				e.Handled = true;
 			}
 		}
 
-		void SaveModule_Click(object? sender, RoutedEventArgs e) => _ = SaveModuleAsync(codeViewer.IsKeyboardFocusWithin);
+		void SaveModule_Click(object? sender, RoutedEventArgs e) => _ = SaveModuleAsync(CodeViewer.IsKeyboardFocusWithin);
 		void SaveAll_Click(object? sender, RoutedEventArgs e) => _ = SaveAllAsync();
 
 		// Shows the save module dialog (filename and the module writer options) and saves the module
@@ -387,22 +391,48 @@ namespace dnSpy.Avalonia {
 		}
 
 		async Task<bool> SaveModuleAsync(ModuleDef module, string filename, ModuleWriterOptionsBase? options = null) {
-			try {
-				await Task.Run(() => editService.Save(module, filename, options));
+			var error = await WriteModuleAsync(module, filename, options);
+			if (error is null)
 				return true;
-			}
-			catch (Exception ex) {
-				await MessageBox.ShowAsync(this, $"Couldn't save '{filename}':\n\n{ex.Message}", "Save Module");
-				return false;
-			}
+			await MessageBox.ShowAsync(this, $"Couldn't save '{filename}':\n\n{error}", "Save Module");
+			return false;
 		}
 
-		// Saves all modified modules to their files and all modified hex documents
-		async Task<bool> SaveAllAsync() {
-			foreach (var module in editService.ModifiedModules) {
-				if (string.IsNullOrEmpty(module.Location))
-					continue;
-				if (!await SaveModuleAsync(module, module.Location))
+		// Writes the module on another thread and marks it as saved, returns an error message or null
+		async Task<string?> WriteModuleAsync(ModuleDef module, string filename, ModuleWriterOptionsBase? options) {
+			try {
+				await Task.Run(() => editService.Write(module, filename, options));
+			}
+			catch (Exception ex) {
+				return ex.Message;
+			}
+			// ModifiedStateChanged updates the UI so it's not called on the other thread
+			editService.MarkAsSaved(module, filename);
+			if (treeModel.FindNode(module) is TreeNode node)
+				node.RefreshText();
+			return null;
+		}
+
+		// Used by the smoke test: the dialog that Save All showed and the module VMs in it
+		internal SaveMultiModuleDlg? LastSaveMultiModuleDialog { get; private set; }
+
+		// Saves all modified modules and hex documents. Like WPF, a module is saved with the Save Module dialog
+		// and several modules with the Save Modules dialog, where each module's options can be edited.
+		internal async Task<bool> SaveAllAsync() {
+			var documents = editService.ModifiedModules.Select(FindDocument).OfType<IDsDocument>().Where(a => a.ModuleDef is not null).ToArray();
+			if (documents.Length == 1) {
+				var vm = new SaveModuleOptionsVM(documents[0]);
+				if (!new SaveModuleOptionsDlg { DataContext = vm }.ShowModal(this))
+					return false;
+				if (!await SaveModuleAsync(documents[0].ModuleDef!, vm.FileName, vm.CreateWriterOptions()))
+					return false;
+			}
+			else if (documents.Length > 1) {
+				var vm = new SaveMultiModuleVM(documents.Select(a => new SaveModuleOptionsVM(a)), a => WriteModuleAsync(a.Module, a.FileName, a.CreateWriterOptions()));
+				var dialog = new SaveMultiModuleDlg { DataContext = vm };
+				LastSaveMultiModuleDialog = dialog;
+				dialog.ShowModal(this);
+				if (!vm.AllSaved)
 					return false;
 			}
 			foreach (var (_, panel) in hexTabs.ToArray()) {
@@ -432,8 +462,8 @@ namespace dnSpy.Avalonia {
 
 		internal IReadOnlyList<HexEditorPanel> HexEditorPanels => hexTabs.Select(a => a.panel).ToArray();
 
-		void OpenHexEditor_Click(object? sender, RoutedEventArgs e) => OpenHexEditorForSelection(codeViewer.IsKeyboardFocusWithin, showMember: false);
-		void ShowInHexEditor_Click(object? sender, RoutedEventArgs e) => OpenHexEditorForSelection(codeViewer.IsKeyboardFocusWithin, showMember: true);
+		void OpenHexEditor_Click(object? sender, RoutedEventArgs e) => OpenHexEditorForSelection(CodeViewer.IsKeyboardFocusWithin, showMember: false);
+		void ShowInHexEditor_Click(object? sender, RoutedEventArgs e) => OpenHexEditorForSelection(CodeViewer.IsKeyboardFocusWithin, showMember: true);
 
 		async void OpenInHexEditor_Click(object? sender, RoutedEventArgs e) {
 			var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions {
@@ -538,7 +568,7 @@ namespace dnSpy.Avalonia {
 			}
 			hexTabs.RemoveAll(a => a.tab == tab);
 			tabControl.Items.Remove(tab);
-			tabControl.SelectedIndex = 0;
+			tabControl.SelectedItem = activeTab.TabItem;
 		}
 
 		void DisableMemoryMappedIO(string filename) {

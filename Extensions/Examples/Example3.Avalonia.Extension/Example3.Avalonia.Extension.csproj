@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <Import Project="..\..\..\DnSpyCommon.props" />
+
+  <PropertyGroup>
+    <!-- dnSpy.Avalonia extensions target net10.0 and their filenames end in .ax.dll (WPF extensions are *.x.dll).
+    Like dnSpy.Avalonia, it isn't built by dnSpy.sln (see its configurations), './build.sh avalonia' builds it. -->
+    <TargetFrameworks>$(DnSpyCrossPlatformTfm)</TargetFrameworks>
+    <AssemblyName>Example3.Avalonia.Extension.ax</AssemblyName>
+    <!-- Not Example3.Avalonia.* or 'Avalonia' would mean this namespace inside the extension's code -->
+    <RootNamespace>Example3.Extension</RootNamespace>
+    <Nullable>enable</Nullable>
+    <!-- Built into dnSpy.Avalonia's Extensions dir so it gets loaded. The dnSpy assemblies it references are
+    already in the app dir so they aren't copied. -->
+    <OutputPath>..\..\..\dnSpy\dnSpy\bin\$(Configuration)\$(DnSpyCrossPlatformTfm)\Extensions\Example3.Avalonia.Extension\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\dnSpy\dnSpy.Contracts.Avalonia\dnSpy.Contracts.Avalonia.csproj" Private="false" />
+    <ProjectReference Include="..\..\..\dnSpy\dnSpy.Contracts.DnSpy.Core\dnSpy.Contracts.DnSpy.Core.csproj" Private="false" />
+    <ProjectReference Include="..\..\..\dnSpy\dnSpy.Contracts.Logic\dnSpy.Contracts.Logic.csproj" Private="false" />
+    <ProjectReference Include="..\..\..\dnSpy\dnSpy.Decompiler\dnSpy.Decompiler.csproj" Private="false" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,59 @@
+<!--
+    Copyright (C) 2014-2026 de4dot@gmail.com
+
+    This file is part of dnSpy
+
+    dnSpy is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    dnSpy is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
+-->
+<local:DialogWindow x:Class="dnSpy.Avalonia.AsmEditor.SaveMultiModuleDlg"
+             x:ClassModifier="internal"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:dnSpy.Avalonia.AsmEditor"
+             xmlns:vm="clr-namespace:dnSpy.AsmEditor.SaveModule;assembly=dnSpy.AsmEditor.Core"
+             xmlns:pc="clr-namespace:dnSpy.AsmEditor.Properties;assembly=dnSpy.AsmEditor.Core"
+             x:DataType="local:SaveMultiModuleVM"
+             Title="Save Modules"
+             Height="340" Width="640"
+             MinHeight="300" MinWidth="420">
+    <Grid RowDefinitions="Auto,*,Auto,Auto,Auto,Auto" Margin="5">
+        <Label Grid.Row="0" Content="Files that will be saved:" Target="{Binding #listBox}" />
+
+        <ListBox Grid.Row="1" Name="listBox" Margin="0 5 0 0" IsEnabled="{Binding IsLoaded}" ItemsSource="{Binding Modules}" SelectedItem="{Binding SelectedModule}" SelectionMode="Single" DoubleTapped="listBox_DoubleTapped">
+            <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:SaveModuleOptionsVM">
+                    <TextBlock Text="{Binding FileName}" ToolTip.Tip="{Binding FileName}" TextTrimming="CharacterEllipsis" />
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+
+        <Grid Grid.Row="2" Margin="0 5 0 0" RowDefinitions="Auto,Auto" IsVisible="{Binding HasSaveErrors}">
+            <TextBlock Grid.Row="0" Text="There are errors in the log:" />
+            <TextBox Grid.Row="1" Name="logTextBox" Margin="0 5 0 0" Height="110" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" Text="{Binding LogMessage, Mode=OneWay}" Foreground="{DynamicResource SystemControlErrorTextForegroundBrush}" ScrollViewer.VerticalScrollBarVisibility="Auto" />
+        </Grid>
+
+        <TextBlock Grid.Row="3" Margin="0 5 0 0" Text="{Binding CurrentFileName}" IsVisible="{Binding IsSaving}" TextTrimming="CharacterEllipsis" />
+
+        <TextBlock Grid.Row="4" Name="moduleErrorTextBlock" Margin="0 5 0 0" Text="{Binding CanExecuteSaveError}" IsVisible="{Binding CanShowModuleErrors}" Foreground="{DynamicResource SystemControlErrorTextForegroundBrush}" TextWrapping="Wrap" />
+
+        <Grid Grid.Row="5" Margin="0 5 0 0" ColumnDefinitions="*,Auto,Auto,Auto">
+            <ProgressBar Grid.Column="0" Margin="0 0 5 0" Minimum="0" Maximum="100" Value="{Binding TotalProgress, Mode=OneWay}" IsVisible="{Binding IsSaving}" VerticalAlignment="Center" />
+            <Button Grid.Column="1" Name="optionsButton" Content="_Options..." Classes="dialog" Margin="0 0 5 0" Click="optionsButton_Click" IsVisible="{Binding CanSave}" IsEnabled="{Binding SelectedModule, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <Button Grid.Column="2" Name="saveAllButton" Content="_Save All" IsDefault="True" Classes="dialog" Margin="0 0 5 0" Command="{Binding SaveCommand}" IsVisible="{Binding CanSave}" />
+            <Button Grid.Column="3" Content="{x:Static pc:dnSpy_AsmEditor_Core_Resources.Button_Cancel}" IsCancel="True" Classes="dialog" Click="cancelButton_Click" IsVisible="{Binding IsLoaded}" />
+            <Button Grid.Column="3" Content="{x:Static pc:dnSpy_AsmEditor_Core_Resources.Button_Cancel}" Classes="dialog" Command="{Binding CancelSaveCommand}" IsVisible="{Binding IsSaving}" />
+            <Button Grid.Column="3" Name="closeButton" Content="_Close" IsCancel="True" Classes="dialog" Click="closeButton_Click" IsVisible="{Binding IsSaved}" />
+        </Grid>
+    </Grid>
+</local:DialogWindow>

@@ -1,0 +1,48 @@
+<!--
+    Copyright (C) 2014-2026 de4dot@gmail.com
+
+    This file is part of dnSpy
+
+    dnSpy is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    dnSpy is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
+-->
+<local:DialogWindow x:Class="dnSpy.Avalonia.AsmEditor.ImageResourceElementDlg"
+             x:ClassModifier="internal"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:dnSpy.Avalonia.AsmEditor"
+             xmlns:vm="clr-namespace:dnSpy.AsmEditor.Resources;assembly=dnSpy.AsmEditor.Core"
+             xmlns:pc="clr-namespace:dnSpy.AsmEditor.Properties;assembly=dnSpy.AsmEditor.Core"
+             x:DataType="vm:ImageResourceElementVM"
+             Title="{x:Static pc:dnSpy_AsmEditor_Core_Resources.EditResourceCommand2}"
+             Height="320" Width="500"
+             MinHeight="220" MinWidth="400">
+    <Grid RowDefinitions="Auto,Auto,*,Auto" ColumnDefinitions="Auto,*,Auto" Margin="5 0 5 5">
+        <Label Grid.Row="0" Grid.Column="0" Margin="0 5 0 0" Target="{Binding #nameTextBox}" Content="{x:Static pc:dnSpy_AsmEditor_Core_Resources.Resource_Name}" />
+        <TextBox Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="2" Margin="5 5 0 0" Name="nameTextBox" Text="{Binding Name}" />
+        <Label Grid.Row="1" Grid.Column="0" Margin="0 5 0 0" Target="{Binding #dataTextBox}" Content="_Data" />
+        <TextBox Grid.Row="1" Grid.Column="1" Margin="5 5 0 0" Name="dataTextBox" Text="{Binding DataString, Mode=OneWay}" IsReadOnly="True" Background="Transparent" />
+        <Button Grid.Row="1" Grid.Column="2" Margin="5 5 0 0" Name="fillDataButton" Classes="ellipsis" Command="{Binding FillDataCommand}" />
+        <Border Grid.Row="2" Grid.ColumnSpan="3" Margin="0 5 0 0" BorderThickness="1" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
+            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                <Image Name="previewImage" Source="{Binding Data, Converter={x:Static local:ImageDataToBitmapConverter.Instance}}" Stretch="None" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="5" />
+            </ScrollViewer>
+        </Border>
+
+        <StackPanel Grid.Row="3" Grid.ColumnSpan="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0 5 0 0">
+            <Button Content="{x:Static pc:dnSpy_AsmEditor_Core_Resources.Button_OK}" IsEnabled="{Binding !HasError}" IsDefault="True" Classes="dialog" Margin="0,0,5,0" Click="okButton_Click" />
+            <Button Content="{x:Static pc:dnSpy_AsmEditor_Core_Resources.Button_Cancel}" IsCancel="True" Classes="dialog" Margin="0,0,5,0" Click="cancelButton_Click" />
+            <Button Content="{x:Static pc:dnSpy_AsmEditor_Core_Resources.Button_RestoreSettings}" Classes="dialog" Command="{Binding ReinitializeCommand}" />
+        </StackPanel>
+    </Grid>
+</local:DialogWindow>

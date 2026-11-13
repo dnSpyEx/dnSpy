@@ -30,7 +30,7 @@ namespace dnSpy.Analyzer.TreeNodes {
 	/// <summary>
 	/// Base class for analyzer nodes that perform a search.
 	/// </summary>
-	abstract class SearchNode : AnalyzerTreeNodeData, IAsyncCancellable {
+	abstract partial class SearchNode : AnalyzerTreeNodeData, IAsyncCancellable {
 		protected SearchNode() {
 		}
 
@@ -89,96 +89,5 @@ namespace dnSpy.Analyzer.TreeNodes {
 			asyncFetchChildrenHelper?.Cancel();
 			asyncFetchChildrenHelper = null;
 		}
-
-		internal static bool CanIncludeModule(ModuleDef targetModule, ModuleDef? module) {
-			if (module is null)
-				return false;
-			if (targetModule == module)
-				return false;
-			if (targetModule.Assembly is not null && targetModule.Assembly == module.Assembly)
-				return false;
-			return true;
-		}
-
-		internal static HashSet<string> GetFriendAssemblies(IDsDocumentService documentService, ModuleDef mod, out IDsDocument[] modules) {
-			var asm = mod.Assembly;
-			Debug2.Assert(asm is not null);
-			var friendAssemblies = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-			foreach (var attribute in asm.CustomAttributes.FindAll("System.Runtime.CompilerServices.InternalsVisibleToAttribute")) {
-				if (attribute.ConstructorArguments.Count == 0)
-					continue;
-				var assemblyNameValue = attribute.ConstructorArguments[0];
-				string assemblyName = assemblyNameValue.Value as UTF8String ?? assemblyNameValue.Value as string;
-				if (assemblyName is null)
-					continue;
-				assemblyName = new AssemblyNameInfo(assemblyName).Name;
-				friendAssemblies.Add(assemblyName);
-			}
-			modules = documentService.GetDocuments().Where(a => CanIncludeModule(mod, a.ModuleDef)).ToArray();
-			foreach (var module in modules) {
-				Debug2.Assert(module.ModuleDef is not null);
-				var asm2 = module.AssemblyDef;
-				if (asm2 is null)
-					continue;
-				foreach (var attribute in asm2.CustomAttributes.FindAll("System.Runtime.CompilerServices.IgnoresAccessChecksToAttribute")) {
-					var assemblyNameValue = attribute.ConstructorArguments[0];
-					string assemblyName = assemblyNameValue.Value as UTF8String ?? assemblyNameValue.Value as string;
-					if (assemblyName is null)
-						continue;
-					assemblyName = new AssemblyNameInfo(assemblyName).Name;
-					if (StringComparer.OrdinalIgnoreCase.Equals(asm.Name.String, assemblyName))
-						friendAssemblies.Add(asm2.Name);
-				}
-			}
-			return friendAssemblies;
-		}
-
-		internal static void AddTypeEquivalentTypes(IDsDocumentService documentService, TypeDef analyzedType, List<TypeDef> analyzedTypes) {
-			Debug.Assert(analyzedTypes.Count == 1 && analyzedTypes[0] == analyzedType);
-			if (!TIAHelper.IsTypeDefEquivalent(analyzedType))
-				return;
-			foreach (var document in documentService.GetDocuments().Where(a => a.ModuleDef is not null)) {
-				foreach (var type in GetTypeEquivalentTypes(document.AssemblyDef, document.ModuleDef, analyzedType)) {
-					if (type != analyzedType)
-						analyzedTypes.Add(type);
-				}
-			}
-		}
-
-		static IEnumerable<TypeDef> GetTypeEquivalentTypes(AssemblyDef? assembly, ModuleDef? module, TypeDef type) {
-			Debug.Assert(TIAHelper.IsTypeDefEquivalent(type));
-			var typeRef = new ModuleDefUser("dummy").Import(type);
-			foreach (var mod in GetModules(assembly, module)) {
-				var otherType = mod.Find(typeRef);
-				if (otherType != type && TIAHelper.IsTypeDefEquivalent(otherType) &&
-					new SigComparer().Equals(otherType, type) &&
-					!new SigComparer(SigComparerOptions.DontCheckTypeEquivalence).Equals(otherType, type)) {
-					yield return otherType;
-				}
-			}
-		}
-
-		static IEnumerable<ModuleDef> GetModules(AssemblyDef? assembly, ModuleDef? module) {
-			if (assembly is not null) {
-				foreach (var mod in assembly.Modules)
-					yield return mod;
-			}
-			else {
-				if (module is not null)
-					yield return module;
-			}
-		}
-
-		protected static IEnumerable<(ModuleDef module, ITypeDefOrRef type)> GetTypeEquivalentModulesAndTypes(List<TypeDef> analyzedTypes) {
-			foreach (var type in analyzedTypes)
-				yield return (type.Module, type);
-		}
-
-		internal static IEnumerable<ModuleDef> GetTypeEquivalentModules(List<TypeDef> analyzedTypes) {
-			foreach (var type in analyzedTypes)
-				yield return type.Module;
-		}
-
-		protected static bool CheckEquals(IMemberRef? mr1, IMemberRef? mr2) => Helpers.CheckEquals(mr1, mr2);
 	}
 }

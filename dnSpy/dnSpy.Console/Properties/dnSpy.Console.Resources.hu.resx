@@ -321,4 +321,7 @@
   <data name="CmdLineDescription_SdkProject" xml:space="preserve">
     <value>SDK-stílusú projektfájlok generálása</value>
   </data>
+  <data name="CmdLineDescription_Help" xml:space="preserve">
+    <value>megjeleníti ezt a súgót és kilép</value>
+  </data>
 </root>

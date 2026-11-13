@@ -32,7 +32,7 @@ using Microsoft.VisualStudio.Composition;
 
 namespace dnSpy.Avalonia {
 	// Owns the headless MEF host and the services the UI uses
-	sealed class DnSpyHost {
+	sealed partial class DnSpyHost {
 		static readonly Guid SETTINGS_GUID = new Guid("6B1D3B8C-6E58-4C3C-9D3E-9D7C2B0F5E41");
 		const string DOCUMENT_SECTION = "Document";
 		const string DOCUMENT_NAME_ATTR = "name";
@@ -51,8 +51,6 @@ namespace dnSpy.Avalonia {
 		// Settings are only written by SaveSettings().
 		public DnSpyHost(bool useUserFiles = true) {
 			var options = new MefHostOptions {
-				// The WPF extensions can't be loaded and there are no Avalonia extensions yet
-				LoadExtensions = false,
 				CacheFilename = Path.Combine(Path.GetDirectoryName(MefHost.DefaultCacheFilename)!, "dnSpy.Avalonia-mef-info.bin"),
 				UseCache = useUserFiles,
 				ReadSettings = useUserFiles,
@@ -63,7 +61,9 @@ namespace dnSpy.Avalonia {
 			options.Assemblies.Add(typeof(BamlDecompiler.BamlSettings).Assembly);
 			// The code editor's module importer
 			options.Assemblies.Add(typeof(RawModuleBytesProvider).Assembly);
-			exportProvider = new MefHost(options).CreateExportProvider();
+			AddExtensionOptions(options, useUserFiles);
+			var mefHost = new MefHost(options);
+			exportProvider = mefHost.CreateExportProvider();
 
 			DocumentService = exportProvider.GetExportedValue<IDsDocumentService>();
 			DecompilerService = exportProvider.GetExportedValue<IDecompilerService>();
@@ -74,6 +74,7 @@ namespace dnSpy.Avalonia {
 			// The method body editor writes IL operands with it. WPF initializes it with an IAutoLoaded part.
 			global::dnSpy.AsmEditor.MethodBody.BodyUtils.Initialize(exportProvider.GetExportedValues<ISimpleILPrinter>());
 			DocumentService.SetDispatcher(a => Dispatcher.UIThread.Post(a, DispatcherPriority.Background));
+			InitializeExtensions(mefHost);
 		}
 
 		public IEnumerable<DsDocumentInfo> GetSavedDocuments() {

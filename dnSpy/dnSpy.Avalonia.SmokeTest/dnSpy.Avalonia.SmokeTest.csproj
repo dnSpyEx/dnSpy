@@ -23,6 +23,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\dnSpy.Avalonia\dnSpy.Avalonia.csproj" />
+    <!-- TestExtensions: the example extension is copied to the output dir (not referenced) so it's loaded like any other extension -->
+    <ProjectReference Include="..\..\Extensions\Examples\Example3.Avalonia.Extension\Example3.Avalonia.Extension.csproj" ReferenceOutputAssembly="false" OutputItemType="Content" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

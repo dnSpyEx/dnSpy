@@ -1,0 +1,62 @@
+<!--
+    Copyright (C) 2014-2026 de4dot@gmail.com
+
+    This file is part of dnSpy
+
+    dnSpy is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    dnSpy is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
+-->
+<local:DialogWindow x:Class="dnSpy.Avalonia.AsmEditor.ImageListDlg"
+             x:ClassModifier="internal"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:dnSpy.Avalonia.AsmEditor"
+             xmlns:pc="clr-namespace:dnSpy.AsmEditor.Properties;assembly=dnSpy.AsmEditor.Core"
+             x:DataType="local:ImageListVM"
+             Title="{x:Static pc:dnSpy_AsmEditor_Core_Resources.EditResourceCommand2}"
+             Height="460" Width="400"
+             MinHeight="300" MinWidth="340">
+    <Grid RowDefinitions="Auto,*,Auto">
+        <Grid Grid.Row="0" Margin="5 5 5 0" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto">
+            <Label Grid.Row="0" Grid.Column="0" Target="{Binding #nameTextBox}" Content="{x:Static pc:dnSpy_AsmEditor_Core_Resources.Resource_Name}" />
+            <TextBox Grid.Row="0" Grid.Column="1" Margin="5 0 0 0" Name="nameTextBox" Text="{Binding Name}" />
+            <Label Grid.Row="1" Grid.Column="0" Margin="0 5 0 0" Target="{Binding #colorDepthComboBox}" Content="Color _Depth" />
+            <ComboBox Grid.Row="1" Grid.Column="1" Margin="5 5 0 0" HorizontalAlignment="Stretch" Name="colorDepthComboBox" DisplayMemberBinding="{ReflectionBinding Name}" ItemsSource="{Binding ColorDepthVM.Items}" SelectedIndex="{Binding ColorDepthVM.SelectedIndex}" VerticalContentAlignment="Center" />
+            <Label Grid.Row="2" Grid.Column="0" Margin="0 5 0 0" Target="{Binding #transpColorTextBox}" Content="_Transparent Color" />
+            <TextBox Grid.Row="2" Grid.Column="1" Margin="5 5 0 0" Name="transpColorTextBox" Text="{Binding TransparentColorVM.StringValue}" local:DataErrorInfoHelper.Source="{Binding TransparentColorVM}" local:DataErrorInfoHelper.Property="StringValue" />
+            <Label Grid.Row="3" Grid.Column="0" Margin="0 5 0 0" Target="{Binding #widthTextBox}" Content="_Size" />
+            <Grid Grid.Row="3" Grid.Column="1" ColumnDefinitions="*,Auto,*">
+                <TextBox Grid.Column="0" Margin="5 5 0 0" Name="widthTextBox" Text="{Binding WidthVM.StringValue}" local:DataErrorInfoHelper.Source="{Binding WidthVM}" local:DataErrorInfoHelper.Property="StringValue" />
+                <TextBlock Grid.Column="1" Margin="5 5 0 0" Text="x" VerticalAlignment="Center" />
+                <TextBox Grid.Column="2" Margin="5 5 0 0" Name="heightTextBox" Text="{Binding HeightVM.StringValue}" local:DataErrorInfoHelper.Source="{Binding HeightVM}" local:DataErrorInfoHelper.Property="StringValue" />
+            </Grid>
+        </Grid>
+
+        <local:ListVMControl Grid.Row="1" Name="imagesControl" DataContext="{Binding ImageListStreamerVM}" Margin="5">
+            <local:ListVMControl.ItemTemplate>
+                <DataTemplate x:DataType="local:ImageVM">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Image Source="{Binding Bitmap}" Stretch="None" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding SizeString}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </DataTemplate>
+            </local:ListVMControl.ItemTemplate>
+        </local:ListVMControl>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="5 0 5 5">
+            <Button Content="{x:Static pc:dnSpy_AsmEditor_Core_Resources.Button_OK}" IsEnabled="{Binding !HasError}" IsDefault="True" Classes="dialog" Margin="0,0,5,0" Click="okButton_Click" />
+            <Button Content="{x:Static pc:dnSpy_AsmEditor_Core_Resources.Button_Cancel}" IsCancel="True" Classes="dialog" Margin="0,0,5,0" Click="cancelButton_Click" />
+            <Button Content="{x:Static pc:dnSpy_AsmEditor_Core_Resources.Button_RestoreSettings}" Classes="dialog" Command="{Binding ReinitializeCommand}" />
+        </StackPanel>
+    </Grid>
+</local:DialogWindow>

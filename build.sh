@@ -10,6 +10,7 @@
 #                                 osx-* must be published on macOS so the executable gets signed.
 #   ./build.sh avalonia           Build the cross-platform dnSpy.Avalonia browser (net10.0, preview). It's
 #                                 framework dependent like dnSpy.Console and is in the same output dir.
+#                                 The example extension is built into its Extensions dir.
 #   ./build.sh avalonia-publish [rid...]
 #                                 Publish a self-contained dnSpy.Avalonia, same rids and output dir as 'publish'.
 #   ./build.sh avalonia-test [--screenshots dir]
@@ -29,6 +30,7 @@ required_sdk_major=10
 console_project=dnSpy/dnSpy.Console/dnSpy.Console.csproj
 avalonia_project=dnSpy/dnSpy.Avalonia/dnSpy.Avalonia.csproj
 avalonia_test_project=dnSpy/dnSpy.Avalonia.SmokeTest/dnSpy.Avalonia.SmokeTest.csproj
+avalonia_example_extension_project=Extensions/Examples/Example3.Avalonia.Extension/Example3.Avalonia.Extension.csproj
 console_baseoutput=dnSpy/dnSpy/bin/$configuration/$cross_platform_tfm
 
 has_required_sdk() {
@@ -92,6 +94,7 @@ console)
 	;;
 avalonia)
 	"$dotnet" build -v:m -c "$configuration" -f "$cross_platform_tfm" "$avalonia_project"
+	"$dotnet" build -v:m -c "$configuration" -f "$cross_platform_tfm" "$avalonia_example_extension_project"
 	echo "Built $console_baseoutput/dnSpy.Avalonia"
 	if [ -n "$dotnet_root_hint" ]; then
 		echo "The .NET $required_sdk_major runtime isn't your default 'dotnet'. Run it with DOTNET_ROOT=$dotnet_root_hint or use './build.sh avalonia-publish' to get a self-contained build."
@@ -124,8 +127,9 @@ publish | avalonia-publish)
 	;;
 all)
 	"$dotnet" build -v:m -c "$configuration" dnSpy.sln
-	# dnSpy.sln doesn't build it since it only targets net10.0
+	# dnSpy.sln doesn't build them since they only target net10.0
 	"$dotnet" build -v:m -c "$configuration" -f "$cross_platform_tfm" "$avalonia_project"
+	"$dotnet" build -v:m -c "$configuration" -f "$cross_platform_tfm" "$avalonia_example_extension_project"
 	;;
 *)
 	echo "Usage: $0 [console | publish [rid...] | avalonia | avalonia-publish [rid...] | avalonia-test [--screenshots dir] | all]" >&2

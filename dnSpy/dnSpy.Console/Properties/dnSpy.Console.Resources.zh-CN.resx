@@ -321,4 +321,7 @@
   <data name="CmdLineDescription_SdkProject" xml:space="preserve">
     <value>生成 SDK 风格的项目文件</value>
   </data>
+  <data name="CmdLineDescription_Help" xml:space="preserve">
+    <value>显示此帮助信息并退出</value>
+  </data>
 </root>
