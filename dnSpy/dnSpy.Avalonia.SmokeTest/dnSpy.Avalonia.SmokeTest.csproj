@@ -3,7 +3,7 @@
   <Import Project="..\..\DnSpyCommon.props" />
 
   <PropertyGroup>
-    <!-- Like dnSpy.Avalonia, it isn't built by dnSpy.sln. Run it with './build.sh avalonia-test'. -->
+    <!-- Like dnSpy.Avalonia, it isn't built by dnSpy.slnx. Run it with './build.sh avalonia-test'. -->
     <TargetFrameworks>$(DnSpyCrossPlatformTfm)</TargetFrameworks>
     <Copyright>$(DnSpyAssemblyCopyright)</Copyright>
     <Version>$(DnSpyAssemblyVersion)</Version>

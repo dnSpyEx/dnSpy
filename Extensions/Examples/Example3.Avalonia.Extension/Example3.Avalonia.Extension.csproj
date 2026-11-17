@@ -4,7 +4,7 @@
 
   <PropertyGroup>
     <!-- dnSpy.Avalonia extensions target net10.0 and their filenames end in .ax.dll (WPF extensions are *.x.dll).
-    Like dnSpy.Avalonia, it isn't built by dnSpy.sln (see its configurations), './build.sh avalonia' builds it. -->
+    Like dnSpy.Avalonia, it isn't built by dnSpy.slnx (see its configurations), './build.sh avalonia' builds it. -->
     <TargetFrameworks>$(DnSpyCrossPlatformTfm)</TargetFrameworks>
     <AssemblyName>Example3.Avalonia.Extension.ax</AssemblyName>
     <!-- Not Example3.Avalonia.* or 'Avalonia' would mean this namespace inside the extension's code -->

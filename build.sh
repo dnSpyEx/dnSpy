@@ -133,8 +133,8 @@ publish | avalonia-publish)
 	done
 	;;
 all)
-	"$dotnet" build -v:m -c "$configuration" dnSpy.sln
-	# dnSpy.sln doesn't build them since they only target net10.0
+	"$dotnet" build -v:m -c "$configuration" dnSpy.slnx
+	# dnSpy.slnx doesn't build them since they only target net10.0
 	"$dotnet" build -v:m -c "$configuration" -f "$cross_platform_tfm" "$debugger_test_project"
 	"$dotnet" build -v:m -c "$configuration" -f "$cross_platform_tfm" "$avalonia_project"
 	"$dotnet" build -v:m -c "$configuration" -f "$cross_platform_tfm" "$avalonia_example_extension_project"

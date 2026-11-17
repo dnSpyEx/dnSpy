@@ -60,7 +60,7 @@ refs=~/.nuget/packages/microsoft.netframework.referenceassemblies.net48/1.0.3/bu
 dnSpy/dnSpy/bin/Release/net10.0/dnSpy.Console --asm-path "$refs:$refs/Facades" -o out MyWpfApp.dll
 ```
 
-To work in JetBrains Rider, open `dnSpy.sln` and use the shared `dnSpy.Console (net10.0)` run configuration. If Rider picks up an older SDK, point *Settings | Build, Execution, Deployment | Toolset and Build | .NET CLI executable path* at a .NET 10 `dotnet`.
+To work in JetBrains Rider, open `dnSpy.slnx` and use the shared `dnSpy.Console (net10.0)` run configuration. If Rider picks up an older SDK, point *Settings | Build, Execution, Deployment | Toolset and Build | .NET CLI executable path* at a .NET 10 `dotnet`.
 
 ### Cross-platform GUI (preview)
 

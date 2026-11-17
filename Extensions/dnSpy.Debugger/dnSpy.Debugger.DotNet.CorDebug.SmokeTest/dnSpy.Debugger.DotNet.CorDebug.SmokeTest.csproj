@@ -4,7 +4,7 @@
 
   <PropertyGroup>
     <!-- Debugs a .NET program (itself, with -debuggee) with the dndbg engine (source generated COM interfaces) and
-    with DbgManager, the engine composed with the headless MEF host. It isn't built by dnSpy.sln, run it with
+    with DbgManager, the engine composed with the headless MEF host. It isn't built by dnSpy.slnx, run it with
     './build.sh debugger-test'. -->
     <TargetFrameworks>$(DnSpyCrossPlatformTfm)</TargetFrameworks>
     <Copyright>$(DnSpyAssemblyCopyright)</Copyright>

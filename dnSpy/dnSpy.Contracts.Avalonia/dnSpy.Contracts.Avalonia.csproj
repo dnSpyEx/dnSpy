@@ -4,7 +4,7 @@
 
   <PropertyGroup>
     <!-- The contracts that dnSpy.Avalonia extensions (*.ax.dll) use to add UI. They don't depend on Avalonia
-    (or any other UI framework). Like dnSpy.Avalonia, it isn't built by dnSpy.sln (see its configurations). -->
+    (or any other UI framework). Like dnSpy.Avalonia, it isn't built by dnSpy.slnx (see its configurations). -->
     <TargetFrameworks>$(DnSpyCrossPlatformTfm)</TargetFrameworks>
     <Copyright>$(DnSpyAssemblyCopyright)</Copyright>
     <Version>$(DnSpyAssemblyVersion)</Version>

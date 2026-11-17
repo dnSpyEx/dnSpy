@@ -4,7 +4,7 @@
 
   <PropertyGroup>
     <!-- Avalonia doesn't run on .NET Framework so this is the only TFM. The project isn't built by
-    dnSpy.sln (see its configurations) because build.ps1 builds the solution with -f net48 / -f net10.0-windows.
+    dnSpy.slnx (see its configurations) because build.ps1 builds the solution with -f net48 / -f net10.0-windows.
     Use './build.sh avalonia' or build this project directly. -->
     <TargetFrameworks>$(DnSpyCrossPlatformTfm)</TargetFrameworks>
     <Copyright>$(DnSpyAssemblyCopyright)</Copyright>
