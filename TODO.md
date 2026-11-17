@@ -22,23 +22,24 @@ Work to make dnSpy run on Linux and macOS: the cross-platform `dnSpy.Console`, t
 ## Correctness
 
 - [ ] Run the WPF app on Windows. It hasn't been launched since the code moved into the `*.Core` projects (dialogs, XAML resources, `CommandRequery`).
-- [ ] Decompiler bug: `UTF8String.Contains(string)` decompiles to `utf8 == null`, which doesn't compile because the `==` overloads are ambiguous (CS9342).
+- [x] Decompiler bug: null comparisons of types with user-defined `==`/`!=` (eg. `UTF8String`) decompiled to an ambiguous `utf8 == null` (CS9342). They're now `(object)utf8 == null`.
 
 ## UI-independent core extraction
 
 - [ ] Text spans, stage 3: remove the obsolete VS `Span` members and the `Microsoft.VisualStudio.Text.Data` reference from `dnSpy.Contracts.DnSpy.Core`. dnSpy 7.0 only.
-- [ ] Optional: run `dnSpy.Console` on the shared MEF host.
+- [x] `dnSpy.Console` runs on the shared MEF host (no MEF cache, ~0.2-0.4 s slower startup)
 - The rest of Settings (Groups, HexGroups, Fonts, CodeEditor, Repl) exposes WPF/VS editor types. It only moves if the Avalonia GUI gets its own versions.
 
 ## Avalonia GUI
 
 - [ ] Debugger: CoreCLR launch/attach in the GUI, then Mono/Unity
   - [x] COM wrappers: the `dndbg/COM` interfaces compile with `[GeneratedComInterface]` when `DNSPY_COMWRAPPERS` is defined (`dnSpy.Debugger.DotNet.CorDebug.Core`, net10.0) and with `[ComImport]` in the WPF debugger. Linux/macOS launch via dbgshim's `CreateProcessForLaunch`/`RegisterForRuntimeStartup`. `./build.sh debugger-test` launches a .NET program, hits a breakpoint and reads an argument.
-  - [ ] Attach on Linux/macOS (`CoreCLRHelper.CreateCorDebug`, untested), console output redirection when launching (the debuggee uses the debugger's stdout)
-  - [ ] In generator mode, value and frame getters that a derived interface redeclared as `void` (eg. `ICorDebugObjectValue.GetSize()`) return the HRESULT instead of throwing like `[ComImport]` does
+  - [x] Attach on Linux (dbgshim needed the libmscordbi path), console output redirection when launching. `./build.sh debugger-test` attaches, hits a breakpoint, detaches and checks the exit code.
+  - [ ] Attach through `DbgManager` (only tested at the dndbg level), listing attachable processes on Linux/macOS, testing attach on macOS
+  - [x] `[ComImport]` redeclarations in `CorDebug.cs` now match their base declarations (`[PreserveSig] int`), so both modes behave the same
   - [x] Engine split from the UI: `dnSpy.Debugger.Core`, `dnSpy.Debugger.DotNet.Core` and `dnSpy.Debugger.DotNet.CorDebug.Core` (net48, net10.0-windows, net10.0) have the engine, the WPF projects only have the UI and export the engine with `ExtensionPartsAssembly`. The debugger contracts, `dnSpy.Debugger.DotNet.Metadata` and `.Interpreter` also target net10.0. `./build.sh debugger-test` composes `DbgManager` with the headless MEF host, launches a program, hits a code breakpoint and runs it to the end.
   - [ ] The Avalonia GUI needs its own debugger windows and commands (start/attach dialogs, breakpoints, call stack, locals/watch, threads, modules) on top of `DbgManager`. Evaluating C#/VB expressions needs the Roslyn expression compiler (`dnSpy.Roslyn` is a WPF project).
-  - [ ] Linux/macOS: process and thread exit codes are -1, ClrMD's DAC (`ClrDacProviderImpl`) fails with "Mismatched dac" so the DAC features are off, macOS can't read the debuggee's memory (`ProcessAccess`, Linux uses `/proc/<pid>/mem`)
+  - [ ] Linux/macOS: thread exit codes are -1 (launched processes now report their exit code, attached ones -1; macOS untested), ClrMD's DAC (`ClrDacProviderImpl`) fails with "Mismatched dac" so the DAC features are off, macOS can't read the debuggee's memory (`ProcessAccess`, Linux uses `/proc/<pid>/mem`)
   - [ ] In-memory and dynamic modules need `DbgInMemoryModuleService`, which only the WPF GUI implements (it adds them to the document tree)
   - [ ] `dnSpy.Debugger.DotNet.Mono` is still a WPF project
   - [ ] Run the WPF debugger on Windows after the COM declaration changes (`StringBuilder` -> `char*`, `IUnknown` objects -> `IntPtr`, `ComHelpers`) and the engine split (MEF parts moved to the `*.Core` assemblies, string resources moved to the `*.Core` assemblies, `"res:"` strings use `ResourceManagerProvider`)
