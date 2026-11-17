@@ -601,7 +601,8 @@ namespace dndbg.COM.CorDebug {
 	unsafe partial interface ICorDebugAppDomain : ICorDebugController {
 #endif
 #if !DNSPY_COMWRAPPERS
-		void Stop(uint dwTimeoutIgnored);
+		[PreserveSig]
+		int Stop(uint dwTimeoutIgnored);
 		[PreserveSig]
 		int Continue(int fIsOutOfBand);
 		[PreserveSig]
@@ -698,9 +699,12 @@ namespace dndbg.COM.CorDebug {
 	partial interface ICorDebugArrayValue : ICorDebugHeapValue {
 #endif
 #if !DNSPY_COMWRAPPERS
-		void GetType(out uint pType);
-		void GetSize(out uint pSize);
-		void GetAddress(out ulong pAddress);
+		[PreserveSig]
+		int GetType(out uint pType);
+		[PreserveSig]
+		int GetSize(out uint pSize);
+		[PreserveSig]
+		int GetAddress(out ulong pAddress);
 		void CreateBreakpoint(out ICorDebugValueBreakpoint ppBreakpoint);
 		void IsValid(out int pbValid);
 		void CreateRelocBreakpoint(out ICorDebugValueBreakpoint ppBreakpoint);
@@ -804,9 +808,12 @@ namespace dndbg.COM.CorDebug {
 	partial interface ICorDebugBoxValue : ICorDebugHeapValue {
 #endif
 #if !DNSPY_COMWRAPPERS
-		void GetType(out uint pType);
-		void GetSize(out uint pSize);
-		void GetAddress(out ulong pAddress);
+		[PreserveSig]
+		int GetType(out uint pType);
+		[PreserveSig]
+		int GetSize(out uint pSize);
+		[PreserveSig]
+		int GetAddress(out ulong pAddress);
 		void CreateBreakpoint(out ICorDebugValueBreakpoint ppBreakpoint);
 		void IsValid(out int pbValid);
 		void CreateRelocBreakpoint(out ICorDebugValueBreakpoint ppBreakpoint);
@@ -1060,15 +1067,21 @@ namespace dndbg.COM.CorDebug {
 	partial interface ICorDebugContext : ICorDebugObjectValue {
 #endif
 #if !DNSPY_COMWRAPPERS
-		void GetType(out uint pType);
-		void GetSize(out uint pSize);
-		void GetAddress(out ulong pAddress);
+		[PreserveSig]
+		int GetType(out uint pType);
+		[PreserveSig]
+		int GetSize(out uint pSize);
+		[PreserveSig]
+		int GetAddress(out ulong pAddress);
 		void CreateBreakpoint(out ICorDebugValueBreakpoint ppBreakpoint);
-		void GetClass(out ICorDebugClass ppClass);
-		void GetFieldValue(ICorDebugClass pClass, uint fieldDef, out ICorDebugValue ppValue);
+		[PreserveSig]
+		int GetClass(out ICorDebugClass ppClass);
+		[PreserveSig]
+		int GetFieldValue(ICorDebugClass pClass, uint fieldDef, out ICorDebugValue ppValue);
 		void GetVirtualMethod(uint memberRef, out ICorDebugFunction ppFunction);
 		void GetContext(out ICorDebugContext ppContext);
-		void IsValueClass(out int pbIsValueClass);
+		[PreserveSig]
+		int IsValueClass(out int pbIsValueClass);
 		void GetManagedCopy(out IntPtr ppObject);
 		void SetFromManagedCopy(IntPtr pObject);
 #endif
@@ -1439,9 +1452,12 @@ namespace dndbg.COM.CorDebug {
 	partial interface ICorDebugGenericValue : ICorDebugValue {
 #endif
 #if !DNSPY_COMWRAPPERS
-		void GetType(out uint pType);
-		void GetSize(out uint pSize);
-		void GetAddress(out ulong pAddress);
+		[PreserveSig]
+		int GetType(out uint pType);
+		[PreserveSig]
+		int GetSize(out uint pSize);
+		[PreserveSig]
+		int GetAddress(out ulong pAddress);
 		void CreateBreakpoint(out ICorDebugValueBreakpoint ppBreakpoint);
 #endif
 		[PreserveSig]
@@ -1474,14 +1490,21 @@ namespace dndbg.COM.CorDebug {
 	partial interface ICorDebugHandleValue : ICorDebugReferenceValue {
 #endif
 #if !DNSPY_COMWRAPPERS
-		void GetType(out uint pType);
-		void GetSize(out uint pSize);
-		void GetAddress(out ulong pAddress);
+		[PreserveSig]
+		int GetType(out uint pType);
+		[PreserveSig]
+		int GetSize(out uint pSize);
+		[PreserveSig]
+		int GetAddress(out ulong pAddress);
 		void CreateBreakpoint(out ICorDebugValueBreakpoint ppBreakpoint);
-		void IsNull(out int pbNull);
-		void GetValue(out ulong pValue);
-		void SetValue(ulong value);
-		void Dereference(out ICorDebugValue ppValue);
+		[PreserveSig]
+		int IsNull(out int pbNull);
+		[PreserveSig]
+		int GetValue(out ulong pValue);
+		[PreserveSig]
+		int SetValue(ulong value);
+		[PreserveSig]
+		int Dereference(out ICorDebugValue ppValue);
 		void DereferenceStrong(out ICorDebugValue ppValue);
 #endif
 		[PreserveSig]
@@ -1530,9 +1553,12 @@ namespace dndbg.COM.CorDebug {
 	partial interface ICorDebugHeapValue : ICorDebugValue {
 #endif
 #if !DNSPY_COMWRAPPERS
-		void GetType(out uint pType);
-		void GetSize(out uint pSize);
-		void GetAddress(out ulong pAddress);
+		[PreserveSig]
+		int GetType(out uint pType);
+		[PreserveSig]
+		int GetSize(out uint pSize);
+		[PreserveSig]
+		int GetAddress(out ulong pAddress);
 		void CreateBreakpoint(out ICorDebugValueBreakpoint ppBreakpoint);
 #endif
 		void IsValid(out int pbValid);
@@ -1592,14 +1618,22 @@ namespace dndbg.COM.CorDebug {
 	partial interface ICorDebugILFrame : ICorDebugFrame {
 #endif
 #if !DNSPY_COMWRAPPERS
-		void GetChain(out ICorDebugChain ppChain);
-		void GetCode(out ICorDebugCode ppCode);
-		void GetFunction(out ICorDebugFunction ppFunction);
-		void GetFunctionToken(out uint pToken);
-		void GetStackRange(out ulong pStart, out ulong pEnd);
-		void GetCaller(out ICorDebugFrame ppFrame);
-		void GetCallee(out ICorDebugFrame ppFrame);
-		void CreateStepper(out ICorDebugStepper ppStepper);
+		[PreserveSig]
+		int GetChain(out ICorDebugChain ppChain);
+		[PreserveSig]
+		int GetCode(out ICorDebugCode ppCode);
+		[PreserveSig]
+		int GetFunction(out ICorDebugFunction ppFunction);
+		[PreserveSig]
+		int GetFunctionToken(out uint pToken);
+		[PreserveSig]
+		int GetStackRange(out ulong pStart, out ulong pEnd);
+		[PreserveSig]
+		int GetCaller(out ICorDebugFrame ppFrame);
+		[PreserveSig]
+		int GetCallee(out ICorDebugFrame ppFrame);
+		[PreserveSig]
+		int CreateStepper(out ICorDebugStepper ppStepper);
 #endif
 		[PreserveSig]
 		int GetIP(out uint pnOffset, out CorDebugMappingResult pMappingResult);
@@ -1677,14 +1711,22 @@ namespace dndbg.COM.CorDebug {
 	partial interface ICorDebugInternalFrame : ICorDebugFrame {
 #endif
 #if !DNSPY_COMWRAPPERS
-		void GetChain(out ICorDebugChain ppChain);
-		void GetCode(out ICorDebugCode ppCode);
-		void GetFunction(out ICorDebugFunction ppFunction);
-		void GetFunctionToken(out uint pToken);
-		void GetStackRange(out ulong pStart, out ulong pEnd);
-		void GetCaller(out ICorDebugFrame ppFrame);
-		void GetCallee(out ICorDebugFrame ppFrame);
-		void CreateStepper(out ICorDebugStepper ppStepper);
+		[PreserveSig]
+		int GetChain(out ICorDebugChain ppChain);
+		[PreserveSig]
+		int GetCode(out ICorDebugCode ppCode);
+		[PreserveSig]
+		int GetFunction(out ICorDebugFunction ppFunction);
+		[PreserveSig]
+		int GetFunctionToken(out uint pToken);
+		[PreserveSig]
+		int GetStackRange(out ulong pStart, out ulong pEnd);
+		[PreserveSig]
+		int GetCaller(out ICorDebugFrame ppFrame);
+		[PreserveSig]
+		int GetCallee(out ICorDebugFrame ppFrame);
+		[PreserveSig]
+		int CreateStepper(out ICorDebugStepper ppStepper);
 #endif
 		[PreserveSig]
 		int GetFrameType(out CorDebugInternalFrameType pType);
@@ -1926,8 +1968,10 @@ namespace dndbg.COM.CorDebug {
 	partial interface ICorDebugModuleBreakpoint : ICorDebugBreakpoint {
 #endif
 #if !DNSPY_COMWRAPPERS
-		void Activate(int bActive);
-		void IsActive(out int pbActive);
+		[PreserveSig]
+		int Activate(int bActive);
+		[PreserveSig]
+		int IsActive(out int pbActive);
 #endif
 		void GetModule(out ICorDebugModule ppModule);
 	}
@@ -1988,14 +2032,22 @@ namespace dndbg.COM.CorDebug {
 	partial interface ICorDebugNativeFrame : ICorDebugFrame {
 #endif
 #if !DNSPY_COMWRAPPERS
-		void GetChain(out ICorDebugChain ppChain);
-		void GetCode(out ICorDebugCode ppCode);
-		void GetFunction(out ICorDebugFunction ppFunction);
-		void GetFunctionToken(out uint pToken);
-		void GetStackRange(out ulong pStart, out ulong pEnd);
-		void GetCaller(out ICorDebugFrame ppFrame);
-		void GetCallee(out ICorDebugFrame ppFrame);
-		void CreateStepper(out ICorDebugStepper ppStepper);
+		[PreserveSig]
+		int GetChain(out ICorDebugChain ppChain);
+		[PreserveSig]
+		int GetCode(out ICorDebugCode ppCode);
+		[PreserveSig]
+		int GetFunction(out ICorDebugFunction ppFunction);
+		[PreserveSig]
+		int GetFunctionToken(out uint pToken);
+		[PreserveSig]
+		int GetStackRange(out ulong pStart, out ulong pEnd);
+		[PreserveSig]
+		int GetCaller(out ICorDebugFrame ppFrame);
+		[PreserveSig]
+		int GetCallee(out ICorDebugFrame ppFrame);
+		[PreserveSig]
+		int CreateStepper(out ICorDebugStepper ppStepper);
 #endif
 		[PreserveSig]
 		int GetIP(out uint pnOffset);
@@ -2047,9 +2099,12 @@ namespace dndbg.COM.CorDebug {
 	partial interface ICorDebugObjectValue : ICorDebugValue {
 #endif
 #if !DNSPY_COMWRAPPERS
-		void GetType(out uint pType);
-		void GetSize(out uint pSize);
-		void GetAddress(out ulong pAddress);
+		[PreserveSig]
+		int GetType(out uint pType);
+		[PreserveSig]
+		int GetSize(out uint pSize);
+		[PreserveSig]
+		int GetAddress(out ulong pAddress);
 		void CreateBreakpoint(out ICorDebugValueBreakpoint ppBreakpoint);
 #endif
 		[PreserveSig]
@@ -2246,9 +2301,12 @@ namespace dndbg.COM.CorDebug {
 	partial interface ICorDebugReferenceValue : ICorDebugValue {
 #endif
 #if !DNSPY_COMWRAPPERS
-		void GetType(out uint pType);
-		void GetSize(out uint pSize);
-		void GetAddress(out ulong pAddress);
+		[PreserveSig]
+		int GetType(out uint pType);
+		[PreserveSig]
+		int GetSize(out uint pSize);
+		[PreserveSig]
+		int GetAddress(out ulong pAddress);
 		void CreateBreakpoint(out ICorDebugValueBreakpoint ppBreakpoint);
 #endif
 		[PreserveSig]
@@ -2317,14 +2375,22 @@ namespace dndbg.COM.CorDebug {
 	partial interface ICorDebugRuntimeUnwindableFrame : ICorDebugFrame {
 #endif
 #if !DNSPY_COMWRAPPERS
-		void GetChain(out ICorDebugChain ppChain);
-		void GetCode(out ICorDebugCode ppCode);
-		void GetFunction(out ICorDebugFunction ppFunction);
-		void GetFunctionToken(out uint pToken);
-		void GetStackRange(out ulong pStart, out ulong pEnd);
-		void GetCaller(out ICorDebugFrame ppFrame);
-		void GetCallee(out ICorDebugFrame ppFrame);
-		void CreateStepper(out ICorDebugStepper ppStepper);
+		[PreserveSig]
+		int GetChain(out ICorDebugChain ppChain);
+		[PreserveSig]
+		int GetCode(out ICorDebugCode ppCode);
+		[PreserveSig]
+		int GetFunction(out ICorDebugFunction ppFunction);
+		[PreserveSig]
+		int GetFunctionToken(out uint pToken);
+		[PreserveSig]
+		int GetStackRange(out ulong pStart, out ulong pEnd);
+		[PreserveSig]
+		int GetCaller(out ICorDebugFrame ppFrame);
+		[PreserveSig]
+		int GetCallee(out ICorDebugFrame ppFrame);
+		[PreserveSig]
+		int CreateStepper(out ICorDebugStepper ppStepper);
 #endif
 	}
 	[Guid("A0647DE9-55DE-4816-929C-385271C64CF7")]
@@ -2414,9 +2480,12 @@ namespace dndbg.COM.CorDebug {
 	partial interface ICorDebugStringValue : ICorDebugHeapValue {
 #endif
 #if !DNSPY_COMWRAPPERS
-		void GetType(out uint pType);
-		void GetSize(out uint pSize);
-		void GetAddress(out ulong pAddress);
+		[PreserveSig]
+		int GetType(out uint pType);
+		[PreserveSig]
+		int GetSize(out uint pSize);
+		[PreserveSig]
+		int GetAddress(out ulong pAddress);
 		void CreateBreakpoint(out ICorDebugValueBreakpoint ppBreakpoint);
 		void IsValid(out int pbValid);
 		void CreateRelocBreakpoint(out ICorDebugValueBreakpoint ppBreakpoint);
@@ -2651,8 +2720,10 @@ namespace dndbg.COM.CorDebug {
 	partial interface ICorDebugValueBreakpoint : ICorDebugBreakpoint {
 #endif
 #if !DNSPY_COMWRAPPERS
-		void Activate(int bActive);
-		void IsActive(out int pbActive);
+		[PreserveSig]
+		int Activate(int bActive);
+		[PreserveSig]
+		int IsActive(out int pbActive);
 #endif
 		void GetValue(out ICorDebugValue ppValue);
 	}
@@ -2668,8 +2739,7 @@ namespace dndbg.COM.CorDebug {
 		void Skip(uint celt);
 		void Reset();
 		void Clone(out ICorDebugEnum ppEnum);
-		[PreserveSig]
-		int GetCount(out uint pcelt);
+		void GetCount(out uint pcelt);
 #endif
 		[PreserveSig]
 		int Next(uint celt, out ICorDebugValue values, out uint pceltFetched);
