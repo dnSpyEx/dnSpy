@@ -19,12 +19,10 @@
 
 using System;
 using System.Collections.Generic;
-using System.Text;
 using dnSpy.Contracts.Debugger;
 using dnSpy.Contracts.Debugger.Attach;
 using dnSpy.Debugger.DotNet.CorDebug.Impl;
 using dnSpy.Debugger.DotNet.CorDebug.Impl.Attach;
-using dnSpy.Debugger.DotNet.CorDebug.Native;
 using DEMH = dndbg.COM.MetaHost;
 
 namespace dnSpy.Debugger.DotNet.CorDebug.Dialogs.AttachToProcess {
@@ -36,29 +34,27 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Dialogs.AttachToProcess {
 	sealed class DotNetFrameworkAttachProgramOptionsProvider : AttachProgramOptionsProvider {
 		public override IEnumerable<AttachProgramOptions> Create(AttachProgramOptionsProviderContext context) {
 			var clsid = new Guid("9280188D-0E8E-4867-B30C-7FA83884E8DE");
-			var riid = typeof(DEMH.ICLRMetaHost).GUID;
-			var mh = (DEMH.ICLRMetaHost)NativeMethods.CLRCreateInstance(ref clsid, ref riid);
+			var mh = dndbg.Engine.ComHelpers.CLRCreateInstance<DEMH.ICLRMetaHost>(clsid);
 			foreach (var process in DebuggableProcesses.GetProcesses(context.ProcessIds, context.IsValidProcess, context.CancellationToken)) {
 				int hr = mh.EnumerateLoadedRuntimes(process.Handle, out var iter);
 				if (hr >= 0) {
 					for (;;) {
 						context.CancellationToken.ThrowIfCancellationRequested();
-						hr = iter.Next(1, out object obj, out uint fetched);
+						hr = iter.Next(1, out var obj, out uint fetched);
 						if (hr < 0 || fetched == 0)
 							break;
 
-						var rtInfo = (DEMH.ICLRRuntimeInfo)obj;
-						uint chBuffer = 0;
-						var sb = new StringBuilder(300);
-						hr = rtInfo.GetVersionString(sb, ref chBuffer);
-						sb.EnsureCapacity((int)chBuffer);
-						hr = rtInfo.GetVersionString(sb, ref chBuffer);
-
-						yield return new DotNetFrameworkAttachProgramOptions(process.Id, sb.ToString());
+						var rtInfo = dndbg.Engine.ComHelpers.GetObjectAndRelease<DEMH.ICLRRuntimeInfo>(obj)!;
+						var version = GetVersionString(rtInfo);
+						if (version is not null)
+							yield return new DotNetFrameworkAttachProgramOptions(process.Id, version);
 					}
 				}
 			}
 		}
+
+		static unsafe string? GetVersionString(DEMH.ICLRRuntimeInfo rtInfo) =>
+			dndbg.Engine.ComHelpers.GetString((char* buf, ref uint cch) => rtInfo.GetVersionString(buf, ref cch));
 	}
 
 	sealed class DotNetFrameworkAttachProgramOptions : AttachProgramOptions {

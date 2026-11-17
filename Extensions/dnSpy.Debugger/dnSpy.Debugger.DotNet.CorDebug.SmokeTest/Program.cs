@@ -1,0 +1,214 @@
+/*
+    Copyright (C) 2014-2026 de4dot@gmail.com
+
+    This file is part of dnSpy
+
+    dnSpy is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    dnSpy is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using System.Threading;
+using dndbg.COM.CorDebug;
+using dndbg.Engine;
+
+namespace dnSpy.Debugger.DotNet.CorDebug.SmokeTest {
+	// Debugs a .NET program with the dndbg engine (CoreCLR, dbgshim) and checks the debugger events: the process
+	// starts, its module is loaded, a breakpoint is hit and the argument can be read, and the process exits. It
+	// debugs itself, started with -debuggee.
+	//
+	//	dnSpy.Debugger.DotNet.CorDebug.SmokeTest [--dbgshim path]
+	//
+	// The exit code is 1 if any check failed.
+	static class Program {
+		const int TargetArgument = 42;
+
+		static int Main(string[] args) {
+			if (args.Length > 0 && args[0] == "-debuggee")
+				return Debuggee();
+			string? dbgshim = null;
+			for (int i = 0; i < args.Length; i++) {
+				if (args[i] == "--dbgshim" && i + 1 < args.Length)
+					dbgshim = args[++i];
+				else {
+					Console.Error.WriteLine("Usage: dnSpy.Debugger.DotNet.CorDebug.SmokeTest [--dbgshim path]");
+					return 1;
+				}
+			}
+			try {
+				return new Tester(dbgshim ?? FindDbgShim()).Run();
+			}
+			catch (Exception ex) {
+				Console.WriteLine($"FAIL: unhandled exception: {ex}");
+				return 1;
+			}
+		}
+
+		// The debugged program
+		static int Debuggee() {
+			Console.WriteLine("debuggee: started");
+			int result = Target(TargetArgument);
+			Console.WriteLine($"debuggee: done ({result})");
+			return 0;
+		}
+
+		[MethodImpl(MethodImplOptions.NoInlining)]
+		static int Target(int value) => value * 2;
+
+		// The NuGet package copies it to runtimes/<rid>/native
+		static string FindDbgShim() {
+			var name = FileName();
+			var dir = Path.Combine(AppContext.BaseDirectory, "runtimes");
+			var arch = RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant();
+			var os = OperatingSystem.IsWindows() ? "win" : OperatingSystem.IsMacOS() ? "osx" : "linux";
+			var candidates = new[] { $"{os}-{arch}", RuntimeInformation.RuntimeIdentifier };
+			foreach (var rid in candidates) {
+				var path = Path.Combine(dir, rid, "native", name);
+				if (File.Exists(path))
+					return path;
+			}
+			throw new FileNotFoundException($"Couldn't find {name} in {dir}");
+
+			static string FileName() =>
+				OperatingSystem.IsWindows() ? "dbgshim.dll" : OperatingSystem.IsMacOS() ? "libdbgshim.dylib" : "libdbgshim.so";
+		}
+
+		sealed class Tester {
+			readonly string dbgshim;
+			readonly Dispatcher dispatcher = new Dispatcher();
+			readonly List<DebugCallbackKind> events = new List<DebugCallbackKind>();
+			readonly List<string> modules = new List<string>();
+			int? breakpointArgument;
+			string? breakpointFunction;
+			uint breakpointOffset = uint.MaxValue;
+			int failures;
+
+			public Tester(string dbgshim) => this.dbgshim = dbgshim;
+
+			public int Run() {
+				var debuggeeFilename = typeof(Program).Assembly.Location;
+				// The dotnet host is <root>/dotnet, the runtime is in <root>/shared/Microsoft.NETCore.App/<version>/
+				var dotnetRoot = Path.GetFullPath(Path.Combine(RuntimeEnvironment.GetRuntimeDirectory(), "..", "..", ".."));
+				var host = Path.Combine(dotnetRoot, OperatingSystem.IsWindows() ? "dotnet.exe" : "dotnet");
+				Console.WriteLine($"dbgshim: {dbgshim}");
+				Console.WriteLine($"debuggee: {host} {debuggeeFilename} -debuggee");
+
+				var options = new DebugProcessOptions(new CoreCLRTypeDebugInfo(dbgshim, host, string.Empty, TimeSpan.FromSeconds(30))) {
+					Filename = debuggeeFilename,
+					CommandLine = "-debuggee",
+					CurrentDirectory = Path.GetDirectoryName(debuggeeFilename),
+					DebugMessageDispatcher = dispatcher,
+					DebugOptions = new DebugOptions { DebugOptionsProvider = new TestDebugOptionsProvider() },
+					BreakProcessKind = BreakProcessKind.None,
+				};
+
+				DnDebugger? dbg = null;
+				var exited = new ManualResetEventSlim();
+				dispatcher.ExecuteAsync(() => {
+					dbg = DnDebugger.DebugProcess(options);
+					dbg.DebugCallbackEvent += (s, e) => {
+						lock (events)
+							events.Add(e.Kind);
+						if (e.Kind == DebugCallbackKind.ExitProcess)
+							exited.Set();
+					};
+					dbg.OnModuleAdded += (s, e) => {
+						if (e.Added)
+							modules.Add(e.Module.Name);
+					};
+					var token = (uint)typeof(Program).GetMethod(nameof(Target), System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.MetadataToken;
+					dbg.CreateBreakpoint(DnModuleId.Create(debuggeeFilename), token, 0, ctx => {
+						var frame = ctx.E.CorThread?.ActiveFrame;
+						breakpointFunction = frame?.Function?.GetName();
+						breakpointOffset = frame?.ILFrameIP.Offset ?? uint.MaxValue;
+						var arg = frame?.GetILArgument(0, out _);
+						var bytes = arg?.ReadGenericValue();
+						if (arg?.ElementType == CorElementType.I4 && bytes?.Length == 4)
+							breakpointArgument = BitConverter.ToInt32(bytes, 0);
+						// Don't pause, let it run to the end
+						return false;
+					});
+				});
+				bool ok = dispatcher.RunUntil(() => exited.IsSet, TimeSpan.FromSeconds(60));
+
+				Check("the process is started and the debugger attaches", events.Contains(DebugCallbackKind.CreateProcess));
+				Check("the debuggee module is loaded", modules.Any(a => StringComparer.OrdinalIgnoreCase.Equals(a, debuggeeFilename)));
+				Check("the breakpoint is hit", breakpointFunction == nameof(Target) && breakpointOffset == 0);
+				Check("the breakpoint's frame has the argument", breakpointArgument == TargetArgument);
+				Check("the process exits", ok && events.Contains(DebugCallbackKind.ExitProcess));
+				lock (events)
+					Console.WriteLine($"  {events.Count} debug event(s): " + string.Join(", ", events.GroupBy(a => a).Select(a => $"{a.Key} x{a.Count()}")));
+
+				dispatcher.ExecuteAsync(() => dbg?.Dispose());
+				dispatcher.RunUntil(() => false, TimeSpan.FromMilliseconds(200));
+				Console.WriteLine(failures == 0 ? "All checks passed" : $"{failures} check(s) failed");
+				return failures == 0 ? 0 : 1;
+			}
+
+			void Check(string name, bool ok) {
+				Console.WriteLine($"{(ok ? "PASS" : "FAIL")}: {name}");
+				if (!ok)
+					failures++;
+			}
+		}
+
+		sealed class TestDebugOptionsProvider : DebugOptionsProvider {
+			public override CorDebugJITCompilerFlags GetDesiredNGENCompilerFlags(DnProcess process) => CorDebugJITCompilerFlags.CORDEBUG_JIT_DEFAULT;
+			public override ModuleLoadOptions GetModuleLoadOptions(DnModule module) => new ModuleLoadOptions {
+				JITCompilerFlags = CorDebugJITCompilerFlags.CORDEBUG_JIT_DEFAULT,
+				ModuleTrackJITInfo = true,
+				ModuleAllowJitOptimizations = true,
+			};
+		}
+
+		// The engine thread: the debugger is created on it and the debug events are handled on it
+		sealed class Dispatcher : IDebugMessageDispatcher {
+			readonly BlockingCollection<Action> queue = new BlockingCollection<Action>();
+			object? cancelResult;
+			volatile bool canceled;
+
+			public void ExecuteAsync(Action action) => queue.Add(action);
+
+			// Runs the queued actions until the condition is true or it times out
+			public bool RunUntil(Func<bool> condition, TimeSpan timeout) {
+				var end = DateTime.UtcNow + timeout;
+				while (!condition()) {
+					var left = end - DateTime.UtcNow;
+					if (left <= TimeSpan.Zero)
+						return false;
+					if (queue.TryTake(out var action, left < TimeSpan.FromMilliseconds(100) ? left : TimeSpan.FromMilliseconds(100)))
+						action();
+				}
+				return true;
+			}
+
+			public object? DispatchQueue(TimeSpan waitTime, out bool timedOut) {
+				canceled = false;
+				cancelResult = null;
+				timedOut = !RunUntil(() => canceled, waitTime < TimeSpan.Zero ? TimeSpan.FromDays(1) : waitTime);
+				return cancelResult;
+			}
+
+			public void CancelDispatchQueue(object? result) {
+				cancelResult = result;
+				canceled = true;
+			}
+		}
+	}
+}

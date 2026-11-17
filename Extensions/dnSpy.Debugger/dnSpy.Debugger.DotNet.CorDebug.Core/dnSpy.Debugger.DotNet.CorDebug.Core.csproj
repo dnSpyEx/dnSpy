@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <Import Project="..\..\..\DnSpyCommon.props" />
+
+  <PropertyGroup>
+    <!-- The dndbg CorDebug engine without the UI. The COM interfaces use source generated ComWrappers
+    (DNSPY_COMWRAPPERS) since built-in COM interop only exists on Windows. The WPF debugger
+    (dnSpy.Debugger.DotNet.CorDebug) compiles the same files with [ComImport]. -->
+    <TargetFrameworks>$(DnSpyCrossPlatformTfm)</TargetFrameworks>
+    <Copyright>$(DnSpyAssemblyCopyright)</Copyright>
+    <Version>$(DnSpyAssemblyVersion)</Version>
+    <InformationalVersion>$(DnSpyAssemblyInformationalVersion)</InformationalVersion>
+
+    <SignAssembly>True</SignAssembly>
+    <AssemblyOriginatorKeyFile>..\..\..\dnSpy.snk</AssemblyOriginatorKeyFile>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RootNamespace>dndbg</RootNamespace>
+    <DefineConstants>$(DefineConstants);DNSPY_COMWRAPPERS</DefineConstants>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <DnSpyCorDebugDir>..\dnSpy.Debugger.DotNet.CorDebug\</DnSpyCorDebugDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(DnSpyCorDebugDir)dndbg\**\*.cs" LinkBase="dndbg" />
+    <Compile Include="$(DnSpyCorDebugDir)Native\*.cs" LinkBase="Native" />
+    <Compile Include="$(DnSpyCorDebugDir)Utilities\DotNetHelpers.cs" Link="Utilities\DotNetHelpers.cs" />
+    <Compile Include="$(DnSpyCorDebugDir)Utilities\PortableExecutableFileHelpers.cs" Link="Utilities\PortableExecutableFileHelpers.cs" />
+    <Compile Include="..\dnSpy.Debugger\Shared\FileUtilities.cs" Link="Shared\FileUtilities.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="dnSpy.Debugger.DotNet.CorDebug.SmokeTest" Key="0024000004800000940000000602000000240000525341310004000001000100858d4f2519af95faeca8d359daa2078b20826765450f330daff3c5ec378adf9eb8e168eff8069ba51e15c1992d0d72b73129ed7a014f62863fa80a80dd9b010b8211c4d4c70ed26b9b65370007b0341685c98cc4cd2d16814d9581db82b382fb8ee838e1b8a2bd1c759e43ddda209e35cde530a7ba6a517787c04a3f283ea1b5" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\dnSpy\dnSpy.Contracts.DnSpy.Core\dnSpy.Contracts.DnSpy.Core.csproj" />
+    <ProjectReference Include="..\..\..\dnSpy\dnSpy.Contracts.Logic\dnSpy.Contracts.Logic.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Diagnostics.DbgShim" Version="$(DbgShimVersion)" />
+  </ItemGroup>
+
+</Project>

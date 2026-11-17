@@ -150,16 +150,7 @@ namespace dndbg.Engine {
 			return filename;
 		}
 
-		static string? GetName(ICorDebugModule module) {
-			int hr = module.GetName(0, out uint cchName, null);
-			if (hr < 0)
-				return null;
-			var sb = new StringBuilder((int)cchName);
-			hr = module.GetName(cchName, out cchName, sb);
-			if (hr < 0)
-				return null;
-			return sb.ToString();
-		}
+		static unsafe string? GetName(ICorDebugModule module) => ComHelpers.GetString((uint cch, out uint pcch, char* buf) => module.GetName(cch, out pcch, buf));
 
 		public CorFunction? GetFunctionFromToken(uint token) {
 			int hr = obj.GetFunctionFromToken(token, out var func);
@@ -188,10 +179,10 @@ namespace dndbg.Engine {
 
 		public T? GetMetaDataInterface<T>() where T : class {
 			var riid = typeof(T).GUID;
-			int hr = obj.GetMetaDataInterface(ref riid, out object o);
+			int hr = obj.GetMetaDataInterface(ref riid, out var o);
 			if (hr < 0)
 				return null;
-			return o as T;
+			return ComHelpers.GetObjectAndRelease<T>(o);
 		}
 
 		public bool Equals(CorModule? other) => other is not null && RawObject == other.RawObject;

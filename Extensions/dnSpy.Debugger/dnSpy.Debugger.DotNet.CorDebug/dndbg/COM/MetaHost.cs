@@ -20,6 +20,9 @@
 #nullable disable
 using System;
 using System.Runtime.InteropServices;
+#if DNSPY_COMWRAPPERS
+using System.Runtime.InteropServices.Marshalling;
+#endif
 using System.Security;
 using System.Text;
 using dndbg.COM.CorDebug;
@@ -34,68 +37,94 @@ namespace dndbg.COM.MetaHost {
 		METAHOST_POLICY_ENSURE_SKU_SUPPORTED = 128,
 		METAHOST_POLICY_IGNORE_ERROR_MODE = 4096
 	}
-	[Guid("00000100-0000-0000-C000-000000000046"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-	[ComImport, SuppressUnmanagedCodeSecurity]
-	interface IEnumUnknown {
+	[Guid("00000100-0000-0000-C000-000000000046")]
+#if DNSPY_COMWRAPPERS
+	[GeneratedComInterface(StringMarshalling = StringMarshalling.Utf16)]
+	partial interface IEnumUnknown {
+#else
+	[InterfaceType(ComInterfaceType.InterfaceIsIUnknown), ComImport, SuppressUnmanagedCodeSecurity]
+	partial interface IEnumUnknown {
+#endif
 		[PreserveSig]
-		int Next([In] uint celt, [MarshalAs(UnmanagedType.IUnknown)] out object rgelt, out uint pceltFetched);
-		void Skip([In] uint celt);
+		int Next(uint celt, out IntPtr rgelt, out uint pceltFetched);
+		void Skip(uint celt);
 		void Reset();
-		void Clone([MarshalAs(UnmanagedType.Interface)] out IEnumUnknown ppenum);
+		void Clone(out IEnumUnknown ppenum);
 	}
-	[Guid("D332DB9E-B9B3-4125-8207-A14884F53216"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-	[ComImport, SuppressUnmanagedCodeSecurity]
-	interface ICLRMetaHost {
-		[return: MarshalAs(UnmanagedType.Interface)]
-		object GetRuntime([MarshalAs(UnmanagedType.LPWStr)] [In] string pwzVersion, [In] ref Guid riid);
-		void GetVersionFromFile([MarshalAs(UnmanagedType.LPWStr)] [In] string pwzFilePath, [MarshalAs(UnmanagedType.LPWStr)] [Out] StringBuilder pwzBuffer, [In] [Out] ref uint pcchBuffer);
+	[Guid("D332DB9E-B9B3-4125-8207-A14884F53216")]
+#if DNSPY_COMWRAPPERS
+	[GeneratedComInterface(StringMarshalling = StringMarshalling.Utf16)]
+	unsafe partial interface ICLRMetaHost {
+#else
+	[InterfaceType(ComInterfaceType.InterfaceIsIUnknown), ComImport, SuppressUnmanagedCodeSecurity]
+	unsafe partial interface ICLRMetaHost {
+#endif
+		IntPtr GetRuntime([MarshalAs(UnmanagedType.LPWStr)] string pwzVersion, ref Guid riid);
+		void GetVersionFromFile([MarshalAs(UnmanagedType.LPWStr)] string pwzFilePath, char* pwzBuffer, ref uint pcchBuffer);
 		[PreserveSig]
-		int EnumerateInstalledRuntimes([MarshalAs(UnmanagedType.Interface)] out IEnumUnknown ppEnumerator);
+		int EnumerateInstalledRuntimes(out IEnumUnknown ppEnumerator);
 		[PreserveSig]
-		int EnumerateLoadedRuntimes([In] IntPtr hndProcess, [MarshalAs(UnmanagedType.Interface)] out IEnumUnknown ppEnumerator);
-		void RequestRuntimeLoadedNotification([MarshalAs(UnmanagedType.Interface)] [In] ICLRMetaHost pCallbackFunction);
-		IntPtr QueryLegacyV2RuntimeBinding([In] ref Guid riid);
-		void ExitProcess([In] int iExitCode);
+		int EnumerateLoadedRuntimes(IntPtr hndProcess, out IEnumUnknown ppEnumerator);
+		void RequestRuntimeLoadedNotification(ICLRMetaHost pCallbackFunction);
+		IntPtr QueryLegacyV2RuntimeBinding(ref Guid riid);
+		void ExitProcess(int iExitCode);
 	}
-	[Guid("BD39D1D2-BA2F-486A-89B0-B4B0CB466891"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-	[ComImport, SuppressUnmanagedCodeSecurity]
-	interface ICLRRuntimeInfo {
+	[Guid("BD39D1D2-BA2F-486A-89B0-B4B0CB466891")]
+#if DNSPY_COMWRAPPERS
+	[GeneratedComInterface(StringMarshalling = StringMarshalling.Utf16)]
+	unsafe partial interface ICLRRuntimeInfo {
+#else
+	[InterfaceType(ComInterfaceType.InterfaceIsIUnknown), ComImport, SuppressUnmanagedCodeSecurity]
+	unsafe partial interface ICLRRuntimeInfo {
+#endif
 		[PreserveSig]
-		int GetVersionString([MarshalAs(UnmanagedType.LPWStr)] [Out] StringBuilder pwzBuffer, [In] [Out] ref uint pcchBuffer);
+		int GetVersionString(char* pwzBuffer, ref uint pcchBuffer);
 		[PreserveSig]
-		int GetRuntimeDirectory([MarshalAs(UnmanagedType.LPWStr)] [Out] StringBuilder pwzBuffer, [In] [Out] ref uint pcchBuffer);
-		int IsLoaded([In] IntPtr hndProcess);
-		[LCIDConversion(3)]
-		void LoadErrorString([In] uint iResourceID, [MarshalAs(UnmanagedType.LPWStr)] [Out] StringBuilder pwzBuffer, [In] [Out] ref uint pcchBuffer);
-		IntPtr LoadLibrary([MarshalAs(UnmanagedType.LPWStr)] [In] string pwzDllName);
-		IntPtr GetProcAddress([MarshalAs(UnmanagedType.LPStr)] [In] string pszProcName);
-		[return: MarshalAs(UnmanagedType.IUnknown)]
-		object GetInterface([In] ref Guid rclsid, [In] ref Guid riid);
+		int GetRuntimeDirectory(char* pwzBuffer, ref uint pcchBuffer);
+		int IsLoaded(IntPtr hndProcess);
+		void LoadErrorString(uint iResourceID, char* pwzBuffer, ref uint pcchBuffer, int iLocaleID);
+		IntPtr LoadLibrary([MarshalAs(UnmanagedType.LPWStr)] string pwzDllName);
+		IntPtr GetProcAddress([MarshalAs(UnmanagedType.LPStr)] string pszProcName);
+		IntPtr GetInterface(ref Guid rclsid, ref Guid riid);
 		int IsLoadable();
-		void SetDefaultStartupFlags([In] uint dwStartupFlags, [MarshalAs(UnmanagedType.LPWStr)] [In] string pwzHostConfigFile);
-		void GetDefaultStartupFlags(out uint pdwStartupFlags, [MarshalAs(UnmanagedType.LPWStr)] [Out] StringBuilder pwzHostConfigFile, [In] [Out] ref uint pcchHostConfigFile);
+		void SetDefaultStartupFlags(uint dwStartupFlags, [MarshalAs(UnmanagedType.LPWStr)] string pwzHostConfigFile);
+		void GetDefaultStartupFlags(out uint pdwStartupFlags, char* pwzHostConfigFile, ref uint pcchHostConfigFile);
 		void BindAsLegacyV2Runtime();
 		void IsStarted(out int pbStarted, out uint pdwStartupFlags);
 	}
-	[Guid("E2190695-77B2-492E-8E14-C4B3A7FDD593"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-	[ComImport, SuppressUnmanagedCodeSecurity]
-	interface ICLRMetaHostPolicy {
-		[return: MarshalAs(UnmanagedType.Interface)]
-		object GetRequestedRuntime([In] METAHOST_POLICY_FLAGS dwPolicyFlags, [MarshalAs(UnmanagedType.LPWStr)] [In] string pwzBinary, [MarshalAs(UnmanagedType.Interface)] [In] IStream pCfgStream, [MarshalAs(UnmanagedType.LPWStr)] [In] [Out] StringBuilder pwzVersion, [In] [Out] ref uint pcchVersion, [MarshalAs(UnmanagedType.LPWStr)] [Out] StringBuilder pwzImageVersion, [In] [Out] ref uint pcchImageVersion, out uint pdwConfigFlags, [In] ref Guid riid);
+	[Guid("E2190695-77B2-492E-8E14-C4B3A7FDD593")]
+#if DNSPY_COMWRAPPERS
+	[GeneratedComInterface(StringMarshalling = StringMarshalling.Utf16)]
+	unsafe partial interface ICLRMetaHostPolicy {
+#else
+	[InterfaceType(ComInterfaceType.InterfaceIsIUnknown), ComImport, SuppressUnmanagedCodeSecurity]
+	unsafe partial interface ICLRMetaHostPolicy {
+#endif
+		IntPtr GetRequestedRuntime(METAHOST_POLICY_FLAGS dwPolicyFlags, [MarshalAs(UnmanagedType.LPWStr)] string pwzBinary, IStream pCfgStream, char* pwzVersion, ref uint pcchVersion, char* pwzImageVersion, ref uint pcchImageVersion, out uint pdwConfigFlags, ref Guid riid);
 	}
-	[Guid("E04E2FF1-DCFD-45D5-BCD1-16FFF2FAF7BA"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-	[ComImport, SuppressUnmanagedCodeSecurity]
-	interface ICLRDebuggingLibraryProvider2 {
+	[Guid("E04E2FF1-DCFD-45D5-BCD1-16FFF2FAF7BA")]
+#if DNSPY_COMWRAPPERS
+	[GeneratedComInterface(StringMarshalling = StringMarshalling.Utf16)]
+	partial interface ICLRDebuggingLibraryProvider2 {
+#else
+	[InterfaceType(ComInterfaceType.InterfaceIsIUnknown), ComImport, SuppressUnmanagedCodeSecurity]
+	partial interface ICLRDebuggingLibraryProvider2 {
+#endif
 		[PreserveSig]
-		int ProvideLibrary2([MarshalAs(UnmanagedType.LPWStr)] [In] string pwszFileName, [In] int dwTimestamp, [In] int dwSizeOfImage, out IntPtr ppResolvedModulePath);
+		int ProvideLibrary2([MarshalAs(UnmanagedType.LPWStr)] string pwszFileName, int dwTimestamp, int dwSizeOfImage, out IntPtr ppResolvedModulePath);
 	}
-	[Guid("DE3AAB18-46A0-48B4-BF0D-2C336E69EA1B"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-	[ComImport, SuppressUnmanagedCodeSecurity]
-	interface ICLRDebuggingLibraryProvider3 {
+	[Guid("DE3AAB18-46A0-48B4-BF0D-2C336E69EA1B")]
+#if DNSPY_COMWRAPPERS
+	[GeneratedComInterface(StringMarshalling = StringMarshalling.Utf16)]
+	partial interface ICLRDebuggingLibraryProvider3 {
+#else
+	[InterfaceType(ComInterfaceType.InterfaceIsIUnknown), ComImport, SuppressUnmanagedCodeSecurity]
+	partial interface ICLRDebuggingLibraryProvider3 {
+#endif
 		[PreserveSig]
-		int ProvideWindowsLibrary([MarshalAs(UnmanagedType.LPWStr)] [In] string pwszFileName, [MarshalAs(UnmanagedType.LPWStr)] [In] string pwszRuntimeModule, [In] LIBRARY_PROVIDER_INDEX_TYPE indexType, [In] int dwTimestamp, [In] int dwSizeOfImage, out IntPtr ppResolvedModulePath);
+		int ProvideWindowsLibrary([MarshalAs(UnmanagedType.LPWStr)] string pwszFileName, [MarshalAs(UnmanagedType.LPWStr)] string pwszRuntimeModule, LIBRARY_PROVIDER_INDEX_TYPE indexType, int dwTimestamp, int dwSizeOfImage, out IntPtr ppResolvedModulePath);
 		[PreserveSig]
-		int ProvideUnixLibrary([MarshalAs(UnmanagedType.LPWStr)] [In] string pwszFileName, [MarshalAs(UnmanagedType.LPWStr)] [In] string pwszRuntimeModule, [In] LIBRARY_PROVIDER_INDEX_TYPE indexType, [MarshalAs(UnmanagedType.LPArray, SizeParamIndex = 4)] [In] byte[] pbBuildId, [In] int iBuildIdSize, out IntPtr ppResolvedModulePath);
+		int ProvideUnixLibrary([MarshalAs(UnmanagedType.LPWStr)] string pwszFileName, [MarshalAs(UnmanagedType.LPWStr)] string pwszRuntimeModule, LIBRARY_PROVIDER_INDEX_TYPE indexType, [MarshalAs(UnmanagedType.LPArray, SizeParamIndex = 4)] [In] byte[] pbBuildId, int iBuildIdSize, out IntPtr ppResolvedModulePath);
 	}
 	enum LIBRARY_PROVIDER_INDEX_TYPE {
 		Unknown,

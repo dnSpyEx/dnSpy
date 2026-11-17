@@ -22,7 +22,10 @@ using System.Runtime.InteropServices;
 using dndbg.COM.CorDebug;
 
 namespace dndbg.Engine {
-	sealed class CorDebugManagedCallback : ICorDebugManagedCallback, ICorDebugManagedCallback2, ICorDebugManagedCallback3 {
+#if DNSPY_COMWRAPPERS
+	[System.Runtime.InteropServices.Marshalling.GeneratedComClass]
+#endif
+	sealed partial class CorDebugManagedCallback : ICorDebugManagedCallback, ICorDebugManagedCallback2, ICorDebugManagedCallback3 {
 		readonly DnDebugger dbg;
 
 		public CorDebugManagedCallback(DnDebugger dbg) => this.dbg = dbg;
@@ -31,7 +34,7 @@ namespace dndbg.Engine {
 			if (ptr == IntPtr.Zero)
 				return null;
 			try {
-				return (T)Marshal.GetObjectForIUnknown(ptr);
+				return ComHelpers.GetObject<T>(ptr);
 			}
 			catch (COMException) {
 				// Can happen if the debugged process crashed when we attached to it. We'll get

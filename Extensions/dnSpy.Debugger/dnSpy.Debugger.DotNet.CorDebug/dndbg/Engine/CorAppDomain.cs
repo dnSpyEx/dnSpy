@@ -35,16 +35,7 @@ namespace dndbg.Engine {
 
 		public string Name => GetName(obj) ?? string.Empty;
 
-		static string? GetName(ICorDebugAppDomain appDomain) {
-			int hr = appDomain.GetName(0, out uint cchName, null);
-			if (hr < 0)
-				return null;
-			var sb = new StringBuilder((int)cchName);
-			hr = appDomain.GetName(cchName, out cchName, sb);
-			if (hr < 0)
-				return null;
-			return sb.ToString();
-		}
+		static unsafe string? GetName(ICorDebugAppDomain appDomain) => ComHelpers.GetString((uint cch, out uint pcch, char* buf) => appDomain.GetName(cch, out pcch, buf));
 
 		public CorAppDomain(ICorDebugAppDomain appDomain)
 			: base(appDomain) {

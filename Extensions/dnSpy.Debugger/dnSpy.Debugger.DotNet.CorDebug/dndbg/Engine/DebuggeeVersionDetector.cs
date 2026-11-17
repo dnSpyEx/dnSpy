@@ -37,31 +37,39 @@ namespace dndbg.Engine {
 		public static string? TryGetVersion(string filename) {
 			try {
 				var clsid = new Guid("2EBCD49A-1B47-4A61-B13A-4A03701E594B");
-				var riid = typeof(ICLRMetaHostPolicy).GUID;
-				var mhp = (ICLRMetaHostPolicy)NativeMethods.CLRCreateInstance(ref clsid, ref riid);
+				var mhp = ComHelpers.CLRCreateInstance<ICLRMetaHostPolicy>(clsid);
+				Guid riid;
 
 				// GetRequestedRuntime() automatically reads the *.config file if it exists so
 				// we don't need to send in a stream with its contents.
 				const IStream? configStream = null;
 				const int STRING_LEN = 1024;
-				var sbVersion = new StringBuilder(STRING_LEN);
-				uint versionLength = (uint)sbVersion.Capacity;
-				var sbImageVersion = new StringBuilder(STRING_LEN);
-				uint imageVersionLength = (uint)sbImageVersion.Capacity;
+				var version = new char[STRING_LEN];
+				uint versionLength = (uint)version.Length;
+				var imageVersion = new char[STRING_LEN];
+				uint imageVersionLength = (uint)imageVersion.Length;
 				riid = typeof(ICLRRuntimeInfo).GUID;
 
-				mhp.GetRequestedRuntime(
-						METAHOST_POLICY_FLAGS.METAHOST_POLICY_HIGHCOMPAT,
-						filename,
-						configStream,
-						sbVersion,
-						ref versionLength,
-						sbImageVersion,
-						ref imageVersionLength,
-						out uint configFlags,
-						ref riid);
+				unsafe {
+					fixed (char* pVersion = version)
+					fixed (char* pImageVersion = imageVersion) {
+						var rt = mhp.GetRequestedRuntime(
+								METAHOST_POLICY_FLAGS.METAHOST_POLICY_HIGHCOMPAT,
+								filename,
+								configStream,
+								pVersion,
+								ref versionLength,
+								pImageVersion,
+								ref imageVersionLength,
+								out uint configFlags,
+								ref riid);
+						if (rt != IntPtr.Zero)
+							Marshal.Release(rt);
+					}
+				}
 
-				return sbVersion.ToString();
+				int len = Array.IndexOf(version, '\0');
+				return new string(version, 0, len < 0 ? version.Length : len);
 			}
 			catch (COMException) {
 			}

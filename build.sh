@@ -16,6 +16,8 @@
 #   ./build.sh avalonia-test [--screenshots dir]
 #                                 Build and run the dnSpy.Avalonia smoke test. It drives the real window with
 #                                 Avalonia's headless platform, no display is needed.
+#   ./build.sh debugger-test      Build and run the cross-platform debugger engine test. It debugs a .NET program
+#                                 with dndbg (source generated COM interfaces, dbgshim) on this OS.
 #   ./build.sh all                Build the whole solution and dnSpy.Avalonia. The WPF GUI targets (net48,
 #                                 net10.0-windows) are compiled but only run on Windows.
 #
@@ -31,6 +33,7 @@ console_project=dnSpy/dnSpy.Console/dnSpy.Console.csproj
 avalonia_project=dnSpy/dnSpy.Avalonia/dnSpy.Avalonia.csproj
 avalonia_test_project=dnSpy/dnSpy.Avalonia.SmokeTest/dnSpy.Avalonia.SmokeTest.csproj
 avalonia_example_extension_project=Extensions/Examples/Example3.Avalonia.Extension/Example3.Avalonia.Extension.csproj
+debugger_test_project=Extensions/dnSpy.Debugger/dnSpy.Debugger.DotNet.CorDebug.SmokeTest/dnSpy.Debugger.DotNet.CorDebug.SmokeTest.csproj
 console_baseoutput=dnSpy/dnSpy/bin/$configuration/$cross_platform_tfm
 
 has_required_sdk() {
@@ -104,6 +107,10 @@ avalonia-test)
 	"$dotnet" build -v:m -c "$configuration" -f "$cross_platform_tfm" "$avalonia_test_project"
 	"dnSpy/dnSpy.Avalonia.SmokeTest/bin/$configuration/$cross_platform_tfm/dnSpy.Avalonia.SmokeTest" "$@"
 	;;
+debugger-test)
+	"$dotnet" build -v:m -c "$configuration" -f "$cross_platform_tfm" "$debugger_test_project"
+	"Extensions/dnSpy.Debugger/dnSpy.Debugger.DotNet.CorDebug.SmokeTest/bin/$configuration/$cross_platform_tfm/dnSpy.Debugger.DotNet.CorDebug.SmokeTest" "$@"
+	;;
 publish | avalonia-publish)
 	project=$console_project
 	exe=dnSpy.Console
@@ -128,11 +135,12 @@ publish | avalonia-publish)
 all)
 	"$dotnet" build -v:m -c "$configuration" dnSpy.sln
 	# dnSpy.sln doesn't build them since they only target net10.0
+	"$dotnet" build -v:m -c "$configuration" -f "$cross_platform_tfm" "$debugger_test_project"
 	"$dotnet" build -v:m -c "$configuration" -f "$cross_platform_tfm" "$avalonia_project"
 	"$dotnet" build -v:m -c "$configuration" -f "$cross_platform_tfm" "$avalonia_example_extension_project"
 	;;
 *)
-	echo "Usage: $0 [console | publish [rid...] | avalonia | avalonia-publish [rid...] | avalonia-test [--screenshots dir] | all]" >&2
+	echo "Usage: $0 [console | publish [rid...] | avalonia | avalonia-publish [rid...] | avalonia-test [--screenshots dir] | debugger-test | all]" >&2
 	exit 1
 	;;
 esac

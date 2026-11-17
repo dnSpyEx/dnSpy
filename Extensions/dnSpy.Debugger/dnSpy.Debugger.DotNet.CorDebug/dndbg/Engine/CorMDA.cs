@@ -40,37 +40,25 @@ namespace dndbg.Engine {
 
 		public string? Name {
 			get {
-				int hr = obj.GetName(0, out uint cchName, null);
-				StringBuilder? sb = null;
-				if (hr >= 0) {
-					sb = new StringBuilder((int)cchName);
-					hr = obj.GetName((uint)sb.Capacity, out cchName, sb);
+				unsafe {
+					return ComHelpers.GetString((uint cch, out uint pcch, char* buf) => obj.GetName(cch, out pcch, buf));
 				}
-				return hr < 0 ? null : sb!.ToString();
 			}
 		}
 
 		public string? Description {
 			get {
-				int hr = obj.GetDescription(0, out uint cchName, null);
-				StringBuilder? sb = null;
-				if (hr >= 0) {
-					sb = new StringBuilder((int)cchName);
-					hr = obj.GetDescription((uint)sb.Capacity, out cchName, sb);
+				unsafe {
+					return ComHelpers.GetString((uint cch, out uint pcch, char* buf) => obj.GetDescription(cch, out pcch, buf));
 				}
-				return hr < 0 ? null : sb!.ToString();
 			}
 		}
 
 		public string? XML {
 			get {
-				int hr = obj.GetXML(0, out uint cchName, null);
-				StringBuilder? sb = null;
-				if (hr >= 0) {
-					sb = new StringBuilder((int)cchName);
-					hr = obj.GetXML((uint)sb.Capacity, out cchName, sb);
+				unsafe {
+					return ComHelpers.GetString((uint cch, out uint pcch, char* buf) => obj.GetXML(cch, out pcch, buf));
 				}
-				return hr < 0 ? null : sb!.ToString();
 			}
 		}
 

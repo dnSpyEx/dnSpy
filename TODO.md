@@ -32,9 +32,12 @@ Work to make dnSpy run on Linux and macOS: the cross-platform `dnSpy.Console`, t
 
 ## Avalonia GUI
 
-- [ ] Debugger: COM wrappers, then CoreCLR launch/attach, then Mono/Unity
-  - COM wrappers: the 132 `[ComImport]` interfaces in `dnSpy.Debugger.DotNet.CorDebug/dndbg/COM` (CorDebug, MetaHost, metadata) need source generated `ComWrappers` (`[GeneratedComInterface]`), built-in COM interop only exists on Windows. `libdbgshim`/`libmscordbi` provide `ICorDebug` on Linux/macOS.
-  - The four debugger projects are WPF projects (`UseWPF`), the engine needs to be split from the UI like the `*.Core` projects, then the Avalonia GUI needs its own debugger windows (breakpoints, call stack, locals, threads, modules).
+- [ ] Debugger: CoreCLR launch/attach in the GUI, then Mono/Unity
+  - [x] COM wrappers: the `dndbg/COM` interfaces compile with `[GeneratedComInterface]` when `DNSPY_COMWRAPPERS` is defined (`dnSpy.Debugger.DotNet.CorDebug.Core`, net10.0) and with `[ComImport]` in the WPF debugger. Linux/macOS launch via dbgshim's `CreateProcessForLaunch`/`RegisterForRuntimeStartup`. `./build.sh debugger-test` launches a .NET program, hits a breakpoint and reads an argument.
+  - [ ] Attach on Linux/macOS (`CoreCLRHelper.CreateCorDebug`, untested), console output redirection when launching (the debuggee uses the debugger's stdout)
+  - [ ] In generator mode, value and frame getters that a derived interface redeclared as `void` (eg. `ICorDebugObjectValue.GetSize()`) return the HRESULT instead of throwing like `[ComImport]` does
+  - [ ] The four debugger projects are WPF projects (`UseWPF`), the rest of the engine (`dnSpy.Debugger`, `dnSpy.Debugger.DotNet`, the `Impl` parts of `dnSpy.Debugger.DotNet.CorDebug`) needs to be split from the UI like the `*.Core` projects, then the Avalonia GUI needs its own debugger windows (breakpoints, call stack, locals, threads, modules).
+  - [ ] Run the WPF debugger on Windows after the COM declaration changes (`StringBuilder` -> `char*`, `IUnknown` objects -> `IntPtr`, `ComHelpers`)
 
 ## Console and CI
 

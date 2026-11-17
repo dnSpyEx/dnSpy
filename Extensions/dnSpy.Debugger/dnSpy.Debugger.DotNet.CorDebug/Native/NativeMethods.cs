@@ -40,5 +40,9 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Native {
 		[DllImport("mscoree", PreserveSig = false)]
 		[return: MarshalAs(UnmanagedType.Interface)]
 		public static extern object CLRCreateInstance(ref Guid clsid, ref Guid riid);
+
+		// Same as above but it works with source generated COM interfaces (dndbg.Engine.ComHelpers.CLRCreateInstance())
+		[DllImport("mscoree", EntryPoint = "CLRCreateInstance")]
+		public static extern int CLRCreateInstance(ref Guid clsid, ref Guid riid, out IntPtr ppInterface);
 	}
 }

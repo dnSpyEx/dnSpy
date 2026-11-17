@@ -217,31 +217,29 @@ namespace dndbg.Engine {
 
 		static ICorDebug CreateCorDebug(string debuggeeVersion, out string clrPath) {
 			var clsid = new Guid("9280188D-0E8E-4867-B30C-7FA83884E8DE");
-			var riid = typeof(ICLRMetaHost).GUID;
-			var mh = (ICLRMetaHost)NativeMethods.CLRCreateInstance(ref clsid, ref riid);
+			var mh = ComHelpers.CLRCreateInstance<ICLRMetaHost>(clsid);
 
-			riid = typeof(ICLRRuntimeInfo).GUID;
-			var rtInfo = (ICLRRuntimeInfo)mh.GetRuntime(debuggeeVersion, ref riid);
+			var riid = typeof(ICLRRuntimeInfo).GUID;
+			var rtInfo = ComHelpers.GetObjectAndRelease<ICLRRuntimeInfo>(mh.GetRuntime(debuggeeVersion, ref riid))!;
 			clrPath = GetCLRPathDesktop(rtInfo, debuggeeVersion);
 
 			clsid = new Guid("DF8395B5-A4BA-450B-A77C-A9A47762C520");
 			riid = typeof(ICorDebug).GUID;
-			return (ICorDebug)rtInfo.GetInterface(ref clsid, ref riid);
+			return ComHelpers.GetObjectAndRelease<ICorDebug>(rtInfo.GetInterface(ref clsid, ref riid))!;
 		}
 
 		static string GetCLRPathDesktop(ICLRRuntimeInfo rtInfo, string debuggeeVersion) {
-			uint chBuffer = 0;
-			var sb = new StringBuilder(300);
-			int hr = rtInfo.GetRuntimeDirectory(sb, ref chBuffer);
-			sb.EnsureCapacity((int)chBuffer);
-			hr = rtInfo.GetRuntimeDirectory(sb, ref chBuffer);
+			string basePathTmp;
+			unsafe {
+				basePathTmp = ComHelpers.GetString((char* buf, ref uint cch) => rtInfo.GetRuntimeDirectory(buf, ref cch)) ?? string.Empty;
+			}
 
 			string[] files;
 			if (debuggeeVersion.StartsWith("v2."))
 				files = clrFiles_v2;
 			else
 				files = clrFiles_v4;
-			var basePath = sb.ToString();
+			var basePath = basePathTmp;
 			if (basePath.Length != 0) {
 				foreach (var file in files) {
 					var filename = Path.Combine(basePath, file);
@@ -1284,7 +1282,7 @@ namespace dndbg.Engine {
 
 			var clsid = new Guid("DF8395B5-A4BA-450B-A77C-A9A47762C520");
 			var riid = typeof(ICorDebug).GUID;
-			return (ICorDebug)rtInfo.GetInterface(ref clsid, ref riid);
+			return ComHelpers.GetObjectAndRelease<ICorDebug>(rtInfo.GetInterface(ref clsid, ref riid))!;
 		}
 
 		static ICorDebug? CreateCorDebugCoreCLR(AttachProcessOptions options, out string? debuggeeVersion, out string clrPath, out string? otherVersion) {
@@ -1295,25 +1293,23 @@ namespace dndbg.Engine {
 
 		static IEnumerable<(string versionString, ICLRRuntimeInfo rtInfo)> GetCLRRuntimeInfos(Process process) {
 			var clsid = new Guid("9280188D-0E8E-4867-B30C-7FA83884E8DE");
-			var riid = typeof(ICLRMetaHost).GUID;
-			var mh = (ICLRMetaHost)NativeMethods.CLRCreateInstance(ref clsid, ref riid);
+			var mh = ComHelpers.CLRCreateInstance<ICLRMetaHost>(clsid);
 
 			int hr = mh.EnumerateLoadedRuntimes(process.Handle, out var iter);
 			if (hr < 0)
 				yield break;
 			for (;;) {
-				hr = iter.Next(1, out object obj, out uint fetched);
+				hr = iter.Next(1, out var obj, out uint fetched);
 				if (hr < 0 || fetched == 0)
 					break;
 
-				var rtInfo = (ICLRRuntimeInfo)obj;
-				uint chBuffer = 0;
-				var sb = new StringBuilder(300);
-				hr = rtInfo.GetVersionString(sb, ref chBuffer);
-				sb.EnsureCapacity((int)chBuffer);
-				hr = rtInfo.GetVersionString(sb, ref chBuffer);
+				var rtInfo = ComHelpers.GetObjectAndRelease<ICLRRuntimeInfo>(obj)!;
+				string? version;
+				unsafe {
+					version = ComHelpers.GetString((char* buf, ref uint cch) => rtInfo.GetVersionString(buf, ref cch));
+				}
 
-				yield return (sb.ToString(), rtInfo);
+				yield return (version ?? string.Empty, rtInfo);
 			}
 		}
 

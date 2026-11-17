@@ -178,6 +178,9 @@ jobs:
       - name: Smoke test dnSpy.Avalonia
         run: ./build.sh avalonia-test --screenshots avalonia-screenshots
 
+      - name: Test the cross-platform debugger engine
+        run: ./build.sh debugger-test
+
       - uses: actions/upload-artifact@v7.0.2
         if: failure()
         with:

@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <Import Project="..\..\..\DnSpyCommon.props" />
+
+  <PropertyGroup>
+    <!-- Launches a .NET program (itself, with -debuggee) with the dndbg engine using the source generated COM
+    interfaces. It isn't built by dnSpy.sln, run it with './build.sh debugger-test'. -->
+    <TargetFrameworks>$(DnSpyCrossPlatformTfm)</TargetFrameworks>
+    <Copyright>$(DnSpyAssemblyCopyright)</Copyright>
+    <Version>$(DnSpyAssemblyVersion)</Version>
+    <!-- Signed with the dnSpy key so the engine's InternalsVisibleTo matches -->
+    <SignAssembly>True</SignAssembly>
+    <AssemblyOriginatorKeyFile>..\..\..\dnSpy.snk</AssemblyOriginatorKeyFile>
+    <Nullable>enable</Nullable>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <!-- The debuggee method that has a breakpoint must exist in the IL -->
+    <Optimize>false</Optimize>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\dnSpy.Debugger.DotNet.CorDebug.Core\dnSpy.Debugger.DotNet.CorDebug.Core.csproj" />
+  </ItemGroup>
+
+</Project>

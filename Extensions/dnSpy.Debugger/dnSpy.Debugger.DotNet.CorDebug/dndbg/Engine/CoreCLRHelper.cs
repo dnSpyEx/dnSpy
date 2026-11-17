@@ -23,6 +23,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Threading;
 using dndbg.COM.CorDebug;
 using dndbg.COM.MetaHost;
 using dnlib.PE;
@@ -40,7 +41,10 @@ namespace dndbg.Engine {
 		}
 	}
 
-	sealed class CLRDebuggingLibraryProvider : ICLRDebuggingLibraryProvider2, ICLRDebuggingLibraryProvider3 {
+#if DNSPY_COMWRAPPERS
+	[System.Runtime.InteropServices.Marshalling.GeneratedComClass]
+#endif
+	sealed partial class CLRDebuggingLibraryProvider : ICLRDebuggingLibraryProvider2, ICLRDebuggingLibraryProvider3 {
 		readonly string coreclrFileName;
 		readonly DotNetPathProvider dotNetPathProvider;
 
@@ -127,8 +131,15 @@ namespace dndbg.Engine {
 		delegate int CloseCLREnumeration(IntPtr pHandleArray, IntPtr pStringArray, uint dwArrayLength);
 		delegate int EnumerateCLRs(uint debuggeePID, out IntPtr ppHandleArrayOut, out IntPtr ppStringArrayOut, out uint pdwArrayLengthOut);
 		delegate int CreateVersionStringFromModule(uint pidDebuggee, [MarshalAs(UnmanagedType.LPWStr)] string szModuleName, [MarshalAs(UnmanagedType.LPWStr)] StringBuilder pBuffer, uint cchBuffer, out uint pdwLength);
-		delegate int CreateDebuggingInterfaceFromVersionEx(CorDebugInterfaceVersion iDebuggerVersion, [MarshalAs(UnmanagedType.LPWStr)] string? szDebuggeeVersion, [MarshalAs(UnmanagedType.IUnknown)] out object ppCordb);
-		delegate int CreateDebuggingInterfaceFromVersion3(CorDebugInterfaceVersion iDebuggerVersion, [MarshalAs(UnmanagedType.LPWStr)] string? szDebuggeeVersion, [MarshalAs(UnmanagedType.LPWStr)] string? szApplicationGroupId, [MarshalAs(UnmanagedType.Interface)] ICLRDebuggingLibraryProvider3 pLibraryProvider, [MarshalAs(UnmanagedType.IUnknown)] out object ppCordb);
+		// The COM objects are IntPtrs (see ComHelpers), built-in COM marshalling only exists on Windows
+		delegate int CreateDebuggingInterfaceFromVersionEx(CorDebugInterfaceVersion iDebuggerVersion, [MarshalAs(UnmanagedType.LPWStr)] string? szDebuggeeVersion, out IntPtr ppCordb);
+		delegate int CreateDebuggingInterfaceFromVersion3(CorDebugInterfaceVersion iDebuggerVersion, [MarshalAs(UnmanagedType.LPWStr)] string? szDebuggeeVersion, [MarshalAs(UnmanagedType.LPWStr)] string? szApplicationGroupId, IntPtr pLibraryProvider, out IntPtr ppCordb);
+		// These are only used on Linux and macOS (they also exist in the Windows dbgshim.dll)
+		unsafe delegate int CreateProcessForLaunch(char* lpCommandLine, int bSuspendProcess, char* lpEnvironment, char* lpCurrentDirectory, out uint pProcessId, out IntPtr pResumeHandle);
+		delegate int ResumeProcess(IntPtr hResumeHandle);
+		delegate int CloseResumeHandle(IntPtr hResumeHandle);
+		delegate int RegisterForRuntimeStartup(uint dwProcessId, IntPtr pfnCallback, IntPtr parameter, out IntPtr ppUnregisterToken);
+		delegate int UnregisterForRuntimeStartup(IntPtr pUnregisterToken);
 
 		/// <summary>
 		/// Searches for CoreCLR runtimes in a process
@@ -197,8 +208,7 @@ namespace dndbg.Engine {
 				return null;
 			dbgshimPath = paths[0];
 
-			// Use the same flags as dbgshim.dll uses when it loads mscordbi.dll
-			var handle = NativeMethods.LoadLibraryEx(dbgshimPath, IntPtr.Zero, NativeMethods.LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | NativeMethods.LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
+			var handle = LoadLibrary(dbgshimPath);
 			if (handle == IntPtr.Zero)
 				return null;	// eg. it's x86 but we're x64 or vice versa, or it's not a valid PE file
 
@@ -211,12 +221,17 @@ namespace dndbg.Engine {
 			dbgShimState.CreateVersionStringFromModule = GetDelegate<CreateVersionStringFromModule>(handle, "CreateVersionStringFromModule");
 			dbgShimState.CreateDebuggingInterfaceFromVersionEx = GetDelegate<CreateDebuggingInterfaceFromVersionEx>(handle, "CreateDebuggingInterfaceFromVersionEx");
 			dbgShimState.CreateDebuggingInterfaceFromVersion3 = GetDelegate<CreateDebuggingInterfaceFromVersion3>(handle, "CreateDebuggingInterfaceFromVersion3");
+			dbgShimState.CreateProcessForLaunch = GetDelegate<CreateProcessForLaunch>(handle, "CreateProcessForLaunch");
+			dbgShimState.ResumeProcess = GetDelegate<ResumeProcess>(handle, "ResumeProcess");
+			dbgShimState.CloseResumeHandle = GetDelegate<CloseResumeHandle>(handle, "CloseResumeHandle");
+			dbgShimState.RegisterForRuntimeStartup = GetDelegate<RegisterForRuntimeStartup>(handle, "RegisterForRuntimeStartup");
+			dbgShimState.UnregisterForRuntimeStartup = GetDelegate<UnregisterForRuntimeStartup>(handle, "UnregisterForRuntimeStartup");
 			if (dbgShimState.GetStartupNotificationEvent is null ||
 				dbgShimState.CloseCLREnumeration is null ||
 				dbgShimState.EnumerateCLRs is null ||
 				dbgShimState.CreateVersionStringFromModule is null ||
 				dbgShimState.CreateDebuggingInterfaceFromVersionEx is null) {
-				NativeMethods.FreeLibrary(handle);
+				FreeLibrary(handle);
 				return null;
 			}
 
@@ -233,10 +248,45 @@ namespace dndbg.Engine {
 			public CreateVersionStringFromModule? CreateVersionStringFromModule;
 			public CreateDebuggingInterfaceFromVersionEx? CreateDebuggingInterfaceFromVersionEx;
 			public CreateDebuggingInterfaceFromVersion3? CreateDebuggingInterfaceFromVersion3;
+			public CreateProcessForLaunch? CreateProcessForLaunch;
+			public ResumeProcess? ResumeProcess;
+			public CloseResumeHandle? CloseResumeHandle;
+			public RegisterForRuntimeStartup? RegisterForRuntimeStartup;
+			public UnregisterForRuntimeStartup? UnregisterForRuntimeStartup;
+		}
+
+		// Windows uses the same flags as dbgshim.dll uses when it loads mscordbi.dll. .NET Framework only runs on Windows.
+		static IntPtr LoadLibrary(string filename) {
+			if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+				return NativeMethods.LoadLibraryEx(filename, IntPtr.Zero, NativeMethods.LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | NativeMethods.LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
+#if NETFRAMEWORK
+			return IntPtr.Zero;
+#else
+			return NativeLibrary.TryLoad(filename, out var handle) ? handle : IntPtr.Zero;
+#endif
+		}
+
+		static IntPtr GetProcAddress(IntPtr handle, string name) {
+			if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+				return NativeMethods.GetProcAddress(handle, name);
+#if NETFRAMEWORK
+			return IntPtr.Zero;
+#else
+			return NativeLibrary.TryGetExport(handle, name, out var address) ? address : IntPtr.Zero;
+#endif
+		}
+
+		static void FreeLibrary(IntPtr handle) {
+			if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+				NativeMethods.FreeLibrary(handle);
+#if !NETFRAMEWORK
+			else
+				NativeLibrary.Free(handle);
+#endif
 		}
 
 		static T? GetDelegate<T>(IntPtr handle, string funcName) where T : class {
-			var addr = NativeMethods.GetProcAddress(handle, funcName);
+			var addr = GetProcAddress(handle, funcName);
 			if (addr == IntPtr.Zero)
 				return null;
 			return (T)(object)Marshal.GetDelegateForFunctionPointer(addr, typeof(T));
@@ -253,17 +303,21 @@ namespace dndbg.Engine {
 
 		static ICorDebug CreateDebuggingInterfaceFromVersion(DbgShimState dbgShimState, string? debuggeeVersion, string coreclrFilename) {
 			int hr;
-			object obj;
+			IntPtr obj;
 			const CorDebugInterfaceVersion interfaceVersion = CorDebugInterfaceVersion.CorDebugVersion_4_5;
 			if (dbgShimState.CreateDebuggingInterfaceFromVersion3 is not null) {
-				var libraryProvider = new CLRDebuggingLibraryProvider(coreclrFilename);
-
-				hr = dbgShimState.CreateDebuggingInterfaceFromVersion3(interfaceVersion, debuggeeVersion, null, libraryProvider, out obj);
+				var libraryProvider = ComHelpers.GetComPointer<ICLRDebuggingLibraryProvider3>(new CLRDebuggingLibraryProvider(coreclrFilename));
+				try {
+					hr = dbgShimState.CreateDebuggingInterfaceFromVersion3(interfaceVersion, debuggeeVersion, null, libraryProvider, out obj);
+				}
+				finally {
+					Marshal.Release(libraryProvider);
+				}
 			}
 			else
 				hr = dbgShimState.CreateDebuggingInterfaceFromVersionEx!(interfaceVersion, debuggeeVersion, out obj);
 
-			if (obj is not ICorDebug corDebug)
+			if (hr < 0 || ComHelpers.GetObjectAndRelease<ICorDebug>(obj) is not ICorDebug corDebug)
 				throw new Exception($"Could not create a ICorDebug: hr=0x{hr:X8}");
 			return corDebug;
 		}
@@ -293,6 +347,8 @@ namespace dndbg.Engine {
 			var dbgShimState = GetOrCreateDbgShimState(info.HostFilename, info.DbgShimFilename);
 			if (dbgShimState is null)
 				throw new Exception($"Could not load {dbgshimFilename}: '{info.DbgShimFilename}' . Make sure you use the {IntPtr.Size * 8}-bit version");
+			if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+				return CreateDnDebuggerUnix(dbgShimState, options, info, keepWaiting, createDnDebugger);
 
 			var startupEvent = IntPtr.Zero;
 			var hThread = IntPtr.Zero;
@@ -392,6 +448,104 @@ namespace dndbg.Engine {
 					NativeMethods.TerminateProcess(pi.hProcess, uint.MaxValue);
 				if (pi.hProcess != IntPtr.Zero)
 					NativeMethods.CloseHandle(pi.hProcess);
+			}
+		}
+		static string GetCommandLine(DebugProcessOptions options, CoreCLRTypeDebugInfo info) {
+			if (info.HostFilename is not null)
+				return "\"" + info.HostFilename + "\" " + info.HostCommandLine + " \"" + options.Filename + "\"" + (string.IsNullOrEmpty(options.CommandLine) ? string.Empty : " " + options.CommandLine);
+			return "\"" + options.Filename + "\"" + (string.IsNullOrEmpty(options.CommandLine) ? string.Empty : " " + options.CommandLine);
+		}
+
+		// Linux and macOS: dbgshim starts the process (suspended) and calls RuntimeStartupCallback() when the runtime
+		// has started. The runtime waits until the callback returns so the debugger attaches before any managed code
+		// runs, like the startup event that the Windows code waits for.
+		sealed class RuntimeStartupState {
+			public readonly ManualResetEventSlim Started = new ManualResetEventSlim();
+			public readonly ManualResetEventSlim Attached = new ManualResetEventSlim();
+			public IntPtr CorDebug;
+			public int HResult;
+		}
+
+		delegate void RuntimeStartupCallbackDelegate(IntPtr pCordb, IntPtr parameter, int hr);
+		// Not collected, native code calls it
+		static readonly RuntimeStartupCallbackDelegate runtimeStartupCallback = RuntimeStartupCallback;
+
+		static void RuntimeStartupCallback(IntPtr pCordb, IntPtr parameter, int hr) {
+			if (GCHandle.FromIntPtr(parameter).Target is not RuntimeStartupState state)
+				return;
+			if (pCordb != IntPtr.Zero)
+				Marshal.AddRef(pCordb);
+			state.CorDebug = pCordb;
+			state.HResult = hr;
+			state.Started.Set();
+			state.Attached.Wait();
+		}
+
+		unsafe static DnDebugger CreateDnDebuggerUnix(DbgShimState dbgShimState, DebugProcessOptions options, CoreCLRTypeDebugInfo info, Func<bool> keepWaiting, Func<ICorDebug, string, uint, string?, DnDebugger> createDnDebugger) {
+			if (dbgShimState.CreateProcessForLaunch is null || dbgShimState.ResumeProcess is null || dbgShimState.CloseResumeHandle is null ||
+				dbgShimState.RegisterForRuntimeStartup is null || dbgShimState.UnregisterForRuntimeStartup is null)
+				throw new Exception($"{dbgShimState.Filename} doesn't export CreateProcessForLaunch() and RegisterForRuntimeStartup()");
+
+			var cmdline = GetCommandLine(options, info);
+			var env = options.Environment is null ? null : Win32EnvironmentStringBuilder.CreateEnvironmentUnicodeString(options.Environment);
+			var state = new RuntimeStartupState();
+			var stateHandle = GCHandle.Alloc(state);
+			IntPtr resumeHandle = IntPtr.Zero, unregisterToken = IntPtr.Zero;
+			uint pid = 0;
+			bool error = true;
+			try {
+				int hr;
+				fixed (char* pCmdline = cmdline)
+				fixed (char* pEnv = env)
+				fixed (char* pCurrentDirectory = options.CurrentDirectory)
+					hr = dbgShimState.CreateProcessForLaunch(pCmdline, 1, pEnv, pCurrentDirectory, out pid, out resumeHandle);
+				if (hr < 0)
+					throw new Exception($"Could not execute '{options.Filename}': 0x{hr:X8}");
+				hr = dbgShimState.RegisterForRuntimeStartup(pid, Marshal.GetFunctionPointerForDelegate(runtimeStartupCallback), GCHandle.ToIntPtr(stateHandle), out unregisterToken);
+				if (hr < 0)
+					throw new Exception($"RegisterForRuntimeStartup failed: 0x{hr:X8}");
+				hr = dbgShimState.ResumeProcess(resumeHandle);
+				if (hr < 0)
+					throw new Exception($"ResumeProcess failed: 0x{hr:X8}");
+
+				var timeout = info.ConnectionTimeout > TimeSpan.Zero ? info.ConnectionTimeout : TimeSpan.FromSeconds(10);
+				while (!state.Started.Wait(timeout)) {
+					if (!keepWaiting())
+						throw new TimeoutException("Waiting for CoreCLR timed out");
+				}
+				if (state.HResult < 0 || state.CorDebug == IntPtr.Zero)
+					throw new Exception($"Could not start debugging the process: 0x{state.HResult:X8}");
+				var corDebug = ComHelpers.GetObjectAndRelease<ICorDebug>(state.CorDebug)!;
+				state.CorDebug = IntPtr.Zero;
+
+				var infos = GetCoreCLRInfos((int)pid, runtimePath: null, dbgShimState.Filename);
+				if (infos.Length == 0)
+					throw new Exception("Process started but no CoreCLR found");
+				var coreclrInfo = infos[0].CoreCLRTypeInfo;
+				var dbg = createDnDebugger(corDebug, coreclrInfo.CoreCLRFilename!, pid, coreclrInfo.Version);
+				error = false;
+				return dbg;
+			}
+			finally {
+				// Let the runtime continue
+				state.Attached.Set();
+				if (state.CorDebug != IntPtr.Zero)
+					Marshal.Release(state.CorDebug);
+				if (unregisterToken != IntPtr.Zero)
+					dbgShimState.UnregisterForRuntimeStartup(unregisterToken);
+				if (resumeHandle != IntPtr.Zero)
+					dbgShimState.CloseResumeHandle(resumeHandle);
+				if (error && pid != 0) {
+					try {
+						using (var process = Process.GetProcessById((int)pid))
+							process.Kill();
+					}
+					catch {
+					}
+				}
+				// The callback could still be called if it timed out, then the handle is leaked
+				if (state.Started.IsSet)
+					stateHandle.Free();
 			}
 		}
 	}

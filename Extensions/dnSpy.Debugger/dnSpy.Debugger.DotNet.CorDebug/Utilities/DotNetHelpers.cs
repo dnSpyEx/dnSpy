@@ -203,25 +203,24 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Utilities {
 
 		public static IEnumerable<string> GetInstalledFrameworkVersions() {
 			var clsid = new Guid("9280188D-0E8E-4867-B30C-7FA83884E8DE");
-			var riid = typeof(ICLRMetaHost).GUID;
-			var mh = (ICLRMetaHost)NativeMethods.CLRCreateInstance(ref clsid, ref riid);
+			var mh = dndbg.Engine.ComHelpers.CLRCreateInstance<ICLRMetaHost>(clsid);
 
 			int hr = mh.EnumerateInstalledRuntimes(out var iter);
 			if (hr < 0)
 				yield break;
 			for (;;) {
-				hr = iter.Next(1, out object obj, out uint fetched);
+				hr = iter.Next(1, out var obj, out uint fetched);
 				if (hr < 0 || fetched == 0)
 					break;
 
-				var rtInfo = (ICLRRuntimeInfo)obj;
-				uint chBuffer = 0;
-				var sb = new StringBuilder(300);
-				hr = rtInfo.GetVersionString(sb, ref chBuffer);
-				sb.EnsureCapacity((int)chBuffer);
-				hr = rtInfo.GetVersionString(sb, ref chBuffer);
+				var rtInfo = dndbg.Engine.ComHelpers.GetObjectAndRelease<ICLRRuntimeInfo>(obj)!;
+				string? version;
+				unsafe {
+					version = dndbg.Engine.ComHelpers.GetString((char* buf, ref uint cch) => rtInfo.GetVersionString(buf, ref cch));
+				}
 
-				yield return sb.ToString();
+				if (version is not null)
+					yield return version;
 			}
 		}
 	}

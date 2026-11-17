@@ -93,16 +93,7 @@ namespace dndbg.Engine {
 		public CorAssembly(ICorDebugAssembly assembly)
 			: base(assembly) => Name = GetName(assembly) ?? string.Empty;
 
-		static string? GetName(ICorDebugAssembly assembly) {
-			int hr = assembly.GetName(0, out uint cchName, null);
-			if (hr < 0)
-				return null;
-			var sb = new StringBuilder((int)cchName);
-			hr = assembly.GetName(cchName, out cchName, sb);
-			if (hr < 0)
-				return null;
-			return sb.ToString();
-		}
+		static unsafe string? GetName(ICorDebugAssembly assembly) => ComHelpers.GetString((uint cch, out uint pcch, char* buf) => assembly.GetName(cch, out pcch, buf));
 
 		public bool Equals(CorAssembly? other) => other is not null && RawObject == other.RawObject;
 		public override bool Equals(object? obj) => Equals(obj as CorAssembly);
