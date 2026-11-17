@@ -784,6 +784,9 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Impl {
 				dbgOptions.DebugOptions.DebugOptionsProvider = new DebugOptionsProviderImpl(debuggerSettings);
 				if (debuggerSettings.RedirectGuiConsoleOutput && PortableExecutableFileHelpers.IsGuiApp(options.Filename))
 					dbgOptions.RedirectConsoleOutput = true;
+				// Linux/macOS: there's no new console window, the debuggee would write to the debugger's stdout/stderr
+				if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+					dbgOptions.RedirectConsoleOutput = true;
 
 				redirectConsoleOutput = dbgOptions.RedirectConsoleOutput;
 				dnDebugger = DnDebugger.DebugProcess(dbgOptions);

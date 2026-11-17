@@ -90,8 +90,15 @@ namespace dnSpy.Debugger.DotNet.CorDebug.SmokeTest {
 				lock (errors)
 					errors.Add(e.Message);
 			};
+			int processExitCode = int.MinValue;
+			var output = new System.Text.StringBuilder();
+			dbgManager.MessageAsyncProgramMessage += (s, e) => {
+				lock (output)
+					output.Append(e.Message);
+			};
 			dbgManager.MessageProcessExited += (s, e) => {
 				Add("ProcessExited");
+				processExitCode = e.ExitCode;
 				exited.Set();
 			};
 			// Resume when the breakpoint pauses the process
@@ -127,6 +134,21 @@ namespace dnSpy.Debugger.DotNet.CorDebug.SmokeTest {
 				check("DbgManager: the debuggee module is loaded", modules.Any(a => StringComparer.OrdinalIgnoreCase.Equals(a, debuggeeFilename)));
 			check("DbgManager: the code breakpoint is hit", breakpointHit && frameToken == targetToken && frameOffset == 0);
 			check("DbgManager: the process exits", ok);
+			if (OperatingSystem.IsWindows())
+				Console.WriteLine("  (the console output is only redirected on Linux/macOS)");
+			else {
+				// The output is read asynchronously
+				for (int i = 0; i < 50; i++) {
+					lock (output) {
+						if (output.ToString().Contains("debuggee: done"))
+							break;
+					}
+					Thread.Sleep(100);
+				}
+				lock (output)
+					check("DbgManager: the debuggee's console output is redirected", output.ToString().Contains(Program.DebuggeeStartedMessage) && output.ToString().Contains("debuggee: done"));
+			}
+			check($"DbgManager: the process exit code is {Program.DebuggeeExitCode} ({processExitCode})", processExitCode == Program.DebuggeeExitCode);
 			lock (events)
 				Console.WriteLine($"  {events.Count} message(s): " + string.Join(", ", events.GroupBy(a => a).Select(a => $"{a.Key} x{a.Count()}")));
 			if (dbgManager.IsDebugging)

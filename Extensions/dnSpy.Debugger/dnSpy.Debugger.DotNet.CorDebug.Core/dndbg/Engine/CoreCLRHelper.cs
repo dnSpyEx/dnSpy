@@ -119,7 +119,18 @@ namespace dndbg.Engine {
 			}
 		}
 
+		// Linux and macOS: libmscordbi and libmscordaccore are next to libcoreclr (the build ID isn't verified)
 		public int ProvideUnixLibrary(string pwszFileName, string pwszRuntimeModule, LIBRARY_PROVIDER_INDEX_TYPE indexType, byte[] pbBuildId, int iBuildIdSize, out IntPtr ppResolvedModulePath) {
+			foreach (var runtimeModule in new[] { pwszRuntimeModule, coreclrFileName }) {
+				var runtimeDirectory = string.IsNullOrEmpty(runtimeModule) ? null : Path.GetDirectoryName(runtimeModule);
+				if (runtimeDirectory is null)
+					continue;
+				var filename = Path.Combine(runtimeDirectory, pwszFileName);
+				if (File.Exists(filename)) {
+					ppResolvedModulePath = Marshal.StringToCoTaskMemUni(filename);
+					return 0;
+				}
+			}
 			ppResolvedModulePath = IntPtr.Zero;
 			return -1;
 		}
@@ -348,7 +359,7 @@ namespace dndbg.Engine {
 			if (dbgShimState is null)
 				throw new Exception($"Could not load {dbgshimFilename}: '{info.DbgShimFilename}' . Make sure you use the {IntPtr.Size * 8}-bit version");
 			if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
-				return CreateDnDebuggerUnix(dbgShimState, options, info, keepWaiting, createDnDebugger);
+				return CreateDnDebuggerUnix(dbgShimState, options, info, outputHandle, errorHandle, keepWaiting, createDnDebugger);
 
 			var startupEvent = IntPtr.Zero;
 			var hThread = IntPtr.Zero;
@@ -481,7 +492,56 @@ namespace dndbg.Engine {
 			state.Attached.Wait();
 		}
 
-		unsafe static DnDebugger CreateDnDebuggerUnix(DbgShimState dbgShimState, DebugProcessOptions options, CoreCLRTypeDebugInfo info, Func<bool> keepWaiting, Func<ICorDebug, string, uint, string?, DnDebugger> createDnDebugger) {
+		// CreateProcessForLaunch() has no stdout/stderr parameters, the child process inherits the debugger's file
+		// descriptors 1 and 2 when it's forked. They're temporarily replaced with the pipes while the process is
+		// created. Anything the debugger writes to stdout/stderr at the same time goes to the debuggee's pipes.
+		static readonly object stdHandlesLock = new object();
+		const string libc = "libc";
+		[DllImport(libc, SetLastError = true)]
+		static extern int dup(int oldfd);
+		[DllImport(libc, SetLastError = true)]
+		static extern int dup2(int oldfd, int newfd);
+		[DllImport(libc, SetLastError = true)]
+		static extern int close(int fd);
+
+		readonly struct StdHandlesRedirector : IDisposable {
+			readonly int savedOutput, savedError;
+
+			public StdHandlesRedirector(IntPtr outputHandle, IntPtr errorHandle) {
+				savedOutput = Redirect(outputHandle, 1);
+				savedError = Redirect(errorHandle, 2);
+			}
+
+			static int Redirect(IntPtr handle, int fd) {
+				if (handle == IntPtr.Zero)
+					return -1;
+				Console.Out.Flush();
+				Console.Error.Flush();
+				int saved = dup(fd);
+				if (saved < 0)
+					throw new Exception($"dup({fd}) failed: errno {Marshal.GetLastWin32Error()}");
+				if (dup2((int)handle, fd) < 0) {
+					int errno = Marshal.GetLastWin32Error();
+					close(saved);
+					throw new Exception($"dup2({fd}) failed: errno {errno}");
+				}
+				return saved;
+			}
+
+			static void Restore(int saved, int fd) {
+				if (saved < 0)
+					return;
+				dup2(saved, fd);
+				close(saved);
+			}
+
+			public void Dispose() {
+				Restore(savedOutput, 1);
+				Restore(savedError, 2);
+			}
+		}
+
+		unsafe static DnDebugger CreateDnDebuggerUnix(DbgShimState dbgShimState, DebugProcessOptions options, CoreCLRTypeDebugInfo info, IntPtr outputHandle, IntPtr errorHandle, Func<bool> keepWaiting, Func<ICorDebug, string, uint, string?, DnDebugger> createDnDebugger) {
 			if (dbgShimState.CreateProcessForLaunch is null || dbgShimState.ResumeProcess is null || dbgShimState.CloseResumeHandle is null ||
 				dbgShimState.RegisterForRuntimeStartup is null || dbgShimState.UnregisterForRuntimeStartup is null)
 				throw new Exception($"{dbgShimState.Filename} doesn't export CreateProcessForLaunch() and RegisterForRuntimeStartup()");
@@ -497,8 +557,12 @@ namespace dndbg.Engine {
 				int hr;
 				fixed (char* pCmdline = cmdline)
 				fixed (char* pEnv = env)
-				fixed (char* pCurrentDirectory = options.CurrentDirectory)
-					hr = dbgShimState.CreateProcessForLaunch(pCmdline, 1, pEnv, pCurrentDirectory, out pid, out resumeHandle);
+				fixed (char* pCurrentDirectory = options.CurrentDirectory) {
+					lock (stdHandlesLock) {
+						using (new StdHandlesRedirector(outputHandle, errorHandle))
+							hr = dbgShimState.CreateProcessForLaunch(pCmdline, 1, pEnv, pCurrentDirectory, out pid, out resumeHandle);
+					}
+				}
 				if (hr < 0)
 					throw new Exception($"Could not execute '{options.Filename}': 0x{hr:X8}");
 				hr = dbgShimState.RegisterForRuntimeStartup(pid, Marshal.GetFunctionPointerForDelegate(runtimeStartupCallback), GCHandle.ToIntPtr(stateHandle), out unregisterToken);

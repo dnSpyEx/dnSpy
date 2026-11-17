@@ -1120,6 +1120,9 @@ namespace dndbg.Engine {
 				});
 				if (dbg2 is null)
 					throw new Exception("Could not create a debugger instance");
+				// The debuggee has its own copy, close ours so the pipe is closed when the debuggee exits
+				pipeInfo.outputPipe?.DisposeLocalCopyOfClientHandle();
+				pipeInfo.errorPipe?.DisposeLocalCopyOfClientHandle();
 				return dbg2;
 			}
 			catch {
@@ -1143,6 +1146,7 @@ namespace dndbg.Engine {
 			}
 
 			public IntPtr DangerousGetClientHandle() => pipe.ClientSafePipeHandle.DangerousGetHandle();
+			public void DisposeLocalCopyOfClientHandle() => pipe.DisposeLocalCopyOfClientHandle();
 
 			public Task<int> Read() {
 				if (task is null)

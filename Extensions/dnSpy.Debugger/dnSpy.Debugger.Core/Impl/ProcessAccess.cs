@@ -26,7 +26,8 @@ using Microsoft.Win32.SafeHandles;
 namespace dnSpy.Debugger.Impl {
 	// Reads and writes the debugged process' memory and gets its exit code. Windows uses the process handle,
 	// Linux uses /proc/<pid>/mem (the debugger starts the process so it's allowed to read it). macOS isn't supported
-	// yet, reads return zeroes.
+	// yet, reads return zeroes. Linux/macOS get the exit code with waitid(), it's only known if the debugger
+	// started the process (it's a child process).
 	abstract class ProcessAccess : IDisposable {
 		public abstract int Bitness { get; }
 		public abstract bool IsClosed { get; }
@@ -82,6 +83,7 @@ namespace dnSpy.Debugger.Impl {
 
 #if !NETFRAMEWORK
 	sealed class UnixProcessAccess : ProcessAccess {
+		readonly int pid;
 		readonly string memFilename;
 		SafeFileHandle? readHandle;
 		SafeFileHandle? writeHandle;
@@ -91,7 +93,11 @@ namespace dnSpy.Debugger.Impl {
 		public override int Bitness => IntPtr.Size * 8;
 		public override bool IsClosed => closed;
 
-		public UnixProcessAccess(int pid) => memFilename = $"/proc/{pid}/mem";
+		public UnixProcessAccess(int pid) {
+			this.pid = pid;
+			memFilename = $"/proc/{pid}/mem";
+			StartExitCodeThread();
+		}
 
 		SafeFileHandle? GetHandle(ref SafeFileHandle? handle, System.IO.FileAccess access) {
 			if (closed)
@@ -128,8 +134,72 @@ namespace dnSpy.Debugger.Impl {
 			}
 		}
 
-		// The engine knows the exit code
-		public override int GetExitCode() => -1;
+		[DllImport("libc", SetLastError = true)]
+		static extern unsafe int waitid(int idtype, int id, byte* infop, int options);
+
+		// The exit code is read by a thread that waits until the process exits. It must get it before the process is
+		// reaped: dbgshim/mscordbi (PAL) poll the child process with waitpid() and reap it. WNOWAIT leaves the process
+		// a zombie so the PAL still gets the exit status. It's best effort, if the PAL reaps it first, it's -1.
+		// waitid() fails immediately if it's not a child process (attach), then the exit code isn't known (-1).
+		readonly System.Threading.ManualResetEventSlim exitCodeEvent = new System.Threading.ManualResetEventSlim();
+		volatile int exitCode = -1;
+
+		void StartExitCodeThread() {
+			var thread = new System.Threading.Thread(WaitForExitCode) {
+				IsBackground = true,
+				Name = $"waitid {pid}",
+			};
+			thread.Start();
+		}
+
+		unsafe void WaitForExitCode() {
+			try {
+				exitCode = WaitForExit(pid);
+			}
+			finally {
+				exitCodeEvent.Set();
+			}
+		}
+
+		// Returns the exit code, or 128 + the signal number if it was killed (like the shells), or -1
+		static unsafe int WaitForExit(int pid) {
+			const int P_PID = 1;
+			const int WEXITED = 4;
+			const int CLD_EXITED = 1, CLD_KILLED = 2, CLD_DUMPED = 3;
+			const int EINTR = 4;
+			bool isMacOS = OperatingSystem.IsMacOS();
+			int WNOWAIT = isMacOS ? 0x20 : 0x01000000;
+			// siginfo_t: si_signo, si_errno, si_code, then (Linux) the union (8-byte aligned on 64-bit) with
+			// si_pid, si_uid, si_status. macOS: si_pid, si_uid, si_status follow si_code.
+			int pidOffset = isMacOS || IntPtr.Size == 4 ? 12 : 16;
+			int statusOffset = pidOffset + 8;
+			const int infoSize = 256;
+			var info = stackalloc byte[infoSize];
+			for (;;) {
+				new Span<byte>(info, infoSize).Clear();
+				if (waitid(P_PID, pid, info, WEXITED | WNOWAIT) < 0) {
+					if (Marshal.GetLastWin32Error() == EINTR)
+						continue;
+					// ECHILD: not a child process or it has already been reaped
+					return -1;
+				}
+				if (*(int*)(info + pidOffset) != pid)
+					continue;
+				int status = *(int*)(info + statusOffset);
+				switch (*(int*)(info + 8)) {
+				case CLD_EXITED:	return status;
+				case CLD_KILLED:
+				case CLD_DUMPED:	return 128 + status;
+				default:			return -1;
+				}
+			}
+		}
+
+		public override int GetExitCode() {
+			// The runtime can report that the process exited before it's gone
+			exitCodeEvent.Wait(TimeSpan.FromSeconds(2));
+			return exitCode;
+		}
 
 		public override void Dispose() {
 			closed = true;
