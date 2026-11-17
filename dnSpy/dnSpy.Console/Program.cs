@@ -30,10 +30,12 @@ using System.Security;
 using System.Text;
 using dnlib.DotNet;
 using dnSpy.Console.Properties;
+using dnSpy.Composition;
 using dnSpy.Contracts.Decompiler;
 using dnSpy.Contracts.Text;
 using dnSpy.Contracts.Utilities;
 using dnSpy.Decompiler.MSBuild;
+using ExportProvider = Microsoft.VisualStudio.Composition.ExportProvider;
 
 namespace dnSpy_Console {
 	[Serializable]
@@ -193,7 +195,7 @@ namespace dnSpy_Console {
 		readonly IBamlDecompiler? bamlDecompiler;
 		readonly HashSet<string> reservedOptions;
 #if NET
-		readonly dnSpy.Composition.DotNetAssemblyLoader dotNetAssemblyLoader = new dnSpy.Composition.DotNetAssemblyLoader(System.Runtime.Loader.AssemblyLoadContext.Default);
+		readonly DotNetAssemblyLoader dotNetAssemblyLoader = new DotNetAssemblyLoader(System.Runtime.Loader.AssemblyLoadContext.Default);
 #endif
 
 		static readonly char PATHS_SEP = Path.PathSeparator;
@@ -216,41 +218,39 @@ namespace dnSpy_Console {
 			assemblyResolver.EnableFrameworkRedirect = false; // Same as dnSpy.exe
 			assemblyResolver.FindExactMatch = true; // Same as dnSpy.exe
 			assemblyResolver.EnableTypeDefCache = true;
-			bamlDecompiler = TryLoadBamlDecompiler();
+			var exportProvider = CreateExportProvider();
+			bamlDecompiler = exportProvider.GetExportedValues<IBamlDecompiler>().FirstOrDefault();
 			decompileBaml = bamlDecompiler is not null;
 			reservedOptions = GetReservedOptions();
 			colorizeOutput = !Console.IsOutputRedirected;
 
-			var langs = new List<IDecompiler>();
-			langs.AddRange(GetAllLanguages());
-			langs.Sort((a, b) => a.OrderUI.CompareTo(b.OrderUI));
-			allLanguages = langs.ToArray();
+			// Same as DecompilerService but without its DummyDecompiler fallback so we can report that there are no languages
+			var langs = new List<IDecompiler>(exportProvider.GetExportedValues<IDecompiler>());
+			foreach (var creator in exportProvider.GetExportedValues<IDecompilerCreator>())
+				langs.AddRange(creator.Create());
+			allLanguages = langs.OrderBy(a => a.OrderUI).ToArray();
 		}
 
-		static IEnumerable<IDecompiler> GetAllLanguages() {
-			var asmNames = new string[] {
-				"dnSpy.Decompiler.ILSpy.Core",
+		// The decompilers and the BAML decompiler are composed by the same headless MEF host that dnSpy.Avalonia uses.
+		// It doesn't load extensions, read the user's settings (all options have their default values) or use a MEF cache.
+		static ExportProvider CreateExportProvider() {
+			var options = new MefHostOptions {
+				LoadExtensions = false,
+				UseCache = false,
+				ReadSettings = false,
 			};
-			foreach (var asmName in asmNames) {
-				foreach (var l in GetLanguagesInAssembly(asmName))
-					yield return l;
+			// On Windows the decompilers are extensions in the output dir, they're not referenced by this project
+			foreach (var asmName in partAssemblyNames) {
+				var asm = TryLoad(asmName);
+				if (asm is not null)
+					options.Assemblies.Add(asm);
 			}
+			return new MefHost(options).CreateExportProvider();
 		}
-
-		static IEnumerable<IDecompiler> GetLanguagesInAssembly(string asmName) {
-			var asm = TryLoad(asmName);
-			if (asm is not null) {
-				foreach (var type in asm.GetTypes()) {
-					if (!type.IsAbstract && !type.IsInterface && typeof(IDecompilerProvider).IsAssignableFrom(type)) {
-						var p = (IDecompilerProvider)Activator.CreateInstance(type)!;
-						foreach (var l in p.Create())
-							yield return l;
-					}
-				}
-			}
-		}
-
-		static IBamlDecompiler? TryLoadBamlDecompiler() => TryCreateType<IBamlDecompiler>("dnSpy.BamlDecompiler.Core", "dnSpy.BamlDecompiler.BamlDecompiler");
+		static readonly string[] partAssemblyNames = new string[] {
+			"dnSpy.Decompiler.ILSpy.Core",
+			"dnSpy.BamlDecompiler.Core",
+		};
 
 		static Assembly? TryLoad(string asmName) {
 			try {
@@ -259,12 +259,6 @@ namespace dnSpy_Console {
 			catch {
 			}
 			return null;
-		}
-
-		static T? TryCreateType<T>(string asmName, string typeFullName) where T : class {
-			var asm = TryLoad(asmName);
-			var type = asm?.GetType(typeFullName);
-			return type is null ? default! : (T)Activator.CreateInstance(type)!;
 		}
 
 		public int Run(string[] args) {

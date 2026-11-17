@@ -28,10 +28,6 @@ The workaround is to add WindowsDesktop above.
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Include="..\dnSpy.Core\Composition\DotNetAssemblyLoader.cs" Link="DotNetAssemblyLoader.cs" />
-  </ItemGroup>
-
-  <ItemGroup>
     <Compile Update="Properties\dnSpy.Console.Resources.Designer.cs">
       <AutoGen>True</AutoGen>
       <DesignTime>True</DesignTime>
@@ -58,6 +54,8 @@ The workaround is to add WindowsDesktop above.
   <ItemGroup>
     <ProjectReference Include="..\dnSpy.Contracts.Logic\dnSpy.Contracts.Logic.csproj" />
     <ProjectReference Include="..\dnSpy.Decompiler\dnSpy.Decompiler.csproj" />
+    <!-- The headless MEF host that composes the decompilers -->
+    <ProjectReference Include="..\dnSpy.Core\dnSpy.Core.csproj" />
   </ItemGroup>
 
   <!-- On Windows the decompilers are copied to the output dir by the dnSpy.Decompiler.ILSpy and dnSpy.BamlDecompiler extensions -->
