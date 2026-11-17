@@ -23,7 +23,7 @@
              xmlns:winlocal="clr-namespace:dnSpy.Contracts.Controls;assembly=dnSpy.Contracts.DnSpy"
              xmlns:mvvmvc="clr-namespace:dnSpy.Contracts.MVVM.Converters;assembly=dnSpy.Contracts.DnSpy"
              xmlns:img="clr-namespace:dnSpy.Contracts.Images;assembly=dnSpy.Contracts.DnSpy"
-             xmlns:p="clr-namespace:dnSpy.Debugger.Properties"
+             xmlns:p="clr-namespace:dnSpy.Debugger.Properties;assembly=dnSpy.Debugger.Core"
              Width="700"
              Title="{x:Static p:dnSpy_Debugger_Resources.EditBreakpointSettings_Title}"
              SizeToContent="Height"

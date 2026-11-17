@@ -16,7 +16,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Include="..\..\..\Extensions\dnSpy.Debugger\dnSpy.Debugger.DotNet\Metadata\KnownMemberNames.cs" Link="Metadata\KnownMemberNames.cs" />
+    <Compile Include="..\..\..\Extensions\dnSpy.Debugger\dnSpy.Debugger.DotNet.Core\Metadata\KnownMemberNames.cs" Link="Metadata\KnownMemberNames.cs" />
   </ItemGroup>
 
   <ItemGroup>

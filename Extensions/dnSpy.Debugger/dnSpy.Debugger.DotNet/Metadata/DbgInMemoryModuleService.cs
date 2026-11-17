@@ -33,11 +33,6 @@ using dnSpy.Contracts.Documents.TreeView;
 using dnSpy.Debugger.DotNet.UI;
 
 namespace dnSpy.Debugger.DotNet.Metadata {
-	abstract class DbgInMemoryModuleService {
-		public abstract ModuleDef? LoadModule(DbgModule module);
-		public abstract ModuleDef? FindModule(DbgModule module);
-	}
-
 	[Export(typeof(DbgInMemoryModuleService))]
 	[Export(typeof(IDbgManagerStartListener))]
 	sealed class DbgInMemoryModuleServiceImpl : DbgInMemoryModuleService, IDbgManagerStartListener {
@@ -430,7 +425,7 @@ namespace dnSpy.Debugger.DotNet.Metadata {
 			info.ClassLoader?.LoadEverything_UI(docs);
 		}
 
-		internal void UpdateModuleMemory(MemoryModuleDefDocument document) {
+		public override void UpdateModuleMemory(MemoryModuleDefDocument document) {
 			uiDispatcher.VerifyAccess();
 			if (document.TryUpdateMemory())
 				RefreshBodies(document);

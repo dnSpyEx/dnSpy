@@ -7,8 +7,8 @@
         - DnSpyRoslyn.props
     NOTE: Update the ABOVE files when TargetFrameworks is updated -->
     <TargetFrameworks>net48;net10.0-windows</TargetFrameworks>
-    <!-- Projects that also target plain net10.0 so dnSpy.Console runs on Linux/macOS -->
-    <DnSpyCrossPlatformProjects>;dnSpy.AsmEditor.Core;dnSpy.BamlDecompiler.Core;dnSpy.Contracts.DnSpy.Core;dnSpy.Core;dnSpy.Console;dnSpy.Contracts.Logic;dnSpy.Decompiler;dnSpy.Decompiler.ILSpy.Core;ICSharpCode.Decompiler;ICSharpCode.NRefactory;ICSharpCode.NRefactory.CSharp;ICSharpCode.NRefactory.VB;</DnSpyCrossPlatformProjects>
+    <!-- Projects that also target plain net10.0 so dnSpy.Console and dnSpy.Avalonia run on Linux/macOS -->
+    <DnSpyCrossPlatformProjects>;dnSpy.AsmEditor.Core;dnSpy.BamlDecompiler.Core;dnSpy.Contracts.DnSpy.Core;dnSpy.Core;dnSpy.Console;dnSpy.Contracts.Logic;dnSpy.Decompiler;dnSpy.Decompiler.ILSpy.Core;ICSharpCode.Decompiler;ICSharpCode.NRefactory;ICSharpCode.NRefactory.CSharp;ICSharpCode.NRefactory.VB;dnSpy.Contracts.Debugger;dnSpy.Contracts.Debugger.DotNet;dnSpy.Contracts.Debugger.DotNet.CorDebug;dnSpy.Contracts.Debugger.DotNet.Mono;dnSpy.Debugger.DotNet.Metadata;dnSpy.Debugger.DotNet.Interpreter;dnSpy.Debugger.Core;dnSpy.Debugger.DotNet.Core;dnSpy.Debugger.DotNet.CorDebug.Core;</DnSpyCrossPlatformProjects>
     <DnSpyCrossPlatformTfm>net10.0</DnSpyCrossPlatformTfm>
     <TargetFrameworks Condition=" $(DnSpyCrossPlatformProjects.Contains(';$(MSBuildProjectName);')) ">$(TargetFrameworks);$(DnSpyCrossPlatformTfm)</TargetFrameworks>
     <IsDotNetFramework>false</IsDotNetFramework>

@@ -30,8 +30,8 @@ using dndbg.Engine;
 
 namespace dnSpy.Debugger.DotNet.CorDebug.SmokeTest {
 	// Debugs a .NET program with the dndbg engine (CoreCLR, dbgshim) and checks the debugger events: the process
-	// starts, its module is loaded, a breakpoint is hit and the argument can be read, and the process exits. It
-	// debugs itself, started with -debuggee.
+	// starts, its module is loaded, a breakpoint is hit and the argument can be read, and the process exits. Then
+	// it does the same with DbgManager (see DbgManagerTest). It debugs itself, started with -debuggee.
 	//
 	//	dnSpy.Debugger.DotNet.CorDebug.SmokeTest [--dbgshim path]
 	//
@@ -42,6 +42,9 @@ namespace dnSpy.Debugger.DotNet.CorDebug.SmokeTest {
 		static int Main(string[] args) {
 			if (args.Length > 0 && args[0] == "-debuggee")
 				return Debuggee();
+			// Shows exceptions the engine swallows
+			if (Environment.GetEnvironmentVariable("DNSPY_DEBUGGER_TEST_TRACE") == "1")
+				AppDomain.CurrentDomain.FirstChanceException += (s, e) => Console.Error.WriteLine($"FIRSTCHANCE {e.Exception.GetType().Name}: {e.Exception.Message}\n{new System.Diagnostics.StackTrace(1, true).ToString().Split('\n').Take(8).Aggregate((a, b) => a + "\n" + b)}");
 			string? dbgshim = null;
 			for (int i = 0; i < args.Length; i++) {
 				if (args[i] == "--dbgshim" && i + 1 < args.Length)
@@ -89,6 +92,8 @@ namespace dnSpy.Debugger.DotNet.CorDebug.SmokeTest {
 				OperatingSystem.IsWindows() ? "dbgshim.dll" : OperatingSystem.IsMacOS() ? "libdbgshim.dylib" : "libdbgshim.so";
 		}
 
+		static uint TargetToken => (uint)typeof(Program).GetMethod(nameof(Target), System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.MetadataToken;
+
 		sealed class Tester {
 			readonly string dbgshim;
 			readonly Dispatcher dispatcher = new Dispatcher();
@@ -132,8 +137,7 @@ namespace dnSpy.Debugger.DotNet.CorDebug.SmokeTest {
 						if (e.Added)
 							modules.Add(e.Module.Name);
 					};
-					var token = (uint)typeof(Program).GetMethod(nameof(Target), System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.MetadataToken;
-					dbg.CreateBreakpoint(DnModuleId.Create(debuggeeFilename), token, 0, ctx => {
+					dbg.CreateBreakpoint(DnModuleId.Create(debuggeeFilename), TargetToken, 0, ctx => {
 						var frame = ctx.E.CorThread?.ActiveFrame;
 						breakpointFunction = frame?.Function?.GetName();
 						breakpointOffset = frame?.ILFrameIP.Offset ?? uint.MaxValue;
@@ -157,11 +161,13 @@ namespace dnSpy.Debugger.DotNet.CorDebug.SmokeTest {
 
 				dispatcher.ExecuteAsync(() => dbg?.Dispose());
 				dispatcher.RunUntil(() => false, TimeSpan.FromMilliseconds(200));
+
+				new DbgManagerTest(Check, debuggeeFilename, host, TargetToken).Run();
 				Console.WriteLine(failures == 0 ? "All checks passed" : $"{failures} check(s) failed");
 				return failures == 0 ? 0 : 1;
 			}
 
-			void Check(string name, bool ok) {
+			public void Check(string name, bool ok) {
 				Console.WriteLine($"{(ok ? "PASS" : "FAIL")}: {name}");
 				if (!ok)
 					failures++;

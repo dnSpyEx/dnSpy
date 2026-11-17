@@ -17,9 +17,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Include="..\dnSpy.Debugger.DotNet\Metadata\KnownMemberNames.cs" Link="Metadata\KnownMemberNames.cs" />
-    <Compile Include="..\dnSpy.Debugger\Shared\Dispatcher.cs" Link="Shared\Dispatcher.cs" />
-    <Compile Include="..\dnSpy.Debugger\Shared\FileUtilities.cs" Link="Shared\FileUtilities.cs" />
+    <Compile Include="..\dnSpy.Debugger.DotNet.Core\Metadata\KnownMemberNames.cs" Link="Metadata\KnownMemberNames.cs" />
+    <Compile Include="..\dnSpy.Debugger.Core\Shared\Dispatcher.cs" Link="Shared\Dispatcher.cs" />
+    <Compile Include="..\dnSpy.Debugger.Core\Shared\FileUtilities.cs" Link="Shared\FileUtilities.cs" />
   </ItemGroup>
 
   <ItemGroup>

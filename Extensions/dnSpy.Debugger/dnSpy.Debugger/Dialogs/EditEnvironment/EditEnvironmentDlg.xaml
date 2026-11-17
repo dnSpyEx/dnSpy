@@ -24,7 +24,7 @@
                      xmlns:winlocal="clr-namespace:dnSpy.Contracts.Controls;assembly=dnSpy.Contracts.DnSpy"
                      xmlns:mvvm="clr-namespace:dnSpy.Contracts.MVVM;assembly=dnSpy.Contracts.DnSpy"
                      xmlns:ui="clr-namespace:dnSpy.Contracts.Controls.ToolWindows;assembly=dnSpy.Contracts.DnSpy"
-                     xmlns:p="clr-namespace:dnSpy.Debugger.Properties"
+                     xmlns:p="clr-namespace:dnSpy.Debugger.Properties;assembly=dnSpy.Debugger.Core"
                      mc:Ignorable="d"
                      Style="{StaticResource DialogWindowStyle}"
                      Title="{x:Static p:dnSpy_Debugger_Resources.EditEnvironmentVariables_Title}" Height="350" Width="500"

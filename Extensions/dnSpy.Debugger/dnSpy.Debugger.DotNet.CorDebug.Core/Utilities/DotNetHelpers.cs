@@ -126,11 +126,17 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Utilities {
 		}
 
 		static bool TryGetInstallLocationFromRegistry(string regPath, [NotNullWhen(true)] out string? installLocation) {
+			if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) {
+				installLocation = null;
+				return false;
+			}
+#pragma warning disable CA1416 // Only on Windows
 			using (var key = Registry.LocalMachine.OpenSubKey(regPath)) {
 				installLocation = key?.GetValue("InstallLocation") as string;
 				return installLocation is not null;
 			}
 		}
+#pragma warning restore CA1416
 
 		public static string GetDebugShimFilename(int bitness) {
 			var filename = FileUtilities.GetNativeDllFilename("dbgshim");

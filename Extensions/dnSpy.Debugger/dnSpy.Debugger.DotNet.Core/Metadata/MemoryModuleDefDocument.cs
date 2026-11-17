@@ -50,10 +50,10 @@ namespace dnSpy.Debugger.DotNet.Metadata {
 		public ulong Address { get; }
 		public override bool IsActive => Process.State != DbgProcessState.Terminated;
 
-		readonly DbgInMemoryModuleServiceImpl owner;
+		readonly DbgInMemoryModuleService owner;
 		readonly byte[] data;
 
-		MemoryModuleDefDocument(DbgInMemoryModuleServiceImpl owner, ModuleId moduleId, DbgProcess process, ulong address, byte[] data, ModuleDef module, bool loadSyms, bool autoUpdateMemory)
+		MemoryModuleDefDocument(DbgInMemoryModuleService owner, ModuleId moduleId, DbgProcess process, ulong address, byte[] data, ModuleDef module, bool loadSyms, bool autoUpdateMemory)
 			: base(module, loadSyms) {
 			this.owner = owner ?? throw new ArgumentNullException(nameof(owner));
 			ModuleId = moduleId;
@@ -121,7 +121,7 @@ namespace dnSpy.Debugger.DotNet.Metadata {
 			return file;
 		}
 
-		public static MemoryModuleDefDocument Create(DbgInMemoryModuleServiceImpl owner, DbgModule module, bool loadSyms) {
+		public static MemoryModuleDefDocument Create(DbgInMemoryModuleService owner, DbgModule module, bool loadSyms) {
 			Debug.Assert(!module.IsDynamic);
 			Debug.Assert(module.HasAddress);
 			var data = new byte[module.Size];

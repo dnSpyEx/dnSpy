@@ -16,10 +16,10 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Include="..\dnSpy.Debugger.DotNet.CorDebug\Impl\AppHostInfo.cs" Link="AppHostInfo.cs" />
-    <Compile Include="..\dnSpy.Debugger.DotNet.CorDebug\Impl\AppHostInfoData.cs" Link="AppHostInfoData.cs" />
-    <Compile Include="..\dnSpy.Debugger.DotNet.CorDebug\Impl\AppHostInfoData.g.cs" Link="AppHostInfoData.g.cs" />
-    <Compile Include="..\dnSpy.Debugger.DotNet.CorDebug\Impl\ExeUtils.cs" Link="ExeUtils.cs" />
+    <Compile Include="..\dnSpy.Debugger.DotNet.CorDebug.Core\Impl\AppHostInfo.cs" Link="AppHostInfo.cs" />
+    <Compile Include="..\dnSpy.Debugger.DotNet.CorDebug.Core\Impl\AppHostInfoData.cs" Link="AppHostInfoData.cs" />
+    <Compile Include="..\dnSpy.Debugger.DotNet.CorDebug.Core\Impl\AppHostInfoData.g.cs" Link="AppHostInfoData.g.cs" />
+    <Compile Include="..\dnSpy.Debugger.DotNet.CorDebug.Core\Impl\ExeUtils.cs" Link="ExeUtils.cs" />
   </ItemGroup>
 
   <ItemGroup>

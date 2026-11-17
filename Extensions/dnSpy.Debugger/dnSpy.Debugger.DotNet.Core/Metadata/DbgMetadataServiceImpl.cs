@@ -30,7 +30,8 @@ namespace dnSpy.Debugger.DotNet.Metadata {
 	[Export(typeof(DbgMetadataService))]
 	sealed class DbgMetadataServiceImpl : DbgMetadataService {
 		readonly DbgModuleIdProviderService dbgModuleIdProviderService;
-		readonly DbgInMemoryModuleService dbgInMemoryModuleService;
+		// null if there's no UI, in-memory modules aren't supported then
+		readonly DbgInMemoryModuleService? dbgInMemoryModuleService;
 		readonly DsDocumentProvider dsDocumentProvider;
 		readonly IDsDocumentService documentService;
 		readonly DebuggerSettings debuggerSettings;
@@ -38,7 +39,7 @@ namespace dnSpy.Debugger.DotNet.Metadata {
 		bool UseMemoryModules => debuggerSettings.UseMemoryModules;
 
 		[ImportingConstructor]
-		DbgMetadataServiceImpl(DbgModuleIdProviderService dbgModuleIdProviderService, DbgInMemoryModuleService dbgInMemoryModuleService, DsDocumentProvider dsDocumentProvider, IDsDocumentService documentService, DebuggerSettings debuggerSettings) {
+		DbgMetadataServiceImpl(DbgModuleIdProviderService dbgModuleIdProviderService, [Import(AllowDefault = true)] DbgInMemoryModuleService? dbgInMemoryModuleService, DsDocumentProvider dsDocumentProvider, IDsDocumentService documentService, DebuggerSettings debuggerSettings) {
 			this.dbgModuleIdProviderService = dbgModuleIdProviderService;
 			this.dbgInMemoryModuleService = dbgInMemoryModuleService;
 			this.dsDocumentProvider = dsDocumentProvider;
@@ -51,9 +52,9 @@ namespace dnSpy.Debugger.DotNet.Metadata {
 				throw new ArgumentNullException(nameof(module));
 
 			if (UseMemoryModules || module.IsDynamic || module.IsInMemory || (options & DbgLoadModuleOptions.ForceMemory) != 0)
-				return dbgInMemoryModuleService.LoadModule(module);
+				return dbgInMemoryModuleService?.LoadModule(module);
 
-			var mod = dbgInMemoryModuleService.FindModule(module);
+			var mod = dbgInMemoryModuleService?.FindModule(module);
 			if (mod is not null)
 				return mod;
 
@@ -68,7 +69,7 @@ namespace dnSpy.Debugger.DotNet.Metadata {
 			if (UseMemoryModules || moduleId.IsDynamic || moduleId.IsInMemory || (options & DbgLoadModuleOptions.ForceMemory) != 0) {
 				var module = dbgModuleIdProviderService.GetModule(moduleId);
 				if (module is not null)
-					return dbgInMemoryModuleService.LoadModule(module);
+					return dbgInMemoryModuleService?.LoadModule(module);
 			}
 
 			return null;

@@ -15,12 +15,20 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\dnSpy.Contracts.DnSpy\dnSpy.Contracts.DnSpy.csproj" />
     <ProjectReference Include="..\dnSpy.Contracts.Logic\dnSpy.Contracts.Logic.csproj" />
   </ItemGroup>
-
+  <!-- The cross-platform TFM doesn't use the WPF contracts and leaves out the text editor types -->
   <ItemGroup>
+    <ProjectReference Include="..\dnSpy.Contracts.DnSpy.Core\dnSpy.Contracts.DnSpy.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition=" '$(TargetFramework)' != '$(DnSpyCrossPlatformTfm)' ">
+    <ProjectReference Include="..\dnSpy.Contracts.DnSpy\dnSpy.Contracts.DnSpy.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition=" '$(TargetFramework)' != '$(DnSpyCrossPlatformTfm)' ">
     <PackageReference Include="Microsoft.VisualStudio.Text.UI.Wpf" Version="$(MSVSTextVersion)" />
+  </ItemGroup>
+  <ItemGroup Condition=" '$(TargetFramework)' == '$(DnSpyCrossPlatformTfm)' ">
+    <Compile Remove="Breakpoints\Code\TextEditor\**;CallStack\TextEditor\**;Code\TextEditor\**;Text\DnSpy\DbgTextClassifierTextColorWriter.cs" />
   </ItemGroup>
 
 </Project>

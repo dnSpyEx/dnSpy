@@ -21,7 +21,7 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:winlocal="clr-namespace:dnSpy.Contracts.Controls;assembly=dnSpy.Contracts.DnSpy"
-             xmlns:p="clr-namespace:dnSpy.Debugger.DotNet.Properties"
+             xmlns:p="clr-namespace:dnSpy.Debugger.DotNet.Properties;assembly=dnSpy.Debugger.DotNet.Core"
              Height="200" Width="400"
              Title="{x:Static p:dnSpy_Debugger_DotNet_Resources.LoadModule_Title}"
              Style="{StaticResource DialogWindowStyle}" WindowStartupLocation="CenterOwner"

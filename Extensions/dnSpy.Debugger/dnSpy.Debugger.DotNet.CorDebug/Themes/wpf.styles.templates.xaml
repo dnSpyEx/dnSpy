@@ -18,7 +18,7 @@
 -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:p="clr-namespace:dnSpy.Debugger.DotNet.CorDebug.Properties"
+                    xmlns:p="clr-namespace:dnSpy.Debugger.DotNet.CorDebug.Properties;assembly=dnSpy.Debugger.DotNet.CorDebug.Core"
                     xmlns:dbgprog="clr-namespace:dnSpy.Debugger.DotNet.CorDebug.Dialogs.DebugProgram">
 
     <DataTemplate DataType="{x:Type dbgprog:DotNetFrameworkStartDebuggingOptionsPage}">

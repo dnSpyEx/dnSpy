@@ -21,6 +21,9 @@ using System.Collections.Generic;
 using dnSpy.Contracts.Extension;
 using dnSpy.Debugger.DotNet.CorDebug.Properties;
 
+// The CorDebug engine is exported by dnSpy.Debugger.DotNet.CorDebug.Core so hosts without a UI can use it
+[assembly: ExtensionPartsAssembly(typeof(dndbg.Engine.DnDebugger))]
+
 namespace dnSpy.Debugger.DotNet.CorDebug {
 	[ExportExtension]
 	sealed class TheExtension : IExtension {

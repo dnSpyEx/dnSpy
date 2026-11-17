@@ -152,7 +152,9 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Impl {
 			case DebugCallbackKind.CreateProcess:
 				var cp = (CreateProcessDebugCallbackEventArgs)e;
 				int pid = cp.CorProcess?.ProcessId ?? -1;
-				hProcess_debuggee = Native.NativeMethods.OpenProcess(Native.NativeMethods.PROCESS_QUERY_LIMITED_INFORMATION, false, (uint)pid);
+				// Used to get the exit code. Linux/macOS: the exit code isn't known (-1).
+				if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+					hProcess_debuggee = Native.NativeMethods.OpenProcess(Native.NativeMethods.PROCESS_QUERY_LIMITED_INFORMATION, false, (uint)pid);
 				SendMessage(new DbgMessageConnected(pid, GetMessageFlags()));
 				e.AddPauseReason(DebuggerPauseReason.Other);
 				break;

@@ -131,7 +131,7 @@ namespace dnSpy.Debugger.Impl {
 
 		readonly object lockObj;
 		readonly DbgManagerImpl owner;
-		readonly SafeProcessHandle hProcess;
+		readonly ProcessAccess processAccess;
 		CurrentObject<DbgRuntimeImpl> currentRuntime;
 
 		public DbgProcessImpl(DbgManagerImpl owner, Dispatcher dispatcher, int pid, DbgProcessState state, bool shouldDetach) {
@@ -144,13 +144,8 @@ namespace dnSpy.Debugger.Impl {
 			Id = pid;
 			ShouldDetach = shouldDetach;
 
-			const int dwDesiredAccess = NativeMethods.PROCESS_VM_OPERATION | NativeMethods.PROCESS_VM_READ |
-				NativeMethods.PROCESS_VM_WRITE | NativeMethods.PROCESS_QUERY_LIMITED_INFORMATION;
-			hProcess = NativeMethods.OpenProcess(dwDesiredAccess, false, pid);
-			if (hProcess.IsInvalid)
-				throw new InvalidOperationException($"Couldn't open process {pid}, error: 0x{Marshal.GetLastWin32Error():X8}");
-
-			Bitness = ProcessUtilities.GetBitness(hProcess.DangerousGetHandle());
+			processAccess = ProcessAccess.Create(pid);
+			Bitness = processAccess.Bitness;
 			Architecture = GetArchitecture(Bitness);
 			OperatingSystem = GetOperatingSystem();
 			var info = GetProcessName(pid);
@@ -314,14 +309,13 @@ namespace dnSpy.Debugger.Impl {
 			if (size < 0)
 				throw new ArgumentOutOfRangeException(nameof(size));
 			var dest = (byte*)destination;
-			if (hProcess.IsClosed || (Bitness == 32 && address > uint.MaxValue)) {
+			if (processAccess.IsClosed || (Bitness == 32 && address > uint.MaxValue)) {
 				Clear(dest, size);
 				return;
 			}
 
 			ulong endAddr = Bitness == 32 ? (ulong)uint.MaxValue + 1 : 0UL;
 			uint count = (uint)size;
-			var hProcessLocal = hProcess.DangerousGetHandle();
 			ulong pageSize = (ulong)Environment.SystemPageSize;
 			while (count != 0) {
 				int len = (int)Math.Min((uint)pageSize, count);
@@ -331,13 +325,8 @@ namespace dnSpy.Debugger.Impl {
 				if ((ulong)len > pageSizeLeft)
 					len = (int)pageSizeLeft;
 
-				bool b = NativeMethods.ReadProcessMemory(hProcessLocal, (void*)address, dest, new IntPtr(len), out var sizeRead);
-
-				int read = !b ? 0 : (int)sizeRead.ToInt64();
-				Debug.Assert(read <= len);
-				Debug.Assert(read == 0 || read == len);
-				if (read != len)
-					Clear(dest + read, len - read);
+				if (!processAccess.Read(address, dest, len))
+					Clear(dest, len);
 
 				address += (ulong)len;
 				count -= (uint)len;
@@ -369,12 +358,11 @@ namespace dnSpy.Debugger.Impl {
 
 		public override void WriteMemory(ulong address, void* source, int size) {
 			var src = (byte*)source;
-			if (hProcess.IsClosed || (Bitness == 32 && address > uint.MaxValue))
+			if (processAccess.IsClosed || (Bitness == 32 && address > uint.MaxValue))
 				return;
 
 			ulong endAddr = Bitness == 32 ? (ulong)uint.MaxValue + 1 : 0UL;
 			uint count = (uint)size;
-			var hProcessLocal = hProcess.DangerousGetHandle();
 			ulong pageSize = (ulong)Environment.SystemPageSize;
 			while (count != 0) {
 				int len = (int)Math.Min((uint)pageSize, count);
@@ -384,10 +372,7 @@ namespace dnSpy.Debugger.Impl {
 				if ((ulong)len > pageSizeLeft)
 					len = (int)pageSizeLeft;
 
-				bool restoreOldProtect = NativeMethods.VirtualProtectEx(hProcessLocal, (void*)address, new IntPtr(len), NativeMethods.PAGE_EXECUTE_READWRITE, out uint oldProtect);
-				NativeMethods.WriteProcessMemory(hProcessLocal, (void*)address, src, new IntPtr(len), out var sizeWritten);
-				if (restoreOldProtect)
-					NativeMethods.VirtualProtectEx(hProcessLocal, (void*)address, new IntPtr(len), oldProtect, out oldProtect);
+				processAccess.Write(address, src, len);
 
 				address += (ulong)len;
 				count -= (uint)len;
@@ -520,7 +505,7 @@ namespace dnSpy.Debugger.Impl {
 
 		protected override void CloseCore(DbgDispatcher dispatcher) {
 			VerifyHasNoRuntimes();
-			hProcess.Dispose();
+			processAccess.Dispose();
 			currentRuntime = default;
 		}
 
@@ -541,11 +526,7 @@ namespace dnSpy.Debugger.Impl {
 		}
 		bool shouldDetach;
 
-		internal int GetExitCode() {
-			if (NativeMethods.GetExitCodeProcess(hProcess.DangerousGetHandle(), out int processExitCode))
-				return processExitCode;
-			return -1;
-		}
+		internal int GetExitCode() => processAccess.GetExitCode();
 
 		public override void Detach() => owner.Detach(this);
 		public override void Terminate() => owner.Terminate(this);

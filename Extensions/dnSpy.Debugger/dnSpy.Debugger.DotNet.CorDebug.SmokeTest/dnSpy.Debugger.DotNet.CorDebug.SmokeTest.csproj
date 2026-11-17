@@ -3,8 +3,9 @@
   <Import Project="..\..\..\DnSpyCommon.props" />
 
   <PropertyGroup>
-    <!-- Launches a .NET program (itself, with -debuggee) with the dndbg engine using the source generated COM
-    interfaces. It isn't built by dnSpy.sln, run it with './build.sh debugger-test'. -->
+    <!-- Debugs a .NET program (itself, with -debuggee) with the dndbg engine (source generated COM interfaces) and
+    with DbgManager, the engine composed with the headless MEF host. It isn't built by dnSpy.sln, run it with
+    './build.sh debugger-test'. -->
     <TargetFrameworks>$(DnSpyCrossPlatformTfm)</TargetFrameworks>
     <Copyright>$(DnSpyAssemblyCopyright)</Copyright>
     <Version>$(DnSpyAssemblyVersion)</Version>
@@ -20,6 +21,11 @@
 
   <ItemGroup>
     <ProjectReference Include="..\dnSpy.Debugger.DotNet.CorDebug.Core\dnSpy.Debugger.DotNet.CorDebug.Core.csproj" />
+    <!-- The engine composed with the headless MEF host like the GUI does -->
+    <ProjectReference Include="..\dnSpy.Debugger.Core\dnSpy.Debugger.Core.csproj" />
+    <ProjectReference Include="..\dnSpy.Debugger.DotNet.Core\dnSpy.Debugger.DotNet.Core.csproj" />
+    <ProjectReference Include="..\..\..\dnSpy\dnSpy.Core\dnSpy.Core.csproj" />
+    <ProjectReference Include="..\..\ILSpy.Decompiler\dnSpy.Decompiler.ILSpy.Core\dnSpy.Decompiler.ILSpy.Core.csproj" />
   </ItemGroup>
 
 </Project>

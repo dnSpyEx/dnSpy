@@ -36,8 +36,12 @@ Work to make dnSpy run on Linux and macOS: the cross-platform `dnSpy.Console`, t
   - [x] COM wrappers: the `dndbg/COM` interfaces compile with `[GeneratedComInterface]` when `DNSPY_COMWRAPPERS` is defined (`dnSpy.Debugger.DotNet.CorDebug.Core`, net10.0) and with `[ComImport]` in the WPF debugger. Linux/macOS launch via dbgshim's `CreateProcessForLaunch`/`RegisterForRuntimeStartup`. `./build.sh debugger-test` launches a .NET program, hits a breakpoint and reads an argument.
   - [ ] Attach on Linux/macOS (`CoreCLRHelper.CreateCorDebug`, untested), console output redirection when launching (the debuggee uses the debugger's stdout)
   - [ ] In generator mode, value and frame getters that a derived interface redeclared as `void` (eg. `ICorDebugObjectValue.GetSize()`) return the HRESULT instead of throwing like `[ComImport]` does
-  - [ ] The four debugger projects are WPF projects (`UseWPF`), the rest of the engine (`dnSpy.Debugger`, `dnSpy.Debugger.DotNet`, the `Impl` parts of `dnSpy.Debugger.DotNet.CorDebug`) needs to be split from the UI like the `*.Core` projects, then the Avalonia GUI needs its own debugger windows (breakpoints, call stack, locals, threads, modules).
-  - [ ] Run the WPF debugger on Windows after the COM declaration changes (`StringBuilder` -> `char*`, `IUnknown` objects -> `IntPtr`, `ComHelpers`)
+  - [x] Engine split from the UI: `dnSpy.Debugger.Core`, `dnSpy.Debugger.DotNet.Core` and `dnSpy.Debugger.DotNet.CorDebug.Core` (net48, net10.0-windows, net10.0) have the engine, the WPF projects only have the UI and export the engine with `ExtensionPartsAssembly`. The debugger contracts, `dnSpy.Debugger.DotNet.Metadata` and `.Interpreter` also target net10.0. `./build.sh debugger-test` composes `DbgManager` with the headless MEF host, launches a program, hits a code breakpoint and runs it to the end.
+  - [ ] The Avalonia GUI needs its own debugger windows and commands (start/attach dialogs, breakpoints, call stack, locals/watch, threads, modules) on top of `DbgManager`. Evaluating C#/VB expressions needs the Roslyn expression compiler (`dnSpy.Roslyn` is a WPF project).
+  - [ ] Linux/macOS: process and thread exit codes are -1, ClrMD's DAC (`ClrDacProviderImpl`) fails with "Mismatched dac" so the DAC features are off, macOS can't read the debuggee's memory (`ProcessAccess`, Linux uses `/proc/<pid>/mem`)
+  - [ ] In-memory and dynamic modules need `DbgInMemoryModuleService`, which only the WPF GUI implements (it adds them to the document tree)
+  - [ ] `dnSpy.Debugger.DotNet.Mono` is still a WPF project
+  - [ ] Run the WPF debugger on Windows after the COM declaration changes (`StringBuilder` -> `char*`, `IUnknown` objects -> `IntPtr`, `ComHelpers`) and the engine split (MEF parts moved to the `*.Core` assemblies, string resources moved to the `*.Core` assemblies, `"res:"` strings use `ResourceManagerProvider`)
 
 ## Console and CI
 

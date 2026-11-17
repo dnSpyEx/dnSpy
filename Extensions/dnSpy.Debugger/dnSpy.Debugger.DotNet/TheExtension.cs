@@ -19,6 +19,10 @@
 
 using System.Collections.Generic;
 using dnSpy.Contracts.Extension;
+using dnSpy.Debugger.DotNet.Code;
+
+// The .NET debugger engine is exported by dnSpy.Debugger.DotNet.Core so hosts without a UI can use it
+[assembly: ExtensionPartsAssembly(typeof(DbgDotNetDebugInfoService))]
 
 namespace dnSpy.Debugger.DotNet {
 	[ExportExtension]

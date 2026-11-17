@@ -102,9 +102,8 @@ namespace dnSpy.Debugger.DotNet.Metadata.Internal {
 
 			try {
 				// Prevent allocation on the LOH. We'll also be able to free the memory as soon as it's not needed.
-				address = NativeMethods.VirtualAlloc(IntPtr.Zero, new IntPtr(moduleSize), NativeMethods.MEM_COMMIT, NativeMethods.PAGE_READWRITE);
-				if (address == IntPtr.Zero)
-					throw new OutOfMemoryException();
+				// ReadMemory() writes all bytes. Not VirtualAlloc() so it works on all OSes.
+				address = Marshal.AllocHGlobal(moduleSize);
 				process.ReadMemory(moduleAddress, address.ToPointer(), size);
 				(metadataAddress, metadataSize) = GetMetadataInfo();
 			}
@@ -184,8 +183,7 @@ namespace dnSpy.Debugger.DotNet.Metadata.Internal {
 		internal void ForceDispose() {
 			GC.SuppressFinalize(this);
 			if (process is not null && address != IntPtr.Zero && Interlocked.Exchange(ref freedAddress, 1) == 0) {
-				bool b = NativeMethods.VirtualFree(address, IntPtr.Zero, NativeMethods.MEM_RELEASE);
-				Debug.Assert(b);
+				Marshal.FreeHGlobal(address);
 			}
 			if (process is null) {
 				try {

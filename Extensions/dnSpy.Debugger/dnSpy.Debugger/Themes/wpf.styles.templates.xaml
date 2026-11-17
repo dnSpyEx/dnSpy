@@ -18,7 +18,7 @@
 -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:p="clr-namespace:dnSpy.Debugger.Properties;assembly=dnSpy.Debugger.x"
+                    xmlns:p="clr-namespace:dnSpy.Debugger.Properties;assembly=dnSpy.Debugger.Core"
                     xmlns:dbg="clr-namespace:dnSpy.Debugger.Settings">
 
     <Style x:Key="DbgTableGridViewScrollViewerStyle"
