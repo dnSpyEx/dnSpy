@@ -345,16 +345,17 @@ namespace dnSpy.Documents.TreeView {
 		string GetName(ITypeDefOrRef tdr) {
 			if (tdr.DeclaringType is null)
 				return tdr.Name;
+			var visited = new HashSet<ITypeDefOrRef> { tdr };
 			int parents = 0;
 			ITypeDefOrRef parent;
-			for (parent = tdr.DeclaringType; parent is not null; parent = parent.DeclaringType)
+			for (parent = tdr.DeclaringType; parent is not null && visited.Add(parent); parent = parent.DeclaringType)
 				parents++;
 			bool needSep = false;
 			// parents should be small so we don't need to use a List<T>/Stack<T>
 			while (parents >= 0) {
 				parent = tdr;
 				for (int i = 0; i < parents; i++) {
-					parent = tdr.DeclaringType;
+					parent = parent.DeclaringType!;
 					Debug2.Assert(parent is not null);
 				}
 				if (needSep)

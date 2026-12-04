@@ -89,10 +89,45 @@ namespace dnSpy.Documents.TreeView {
 			if (td is null)
 				yield break;
 
-			if (td.BaseType is not null)
+			var visitedTypeDefs = new HashSet<TypeDef> { td };
+			var visitedTypeRefs = new HashSet<ITypeDefOrRef>();
+			if (TryGetTypeDefOrRef() is ITypeDefOrRef selfRef)
+				visitedTypeRefs.Add(selfRef);
+			for (var parent = TreeNode?.Parent; parent is not null; parent = parent.Parent) {
+				if (parent.Data is BaseTypeNodeImpl baseTypeNode) {
+					if (baseTypeNode.TryGetTypeDef() is TypeDef parentTd)
+						visitedTypeDefs.Add(parentTd);
+					if (baseTypeNode.TryGetTypeDefOrRef() is ITypeDefOrRef parentRef)
+						visitedTypeRefs.Add(parentRef);
+				}
+				else if (parent.Data is BaseTypeNode btn) {
+					if (btn.TypeDefOrRef.ResolveTypeDef() is TypeDef btnTd)
+						visitedTypeDefs.Add(btnTd);
+					visitedTypeRefs.Add(btn.TypeDefOrRef);
+				}
+				else if (parent.Data is BaseTypeFolderNodeImpl folderNode) {
+					visitedTypeDefs.Add(folderNode.TypeDef);
+					visitedTypeRefs.Add(folderNode.TypeDef);
+					break;
+				}
+				else
+					break;
+			}
+
+			if (td.BaseType is not null && !IsVisited(td.BaseType, visitedTypeDefs, visitedTypeRefs))
 				yield return new BaseTypeNodeImpl(Context.DocumentTreeView.DocumentTreeNodeGroups.GetGroup(DocumentTreeNodeGroupType.BaseTypeTreeNodeGroupBaseType), td.BaseType, true);
-			foreach (var iface in td.Interfaces)
-				yield return new BaseTypeNodeImpl(Context.DocumentTreeView.DocumentTreeNodeGroups.GetGroup(DocumentTreeNodeGroupType.InterfaceBaseTypeTreeNodeGroupBaseType), iface.Interface, false);
+			foreach (var iface in td.Interfaces) {
+				var ifaceType = iface?.Interface;
+				if (ifaceType is not null && !IsVisited(ifaceType, visitedTypeDefs, visitedTypeRefs))
+					yield return new BaseTypeNodeImpl(Context.DocumentTreeView.DocumentTreeNodeGroups.GetGroup(DocumentTreeNodeGroupType.InterfaceBaseTypeTreeNodeGroupBaseType), ifaceType, false);
+			}
+		}
+
+		static bool IsVisited(ITypeDefOrRef typeRef, HashSet<TypeDef> visitedTypeDefs, HashSet<ITypeDefOrRef> visitedTypeRefs) {
+			if (!visitedTypeRefs.Add(typeRef))
+				return true;
+			var resolved = typeRef.ResolveTypeDef();
+			return resolved is not null && visitedTypeDefs.Contains(resolved);
 		}
 
 		public override FilterType GetFilterType(IDocumentTreeNodeFilter filter) => filter.GetResult(this).FilterType;

@@ -35,6 +35,7 @@ namespace dnSpy.Documents.TreeView {
 		protected override ImageReference? GetExpandedIcon(IDotNetImageService dnImgMgr) => DsImages.FolderOpened;
 		public override ITreeNodeGroup? TreeNodeGroup { get; }
 
+		internal TypeDef TypeDef => type;
 		readonly TypeDef type;
 
 		public BaseTypeFolderNodeImpl(ITreeNodeGroup treeNodeGroup, TypeDef type) {
@@ -45,11 +46,18 @@ namespace dnSpy.Documents.TreeView {
 		public override void Initialize() => TreeNode.LazyLoading = true;
 
 		public override IEnumerable<TreeNodeData> CreateChildren() {
-			if (type.BaseType is not null)
+			var seen = new HashSet<ITypeDefOrRef>();
+			if (type.BaseType is not null && !IsCycle(type.BaseType) && seen.Add(type.BaseType))
 				yield return new BaseTypeNodeImpl(Context.DocumentTreeView.DocumentTreeNodeGroups.GetGroup(DocumentTreeNodeGroupType.BaseTypeTreeNodeGroupBaseType), type.BaseType, true);
-			foreach (var iface in type.Interfaces)
-				yield return new BaseTypeNodeImpl(Context.DocumentTreeView.DocumentTreeNodeGroups.GetGroup(DocumentTreeNodeGroupType.InterfaceBaseTypeTreeNodeGroupBaseType), iface.Interface, false);
+			foreach (var iface in type.Interfaces) {
+				var ifaceType = iface?.Interface;
+				if (ifaceType is not null && !IsCycle(ifaceType) && seen.Add(ifaceType))
+					yield return new BaseTypeNodeImpl(Context.DocumentTreeView.DocumentTreeNodeGroups.GetGroup(DocumentTreeNodeGroupType.InterfaceBaseTypeTreeNodeGroupBaseType), ifaceType, false);
+			}
 		}
+
+		bool IsCycle(ITypeDefOrRef typeRef) =>
+			ReferenceEquals(typeRef, type) || typeRef.ResolveTypeDef() == type;
 
 		protected override void WriteCore(ITextColorWriter output, IDecompiler decompiler, DocumentNodeWriteOptions options) {
 			output.Write(BoxedTextColor.Text, dnSpy_Resources.BaseTypeFolder);

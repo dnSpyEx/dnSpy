@@ -53,6 +53,8 @@ namespace dnSpy.Documents.TreeView {
 
 			var nsDict = new Dictionary<string, List<TypeDef>>(StringComparer.Ordinal);
 			foreach (var td in Document.ModuleDef.Types) {
+				if (td is null)
+					continue;
 				var ns = UTF8String.ToSystemStringOrEmpty(td.Namespace);
 				if (!nsDict.TryGetValue(ns, out var list))
 					nsDict.Add(ns, list = new List<TypeDef>());

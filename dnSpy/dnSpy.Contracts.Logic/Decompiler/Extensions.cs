@@ -188,9 +188,18 @@ namespace dnSpy.Contracts.Decompiler {
 		}
 
 		static IEnumerable<MethodDef> GetAllMethods(this PropertyDef p) {
-			foreach (var m in p.GetMethods) yield return m;
-			foreach (var m in p.SetMethods) yield return m;
-			foreach (var m in p.OtherMethods) yield return m;
+			foreach (var m in p.GetMethods) {
+				if (m is not null)
+					yield return m;
+			}
+			foreach (var m in p.SetMethods) {
+				if (m is not null)
+					yield return m;
+			}
+			foreach (var m in p.OtherMethods) {
+				if (m is not null)
+					yield return m;
+			}
 		}
 
 		static IEnumerable<MethodDef> GetAllMethods(this EventDef e) {
@@ -200,8 +209,10 @@ namespace dnSpy.Contracts.Decompiler {
 				yield return e.InvokeMethod;
 			if (e.RemoveMethod is not null)
 				yield return e.RemoveMethod;
-			foreach (var m in e.OtherMethods)
-				yield return m;
+			foreach (var m in e.OtherMethods) {
+				if (m is not null)
+					yield return m;
+			}
 		}
 
 		/// <summary>
@@ -212,10 +223,14 @@ namespace dnSpy.Contracts.Decompiler {
 		public static HashSet<MethodDef?> GetPropertyAndEventMethods(this TypeDef type) {
 			var hash = new HashSet<MethodDef?>();
 			foreach (var p in type.Properties) {
+				if (p is null)
+					continue;
 				foreach (var m in p.GetAllMethods())
 					hash.Add(m);
 			}
 			foreach (var e in type.Events) {
+				if (e is null)
+					continue;
 				foreach (var m in e.GetAllMethods())
 					hash.Add(m);
 			}

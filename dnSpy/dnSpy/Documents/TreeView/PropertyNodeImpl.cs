@@ -47,12 +47,18 @@ namespace dnSpy.Documents.TreeView {
 		}
 
 		public override IEnumerable<TreeNodeData> CreateChildren() {
-			foreach (var m in PropertyDef.GetMethods)
-				yield return new MethodNodeImpl(Context.DocumentTreeView.DocumentTreeNodeGroups.GetGroup(DocumentTreeNodeGroupType.MethodTreeNodeGroupProperty), m);
-			foreach (var m in PropertyDef.SetMethods)
-				yield return new MethodNodeImpl(Context.DocumentTreeView.DocumentTreeNodeGroups.GetGroup(DocumentTreeNodeGroupType.MethodTreeNodeGroupProperty), m);
-			foreach (var m in PropertyDef.OtherMethods)
-				yield return new MethodNodeImpl(Context.DocumentTreeView.DocumentTreeNodeGroups.GetGroup(DocumentTreeNodeGroupType.MethodTreeNodeGroupProperty), m);
+			foreach (var m in PropertyDef.GetMethods) {
+				if (m is not null)
+					yield return new MethodNodeImpl(Context.DocumentTreeView.DocumentTreeNodeGroups.GetGroup(DocumentTreeNodeGroupType.MethodTreeNodeGroupProperty), m);
+			}
+			foreach (var m in PropertyDef.SetMethods) {
+				if (m is not null)
+					yield return new MethodNodeImpl(Context.DocumentTreeView.DocumentTreeNodeGroups.GetGroup(DocumentTreeNodeGroupType.MethodTreeNodeGroupProperty), m);
+			}
+			foreach (var m in PropertyDef.OtherMethods) {
+				if (m is not null)
+					yield return new MethodNodeImpl(Context.DocumentTreeView.DocumentTreeNodeGroups.GetGroup(DocumentTreeNodeGroupType.MethodTreeNodeGroupProperty), m);
+			}
 		}
 
 		public override FilterType GetFilterType(IDocumentTreeNodeFilter filter) {

@@ -497,8 +497,9 @@ namespace dnSpy.Documents.TreeView {
 			if (td is null)
 				return null;
 
+			var visited = new HashSet<TypeDef>();
 			var types = new List<TypeDef>();
-			for (var t = td; t is not null; t = t.DeclaringType)
+			for (var t = td; t is not null && visited.Add(t); t = t.DeclaringType)
 				types.Add(t);
 			types.Reverse();
 

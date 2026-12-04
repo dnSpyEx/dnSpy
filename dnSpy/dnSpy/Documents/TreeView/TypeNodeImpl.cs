@@ -45,17 +45,30 @@ namespace dnSpy.Documents.TreeView {
 
 			var hash = TypeDef.GetPropertyAndEventMethods();
 			foreach (var m in TypeDef.Methods) {
-				if (!hash.Contains(m))
+				if (m is not null && !hash.Contains(m))
 					yield return new MethodNodeImpl(Context.DocumentTreeView.DocumentTreeNodeGroups.GetGroup(DocumentTreeNodeGroupType.MethodTreeNodeGroupType), m);
 			}
-			foreach (var p in TypeDef.Properties)
-				yield return new PropertyNodeImpl(Context.DocumentTreeView.DocumentTreeNodeGroups.GetGroup(DocumentTreeNodeGroupType.PropertyTreeNodeGroupType), p);
-			foreach (var e in TypeDef.Events)
-				yield return new EventNodeImpl(Context.DocumentTreeView.DocumentTreeNodeGroups.GetGroup(DocumentTreeNodeGroupType.EventTreeNodeGroupType), e);
-			foreach (var f in TypeDef.Fields)
-				yield return new FieldNodeImpl(Context.DocumentTreeView.DocumentTreeNodeGroups.GetGroup(DocumentTreeNodeGroupType.FieldTreeNodeGroupType), f);
-			foreach (var t in TypeDef.NestedTypes)
-				yield return new TypeNodeImpl(Context.DocumentTreeView.DocumentTreeNodeGroups.GetGroup(DocumentTreeNodeGroupType.TypeTreeNodeGroupType), t);
+			foreach (var p in TypeDef.Properties) {
+				if (p is not null)
+					yield return new PropertyNodeImpl(Context.DocumentTreeView.DocumentTreeNodeGroups.GetGroup(DocumentTreeNodeGroupType.PropertyTreeNodeGroupType), p);
+			}
+			foreach (var e in TypeDef.Events) {
+				if (e is not null)
+					yield return new EventNodeImpl(Context.DocumentTreeView.DocumentTreeNodeGroups.GetGroup(DocumentTreeNodeGroupType.EventTreeNodeGroupType), e);
+			}
+			foreach (var f in TypeDef.Fields) {
+				if (f is not null)
+					yield return new FieldNodeImpl(Context.DocumentTreeView.DocumentTreeNodeGroups.GetGroup(DocumentTreeNodeGroupType.FieldTreeNodeGroupType), f);
+			}
+			var visitedTypes = new HashSet<TypeDef> { TypeDef };
+			for (var parent = TreeNode?.Parent; parent is not null; parent = parent.Parent) {
+				if (parent.Data is TypeNode parentTypeNode)
+					visitedTypes.Add(parentTypeNode.TypeDef);
+			}
+			foreach (var t in TypeDef.NestedTypes) {
+				if (t is not null && visitedTypes.Add(t))
+					yield return new TypeNodeImpl(Context.DocumentTreeView.DocumentTreeNodeGroups.GetGroup(DocumentTreeNodeGroupType.TypeTreeNodeGroupType), t);
+			}
 		}
 
 		protected override void WriteCore(ITextColorWriter output, IDecompiler decompiler, DocumentNodeWriteOptions options) {

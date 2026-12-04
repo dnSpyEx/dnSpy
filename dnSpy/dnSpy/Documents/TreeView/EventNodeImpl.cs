@@ -53,8 +53,10 @@ namespace dnSpy.Documents.TreeView {
 				yield return new MethodNodeImpl(Context.DocumentTreeView.DocumentTreeNodeGroups.GetGroup(DocumentTreeNodeGroupType.MethodTreeNodeGroupEvent), EventDef.RemoveMethod);
 			if (EventDef.InvokeMethod is not null)
 				yield return new MethodNodeImpl(Context.DocumentTreeView.DocumentTreeNodeGroups.GetGroup(DocumentTreeNodeGroupType.MethodTreeNodeGroupEvent), EventDef.InvokeMethod);
-			foreach (var m in EventDef.OtherMethods)
-				yield return new MethodNodeImpl(Context.DocumentTreeView.DocumentTreeNodeGroups.GetGroup(DocumentTreeNodeGroupType.MethodTreeNodeGroupEvent), m);
+			foreach (var m in EventDef.OtherMethods) {
+				if (m is not null)
+					yield return new MethodNodeImpl(Context.DocumentTreeView.DocumentTreeNodeGroups.GetGroup(DocumentTreeNodeGroupType.MethodTreeNodeGroupEvent), m);
+			}
 		}
 
 		public override FilterType GetFilterType(IDocumentTreeNodeFilter filter) {
