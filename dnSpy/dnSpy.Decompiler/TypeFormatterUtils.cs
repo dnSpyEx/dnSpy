@@ -202,7 +202,7 @@ namespace dnSpy.Decompiler {
 			return rank;
 		}
 
-		public static bool IsDelegate(TypeDef? td) => td is not null &&
+		public static bool IsDelegate(TypeDef? td) => td is not null && td.Module is not null &&
 			new SigComparer().Equals(td.BaseType, td.Module.CorLibTypes.GetTypeRef("System", "MulticastDelegate")) &&
 			td.BaseType.DefinitionAssembly.IsCorLib();
 

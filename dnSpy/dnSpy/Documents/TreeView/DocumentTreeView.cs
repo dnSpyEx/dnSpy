@@ -498,8 +498,15 @@ namespace dnSpy.Documents.TreeView {
 				return null;
 
 			var types = new List<TypeDef>();
-			for (var t = td; t is not null; t = t.DeclaringType)
-				types.Add(t);
+
+			// Same limit as dnlib's RecursionCounter
+			for (int i = 0; i < 100; i++) {
+				if (td is null)
+					break;
+				types.Add(td);
+				td = td.DeclaringType;
+			}
+
 			types.Reverse();
 
 			var modNode = FindNode(types[0].Module);
