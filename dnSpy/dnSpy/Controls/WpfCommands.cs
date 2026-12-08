@@ -19,7 +19,9 @@
 
 using System;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using dnSpy.Contracts.Controls;
 
@@ -55,6 +57,45 @@ namespace dnSpy.Controls {
 
 			public override int GetHashCode() =>
 				(command?.GetHashCode() ?? 0) ^ modifiers.GetHashCode() ^ key.GetHashCode();
+		}
+
+		sealed class AltGrAwareKeyGesture : KeyGesture {
+			const uint DoNotChangeKeyboardState = 4;
+			static readonly bool canCheckTextInput = Environment.OSVersion.Version >= new Version(10, 0, 14393);
+
+			public AltGrAwareKeyGesture(Key key, ModifierKeys modifiers) : base(key, modifiers) { }
+
+			public override bool Matches(object targetElement, InputEventArgs inputEventArgs) =>
+				base.Matches(targetElement, inputEventArgs) &&
+				!(inputEventArgs.Device is KeyboardDevice keyboard &&
+				keyboard.IsKeyDown(Key.RightAlt) && !keyboard.IsKeyDown(Key.LeftAlt) &&
+				keyboard.FocusedElement is TextBoxBase textBox && !textBox.IsReadOnly &&
+				ProducesText());
+
+			bool ProducesText() {
+				if (!canCheckTextInput)
+					return true;
+
+				var keyState = new byte[256];
+				if (!GetKeyboardState(keyState))
+					return false;
+
+				var chars = new char[8];
+				int count = ToUnicodeEx((uint)KeyInterop.VirtualKeyFromKey(Key), 0, keyState, chars,
+					chars.Length, DoNotChangeKeyboardState, GetKeyboardLayout(0));
+				return count < 0 || (count > 0 && !char.IsControl(chars[0]));
+			}
+
+			[DllImport("user32")]
+			static extern IntPtr GetKeyboardLayout(uint idThread);
+
+			[DllImport("user32")]
+			[return: MarshalAs(UnmanagedType.Bool)]
+			static extern bool GetKeyboardState([Out] byte[] keyState);
+
+			[DllImport("user32", CharSet = CharSet.Unicode)]
+			static extern int ToUnicodeEx(uint virtualKey, uint scanCode, byte[] keyState, [Out] char[] chars,
+				int charsLength, uint flags, IntPtr keyboardLayout);
 		}
 
 		public WpfCommands(Guid guid) {
@@ -111,12 +152,15 @@ namespace dnSpy.Controls {
 				u.InputBindings.Add(Clone(inputBinding));
 		}
 
-		void AddIfNotAdded(KeyBinding kb) {
-			var key = new CMKKey(kb.Command, kb.Modifiers, kb.Key);
-			if (addedKeyModifiers.Contains(key))
+		void AddIfNotAdded(ICommand command, ModifierKeys modifiers, Key key) {
+			var commandKey = new CMKKey(command, modifiers, key);
+			if (addedKeyModifiers.Contains(commandKey))
 				return;
-			addedKeyModifiers.Add(key);
-			Add(kb);
+			addedKeyModifiers.Add(commandKey);
+			const ModifierKeys ctrlAlt = ModifierKeys.Control | ModifierKeys.Alt;
+			var gesture = (modifiers & ctrlAlt) == ctrlAlt ?
+				new AltGrAwareKeyGesture(key, modifiers) : new KeyGesture(key, modifiers);
+			Add(new KeyBinding(command, gesture));
 		}
 
 		public void Add(RoutedCommand command, ICommand realCommand, ModifierKeys modifiers = ModifierKeys.None, Key key = Key.None) =>
@@ -125,16 +169,16 @@ namespace dnSpy.Controls {
 		public void Add(RoutedCommand command, ExecutedRoutedEventHandler exec, CanExecuteRoutedEventHandler canExec, ModifierKeys modifiers1 = ModifierKeys.None, Key key1 = Key.None, ModifierKeys modifiers2 = ModifierKeys.None, Key key2 = Key.None, ModifierKeys modifiers3 = ModifierKeys.None, Key key3 = Key.None) {
 			Add(new CommandBinding(command, exec, canExec));
 			if (key1 != Key.None)
-				AddIfNotAdded(new KeyBinding(command, key1, modifiers1));
+				AddIfNotAdded(command, modifiers1, key1);
 			if (key2 != Key.None)
-				AddIfNotAdded(new KeyBinding(command, key2, modifiers2));
+				AddIfNotAdded(command, modifiers2, key2);
 			if (key3 != Key.None)
-				AddIfNotAdded(new KeyBinding(command, key3, modifiers3));
+				AddIfNotAdded(command, modifiers3, key3);
 		}
 
 		public void Add(ICommand command, ModifierKeys modifiers, Key key) {
 			if (key != Key.None)
-				AddIfNotAdded(new KeyBinding(command, key, modifiers));
+				AddIfNotAdded(command, modifiers, key);
 		}
 	}
 }
