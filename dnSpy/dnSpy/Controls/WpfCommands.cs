@@ -24,6 +24,8 @@ using System.Windows;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using dnSpy.Contracts.Controls;
+using dnSpy.Contracts.Text.Editor;
+using Microsoft.VisualStudio.Text.Editor.OptionsExtensionMethods;
 
 namespace dnSpy.Controls {
 	sealed class WpfCommands : IWpfCommands {
@@ -59,31 +61,47 @@ namespace dnSpy.Controls {
 				(command?.GetHashCode() ?? 0) ^ modifiers.GetHashCode() ^ key.GetHashCode();
 		}
 
+		// Windows reports AltGr as Ctrl+Right Alt, so AltGr+key also matches Ctrl+Alt bindings.
+		// Skip the binding when AltGr would type a character into a writable text control.
 		sealed class AltGrAwareKeyGesture : KeyGesture {
 			const uint DoNotChangeKeyboardState = 4;
 			static readonly bool canCheckTextInput = Environment.OSVersion.Version >= new Version(10, 0, 14393);
 
 			public AltGrAwareKeyGesture(Key key, ModifierKeys modifiers) : base(key, modifiers) { }
 
-			public override bool Matches(object targetElement, InputEventArgs inputEventArgs) =>
-				base.Matches(targetElement, inputEventArgs) &&
-				!(inputEventArgs.Device is KeyboardDevice keyboard &&
-				keyboard.IsKeyDown(Key.RightAlt) && !keyboard.IsKeyDown(Key.LeftAlt) &&
-				keyboard.FocusedElement is TextBoxBase textBox && !textBox.IsReadOnly &&
-				ProducesText());
-
-			bool ProducesText() {
-				if (!canCheckTextInput)
+			public override bool Matches(object targetElement, InputEventArgs inputEventArgs) {
+				if (!base.Matches(targetElement, inputEventArgs))
+					return false;
+				if (!(inputEventArgs.Device is KeyboardDevice keyboard))
+					return true;
+				if (!keyboard.IsKeyDown(Key.RightAlt) || keyboard.IsKeyDown(Key.LeftAlt))
+					return true;
+				if (keyboard.FocusedElement is TextBoxBase textBox) {
+					if (textBox.IsReadOnly)
+						return true;
+				}
+				else if (keyboard.FocusedElement is IDsWpfTextView textView) {
+					if (textView.Options.DoesViewProhibitUserInput())
+						return true;
+				}
+				else
 					return true;
 
+				if (!canCheckTextInput)
+					return false;
+				// Translate the key to text using the current modifier state and keyboard layout.
 				var keyState = new byte[256];
 				if (!GetKeyboardState(keyState))
-					return false;
-
+					return true;
 				var chars = new char[8];
 				int count = ToUnicodeEx((uint)KeyInterop.VirtualKeyFromKey(Key), 0, keyState, chars,
 					chars.Length, DoNotChangeKeyboardState, GetKeyboardLayout(0));
-				return count < 0 || (count > 0 && !char.IsControl(chars[0]));
+				// Negative: dead key. Positive: characters typed.
+				if (count < 0)
+					return false;
+				if (count > 0 && !char.IsControl(chars[0]))
+					return false;
+				return true;
 			}
 
 			[DllImport("user32")]
@@ -154,9 +172,8 @@ namespace dnSpy.Controls {
 
 		void AddIfNotAdded(ICommand command, ModifierKeys modifiers, Key key) {
 			var commandKey = new CMKKey(command, modifiers, key);
-			if (addedKeyModifiers.Contains(commandKey))
+			if (!addedKeyModifiers.Add(commandKey))
 				return;
-			addedKeyModifiers.Add(commandKey);
 			const ModifierKeys ctrlAlt = ModifierKeys.Control | ModifierKeys.Alt;
 			var gesture = (modifiers & ctrlAlt) == ctrlAlt ?
 				new AltGrAwareKeyGesture(key, modifiers) : new KeyGesture(key, modifiers);
