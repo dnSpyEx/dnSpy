@@ -77,7 +77,7 @@ namespace dnSpy.Debugger.DotNet.Evaluation.Engine {
 			ExpressionEvaluator = expressionEvaluator;
 			Formatter = new DbgEngineFormatterImpl(formatter);
 			LocalsProvider = new DbgEngineLocalsProviderImpl(dbgModuleReferenceProvider, expressionCompiler, valueNodeFactory, dnILInterpreter, dbgAliasProvider);
-			AutosProvider = new DbgEngineAutosProviderImpl(valueNodeFactory);
+			AutosProvider = new DbgEngineAutosProviderImpl(dbgModuleReferenceProvider, expressionCompiler, valueNodeFactory, dnILInterpreter, dbgAliasProvider, formatter);
 			ExceptionsProvider = new DbgEngineExceptionsProviderImpl(valueNodeFactory);
 			ReturnValuesProvider = new DbgEngineReturnValuesProviderImpl(valueNodeFactory);
 			TypeVariablesProvider = new DbgEngineTypeVariablesProviderImpl(valueNodeFactory);
