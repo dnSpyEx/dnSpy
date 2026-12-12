@@ -43,6 +43,7 @@ namespace dnSpy.Text.Editor {
 				throw new ArgumentNullException(nameof(adornmentLayer));
 			lines = new List<LineInfo>();
 			adornmentLayer.AddAdornment(AdornmentPositioningBehavior.OwnerControlled, null, null, this, null);
+			IsHitTestVisible = false;
 		}
 
 		protected override int VisualChildrenCount => lines.Count;

@@ -100,6 +100,7 @@ namespace dnSpy.Text.Editor {
 			layer.TextView.VisualElement.IsVisibleChanged += VisualElement_IsVisibleChanged;
 			classificationFormatMap.ClassificationFormatMappingChanged += ClassificationFormatMap_ClassificationFormatMappingChanged;
 			AddAdornment();
+			IsHitTestVisible = false;
 		}
 
 		void ClassificationFormatMap_ClassificationFormatMappingChanged(object? sender, EventArgs e) {

@@ -46,6 +46,7 @@ using Microsoft.VisualStudio.Utilities;
 
 namespace dnSpy.Text.Editor {
 	interface IDsWpfTextViewImpl : IDsWpfTextView {
+		UIElement ManipulationLayer { get; }
 		bool IsMouseOverOverlayLayerElement(MouseEventArgs e);
 	}
 
@@ -98,6 +99,9 @@ namespace dnSpy.Text.Editor {
 				return max;
 			}
 		}
+
+		readonly Canvas manipulationLayer = new Canvas { Background = Brushes.Transparent };
+		public UIElement ManipulationLayer => manipulationLayer;
 
 		readonly IFormattedTextSourceFactoryService formattedTextSourceFactoryService;
 		readonly IClassifier aggregateClassifier;
@@ -200,6 +204,7 @@ namespace dnSpy.Text.Editor {
 			Selection = new TextSelection(this, GetAdornmentLayer(PredefinedAdornmentLayers.Selection), editorFormatMap);
 			TextCaret = new TextCaret(this, GetAdornmentLayer(PredefinedAdornmentLayers.Caret), smartIndentationService, classificationFormatMap);
 
+			Children.Add(manipulationLayer);
 			Children.Add(underlayAdornmentLayerCollection);
 			Children.Add(normalAdornmentLayerCollection);
 			Children.Add(overlayAdornmentLayerCollection);
@@ -875,6 +880,8 @@ namespace dnSpy.Text.Editor {
 				RaiseLayoutChanged();
 				InvalidateFormattedLineSource(false);
 			}
+			manipulationLayer.Width = sizeInfo.NewSize.Width;
+			manipulationLayer.Height = sizeInfo.NewSize.Height;
 			base.OnRenderSizeChanged(sizeInfo);
 		}
 

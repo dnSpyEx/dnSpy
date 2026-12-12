@@ -66,8 +66,7 @@ namespace dnSpy.Text.Editor {
 				if (mouseProcessor is not null)
 					list.Add(mouseProcessor);
 			}
-			UIElement? manipulationElem = null;//TODO:
-			mouseProcessorCollection = new MouseProcessorCollection(wpfTextView.VisualElement, manipulationElem, new DefaultTextViewMouseProcessor(wpfTextView, editorOperationsFactoryService), list.ToArray(), allowEventDelegate);
+			mouseProcessorCollection = new MouseProcessorCollection(wpfTextView.VisualElement, dsWpfTextView?.ManipulationLayer, new DefaultTextViewMouseProcessor(wpfTextView, editorOperationsFactoryService), list.ToArray(), allowEventDelegate);
 		}
 
 		void TextDataModel_ContentTypeChanged(object? sender, TextDataModelContentTypeChangedEventArgs e) => Reinitialize();

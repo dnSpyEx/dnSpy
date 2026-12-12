@@ -19,8 +19,10 @@
 
 using System;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 using Microsoft.VisualStudio.Text;
 using Microsoft.VisualStudio.Text.Editor;
@@ -52,8 +54,12 @@ namespace dnSpy.Text.Editor {
 		public override void OnMouseRightButtonDown(object? sender, MouseButtonEventArgs e) {
 			e.Handled = true;
 			var mouseLoc = GetLocation(e);
-			wpfTextView.Caret.MoveTo(mouseLoc.TextViewLine, mouseLoc.Point.X, true);
-			if (!IsInSelection(mouseLoc.Position))
+			MoveCaretForContextMenu(mouseLoc.TextViewLine, mouseLoc.Point.X);
+		}
+
+		void MoveCaretForContextMenu(ITextViewLine line, double x) {
+			wpfTextView.Caret.MoveTo(line, x, true);
+			if (!IsInSelection(wpfTextView.Caret.Position.VirtualBufferPosition))
 				wpfTextView.Selection.Clear();
 			wpfTextView.Caret.EnsureVisible();
 		}
@@ -98,24 +104,37 @@ namespace dnSpy.Text.Editor {
 				break;
 
 			case 2:
-				editorOperations.MoveCaret(mouseLoc.TextViewLine, mouseLoc.Point.X, false);
-				editorOperations.SelectCurrentWord();
-				break;
-
 			case 3:
-				editorOperations.SelectLine(mouseLoc.TextViewLine, false);
-				// Seems to match VS behavior
-				var end = mouseLoc.TextViewLine.TextRight;
-				if (mouseLoc.TextViewLine.IsLastTextViewLineForSnapshotLine)
-					end += wpfTextView.FormattedLineSource.ColumnWidth;
-				if (mouseLoc.Point.X < end)
-					wpfTextView.Caret.MoveTo(mouseLoc.TextViewLine.Start);
+				SelectByClickCount(mouseLoc.TextViewLine, mouseLoc.Point.X, clickCount);
 				break;
 			}
 			wpfTextView.Caret.EnsureVisible();
 			mouseLeftDownInfo = new MouseLeftDownInfo(GetSelectionOrCaretIfNoSelection(), mouseLoc.Point, clickCount, wpfTextView.TextSnapshot.Version);
 		}
 		MouseLeftDownInfo? mouseLeftDownInfo;
+
+		void SelectByClickCount(ITextViewLine line, double x, int clickCount) {
+			switch (clickCount) {
+			default:
+				editorOperations.MoveCaret(line, x, false);
+				break;
+
+			case 2:
+				editorOperations.MoveCaret(line, x, false);
+				editorOperations.SelectCurrentWord();
+				break;
+
+			case 3:
+				editorOperations.SelectLine(line, false);
+				// Seems to match VS behavior
+				var end = line.TextRight;
+				if (line.IsLastTextViewLineForSnapshotLine)
+					end += wpfTextView.FormattedLineSource.ColumnWidth;
+				if (x < end)
+					wpfTextView.Caret.MoveTo(line.Start);
+				break;
+			}
+		}
 
 		struct MouseLeftDownInfo {
 			public VirtualSnapshotSpan Span { get; }
@@ -373,5 +392,110 @@ namespace dnSpy.Text.Editor {
 
 			wpfTextView.Caret.EnsureVisible();
 		}
+
+		public override void OnTouchDown(object? sender, TouchEventArgs e) {
+			if (!wpfTextView.IsClosed)
+				Keyboard.Focus(wpfTextView.VisualElement);
+		}
+
+		[Flags]
+		enum TouchAxis {
+			None = 0,
+			X = 1,
+			Y = 2,
+			Both = X | Y
+		}
+
+		TouchAxis touchAxis;
+		double touchZoom;
+
+		public override void OnManipulationStarting(object? sender, ManipulationStartingEventArgs e) {
+			// Use the parent so that zooming doesn't distort the coordinates
+			if (VisualTreeHelper.GetParent(wpfTextView.VisualElement) is UIElement parent)
+				e.ManipulationContainer = parent;
+			touchZoom = wpfTextView.ZoomLevel;
+			touchAxis = TouchAxis.None;
+			e.Handled = true;
+		}
+
+		public override void OnManipulationInertiaStarting(object? sender, ManipulationInertiaStartingEventArgs e) {
+			e.TranslationBehavior.DesiredDeceleration = 0.005;
+			e.Handled = true;
+		}
+
+		public override void OnManipulationDelta(object? sender, ManipulationDeltaEventArgs e) {
+			var d = e.DeltaManipulation;
+			if (d.Scale.X != 1 && wpfTextView.Roles.Contains(PredefinedTextViewRoles.Zoomable)) {
+				touchZoom *= d.Scale.X;
+				if (Math.Abs(wpfTextView.ZoomLevel - touchZoom) > wpfTextView.ZoomLevel * 0.1) {
+					if (touchZoom > 95 && touchZoom < 105)
+						touchZoom = 100;
+					editorOperations.ZoomTo(touchZoom);
+				}
+				return;
+			}
+
+			double x = d.Translation.X;
+			double y = d.Translation.Y;
+			if (x == 0 && y == 0)
+				return;
+
+			const double threshold = 0.5;
+			double diff = Math.Abs(x) - Math.Abs(y);
+			if (diff > threshold) {
+				if (touchAxis == TouchAxis.None)
+					touchAxis = TouchAxis.X;
+				else if (touchAxis == TouchAxis.Y && y != 0)
+					touchAxis = TouchAxis.Both;
+			}
+			else {
+				if (touchAxis == TouchAxis.None)
+					touchAxis = TouchAxis.Y;
+				else if (touchAxis == TouchAxis.X && x != 0 && -diff > threshold)
+					touchAxis = TouchAxis.Both;
+			}
+
+			double scale = 1;
+			if (wpfTextView.ZoomLevel != 0.0)
+				scale = 100 / wpfTextView.ZoomLevel;
+			if ((touchAxis & TouchAxis.Y) != 0)
+				wpfTextView.ViewScroller.ScrollViewportVerticallyByPixels(y * scale);
+			if ((touchAxis & TouchAxis.X) != 0)
+				wpfTextView.ViewScroller.ScrollViewportHorizontallyByPixels(-x * scale);
+		}
+
+		int lastTapTime;
+		Point lastTapPoint;
+		int tapCount;
+
+		public override void OnStylusSystemGesture(object? sender, StylusSystemGestureEventArgs e) {
+			bool hold = e.SystemGesture == SystemGesture.HoldEnter;
+			if (!hold && e.SystemGesture != SystemGesture.Tap)
+				return;
+			var p = e.GetPosition(wpfTextView.VisualElement);
+			var line = wpfTextView.TextViewLines.GetTextViewLineContainingYCoordinate(p.Y + wpfTextView.ViewportTop);
+			if (line is null)
+				return;
+			double x = p.X + wpfTextView.ViewportLeft;
+
+			if (hold) {
+				MoveCaretForContextMenu(line, x);
+				var view = wpfTextView.VisualElement;
+				view.Dispatcher.BeginInvoke(new Action(() => Menus.ContextMenuProvider.ShowAt(view, p)));
+				return;
+			}
+
+			bool repeated = e.Timestamp - lastTapTime <= GetDoubleClickTime() && (p - lastTapPoint).Length <= 25;
+			tapCount = repeated ? tapCount % 3 + 1 : 1;
+			lastTapTime = e.Timestamp;
+			lastTapPoint = p;
+
+			wpfTextView.Selection.Mode = TextSelectionMode.Stream;
+			SelectByClickCount(line, x, tapCount);
+			wpfTextView.Caret.EnsureVisible();
+		}
+
+		[DllImport("user32")]
+		static extern uint GetDoubleClickTime();
 	}
 }

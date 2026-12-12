@@ -42,6 +42,7 @@ namespace dnSpy.Menus {
 			this.ctxMenuGuid = ctxMenuGuid ?? new Guid(MenuConstants.CTX_MENU_GUID);
 			elem.ContextMenu = new ContextMenu();
 			elem.ContextMenuOpening += FrameworkElement_ContextMenuOpening;
+			elem.SetValue(ProviderProperty, this);
 		}
 
 		bool IsIgnored(object? sender, ContextMenuEventArgs e) {
@@ -80,6 +81,24 @@ namespace dnSpy.Menus {
 				elem.ContextMenu.Placement = PlacementMode.Bottom;
 				elem.ContextMenu.PlacementTarget = elem;
 				elem.ContextMenu.IsOpen = true;
+			}
+		}
+
+		static readonly DependencyProperty ProviderProperty = DependencyProperty.RegisterAttached(
+			"Provider", typeof(ContextMenuProvider), typeof(ContextMenuProvider));
+
+		public static void ShowAt(FrameworkElement elem, Point position) =>
+			(elem.GetValue(ProviderProperty) as ContextMenuProvider)?.ShowAtCore(position);
+
+		void ShowAtCore(Point position) {
+			bool? b = menuService.ShowContextMenu(0, element, ctxMenuGuid, ctxMenuGuid, new GuidObject(guid, element), provider, initCtxMenu, false);
+			if (b == true) {
+				var menu = element.ContextMenu;
+				menu.PlacementTarget = element;
+				menu.Placement = PlacementMode.Relative;
+				menu.HorizontalOffset = position.X;
+				menu.VerticalOffset = position.Y;
+				menu.IsOpen = true;
 			}
 		}
 	}
