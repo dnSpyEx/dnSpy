@@ -90,10 +90,14 @@ namespace dnSpy.Decompiler.MSBuild {
 			fileExt = FilenameUtils.CleanName(fileExt);
 			string tempName = string.Empty;
 			for (int i = 0; i < parts.Length; i++) {
-				var part = parts[i];
 				int maxLen = i == parts.Length - 1 ? MaxNameLength : MaxDirNameLength;
-				tempName = Path.Combine(tempName, FixLongName(FilenameUtils.CleanName(part), maxLen));
+				var part = FixLongName(FilenameUtils.CleanName(parts[i]), maxLen);
+				if (part.Trim(' ', '.').Length == 0)
+					continue;
+				tempName = Path.Combine(tempName, part);
 			}
+			if (tempName.Length == 0)
+				tempName = "unnamed";
 			tempName = Path.Combine(baseDir, tempName);
 			var newName = tempName + fileExt;
 			if (usedNames.Contains(newName)) {

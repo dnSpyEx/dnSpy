@@ -112,8 +112,11 @@ namespace dnSpy.Contracts.Documents.TreeView.Resources {
 				if (dlg.ShowDialog() != true)
 					yield break;
 				string baseDir = dlg.SelectedPath;
+				int unnamedCount = 0;
 				foreach (var info in infos) {
 					var name = GetCleanedPath(info.Name, useSubDirs);
+					if (string.IsNullOrEmpty(name))
+						name = $"resource{unnamedCount++}";
 					var pathName = Path.Combine(baseDir, name);
 					yield return (info, pathName);
 				}
@@ -145,8 +148,11 @@ namespace dnSpy.Contracts.Documents.TreeView.Resources {
 				return FixFileNamePart(GetFileName(s));
 
 			string res = string.Empty;
-			foreach (var part in s.Replace('/', '\\').Split('\\'))
+			foreach (var part in s.Replace('/', '\\').Split('\\')) {
+				if (part.Trim(' ', '.').Length == 0)
+					continue;
 				res = Path.Combine(res, FixFileNamePart(part));
+			}
 			return res;
 		}
 	}
