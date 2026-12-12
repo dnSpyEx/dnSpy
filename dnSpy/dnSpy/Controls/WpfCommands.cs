@@ -104,13 +104,16 @@ namespace dnSpy.Controls {
 				return true;
 			}
 
+			// Returns the active keyboard layout of a thread (0 = current thread).
 			[DllImport("user32")]
 			static extern IntPtr GetKeyboardLayout(uint idThread);
 
+			// Copies the up/down state of all 256 virtual keys, including Ctrl and Alt.
 			[DllImport("user32")]
 			[return: MarshalAs(UnmanagedType.Bool)]
 			static extern bool GetKeyboardState([Out] byte[] keyState);
 
+			// Translates a virtual key and key state into the characters it types in the given layout.
 			[DllImport("user32", CharSet = CharSet.Unicode)]
 			static extern int ToUnicodeEx(uint virtualKey, uint scanCode, byte[] keyState, [Out] char[] chars,
 				int charsLength, uint flags, IntPtr keyboardLayout);
