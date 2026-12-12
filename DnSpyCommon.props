@@ -51,15 +51,15 @@
     <IcedVersion>1.22.0</IcedVersion>
     <MSBuildNuGetVersion>17.12.50</MSBuildNuGetVersion>
     <MSDiagRuntimeVersion>1.1.142101</MSDiagRuntimeVersion>
-    <MSVSCompositionVersion>18.9.89</MSVSCompositionVersion>
+    <MSVSCompositionVersion>18.9.99</MSVSCompositionVersion>
     <MSVSIntellisenseVersion>15.5.27130</MSVSIntellisenseVersion>
     <MSVSTextVersion>15.5.27130</MSVSTextVersion>
     <NewtonsoftJsonVersion>13.0.4</NewtonsoftJsonVersion>
     <OokiiDialogsWpfVersion>5.0.1</OokiiDialogsWpfVersion>
     <RoslynVersion>5.12.0</RoslynVersion>
-    <NuGetVersion>8.0.0</NuGetVersion>
+    <NuGetVersion>8.0.1</NuGetVersion>
     <DbgShimVersion>10.0.750501</DbgShimVersion>
-    <DotNetPackageVersion>11.0.0</DotNetPackageVersion>
+    <DotNetPackageVersion>11.0.1</DotNetPackageVersion>
   </PropertyGroup>
 
   <Import Project="$(MSBuildThisFileDirectory)Build\ConvertToNetstandardReferences\ConvertToNetstandardReferences.tasks" Condition=" '$(IsDotNet)' == 'true' " />
