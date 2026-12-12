@@ -22,6 +22,7 @@ using System.ComponentModel;
 using System.ComponentModel.Composition;
 using dnSpy.Contracts.Debugger;
 using dnSpy.Contracts.Settings;
+using dnSpy.Debugger.DbgUI;
 
 namespace dnSpy.Debugger.Settings {
 	class DebuggerSettingsBase : DebuggerSettings {
@@ -607,6 +608,23 @@ namespace dnSpy.Debugger.Settings {
 		}
 		bool redirectGuiConsoleOutput = true;
 
+		public override bool RememberStartDebuggingOptions {
+			get {
+				lock (lockObj)
+					return rememberStartDebuggingOptions;
+			}
+			set {
+				bool modified;
+				lock (lockObj) {
+					modified = rememberStartDebuggingOptions != value;
+					rememberStartDebuggingOptions = value;
+				}
+				if (modified)
+					OnPropertyChanged(nameof(RememberStartDebuggingOptions));
+			}
+		}
+		bool rememberStartDebuggingOptions = true;
+
 		public override bool ShowOnlyPublicMembers {
 			get {
 				lock (lockObj)
@@ -746,6 +764,7 @@ namespace dnSpy.Debugger.Settings {
 			other.FocusDebuggerWhenProcessBreaks = FocusDebuggerWhenProcessBreaks;
 			other.ShowReturnValues = ShowReturnValues;
 			other.RedirectGuiConsoleOutput = RedirectGuiConsoleOutput;
+			other.RememberStartDebuggingOptions = RememberStartDebuggingOptions;
 			other.ShowOnlyPublicMembers = ShowOnlyPublicMembers;
 			other.ShowRawLocals = ShowRawLocals;
 			other.AsyncDebugging = AsyncDebugging;
@@ -802,6 +821,7 @@ namespace dnSpy.Debugger.Settings {
 			FocusDebuggerWhenProcessBreaks = sect.Attribute<bool?>(nameof(FocusDebuggerWhenProcessBreaks)) ?? FocusDebuggerWhenProcessBreaks;
 			ShowReturnValues = sect.Attribute<bool?>(nameof(ShowReturnValues)) ?? ShowReturnValues;
 			RedirectGuiConsoleOutput = sect.Attribute<bool?>(nameof(RedirectGuiConsoleOutput)) ?? RedirectGuiConsoleOutput;
+			RememberStartDebuggingOptions = sect.Attribute<bool?>(nameof(RememberStartDebuggingOptions)) ?? RememberStartDebuggingOptions;
 			ShowOnlyPublicMembers = sect.Attribute<bool?>(nameof(ShowOnlyPublicMembers)) ?? ShowOnlyPublicMembers;
 			ShowRawLocals = sect.Attribute<bool?>(nameof(ShowRawLocals)) ?? ShowRawLocals;
 			AsyncDebugging = sect.Attribute<bool?>(nameof(AsyncDebugging)) ?? AsyncDebugging;
@@ -847,12 +867,17 @@ namespace dnSpy.Debugger.Settings {
 			sect.Attribute(nameof(FocusDebuggerWhenProcessBreaks), FocusDebuggerWhenProcessBreaks);
 			sect.Attribute(nameof(ShowReturnValues), ShowReturnValues);
 			sect.Attribute(nameof(RedirectGuiConsoleOutput), RedirectGuiConsoleOutput);
+			sect.Attribute(nameof(RememberStartDebuggingOptions), RememberStartDebuggingOptions);
 			sect.Attribute(nameof(ShowOnlyPublicMembers), ShowOnlyPublicMembers);
 			sect.Attribute(nameof(ShowRawLocals), ShowRawLocals);
 			sect.Attribute(nameof(AsyncDebugging), AsyncDebugging);
 			sect.Attribute(nameof(StepOverPropertiesAndOperators), StepOverPropertiesAndOperators);
 			sect.Attribute(nameof(IgnoreUnhandledExceptions), IgnoreUnhandledExceptions);
 			sect.Attribute(nameof(FullString), FullString);
+
+			// Don't keep the saved options around if the user doesn't want them to be remembered
+			if (e.PropertyName == nameof(RememberStartDebuggingOptions) && !RememberStartDebuggingOptions)
+				settingsService.RemoveSection(StartDebuggingOptionsProvider.SETTINGS_GUID);
 		}
 	}
 }

@@ -39,13 +39,14 @@ using dnSpy.Debugger.Properties;
 namespace dnSpy.Debugger.DbgUI {
 	[Export(typeof(StartDebuggingOptionsProvider))]
 	sealed class StartDebuggingOptionsProvider {
-		static readonly Guid SETTINGS_GUID = new Guid("1D06F2C9-BC3C-4D44-93B3-729F939F3F97");
+		internal static readonly Guid SETTINGS_GUID = new Guid("1D06F2C9-BC3C-4D44-93B3-729F939F3F97");
 		const string PageGuidAttr = "PageGuid";
 		const string OptionsSectionName = "Options";
 
 		readonly IAppWindow appWindow;
 		readonly IDocumentTabService documentTabService;
 		readonly ISettingsService settingsService;
+		readonly DebuggerSettings debuggerSettings;
 		readonly Lazy<StartDebuggingOptionsPageProvider>[] startDebuggingOptionsPageProviders;
 		readonly Lazy<DbgProcessStarterService> dbgProcessStarterService;
 		readonly Lazy<GenericDebugEngineGuidProvider, IGenericDebugEngineGuidProviderMetadata>[] genericDebugEngineGuidProviders;
@@ -53,10 +54,11 @@ namespace dnSpy.Debugger.DbgUI {
 		bool mruLoaded;
 
 		[ImportingConstructor]
-		StartDebuggingOptionsProvider(IAppWindow appWindow, IDocumentTabService documentTabService, ISettingsService settingsService, Lazy<DbgProcessStarterService> dbgProcessStarterService, [ImportMany] IEnumerable<Lazy<StartDebuggingOptionsPageProvider>> startDebuggingOptionsPageProviders, [ImportMany] IEnumerable<Lazy<GenericDebugEngineGuidProvider, IGenericDebugEngineGuidProviderMetadata>> genericDebugEngineGuidProviders) {
+		StartDebuggingOptionsProvider(IAppWindow appWindow, IDocumentTabService documentTabService, ISettingsService settingsService, DebuggerSettings debuggerSettings, Lazy<DbgProcessStarterService> dbgProcessStarterService, [ImportMany] IEnumerable<Lazy<StartDebuggingOptionsPageProvider>> startDebuggingOptionsPageProviders, [ImportMany] IEnumerable<Lazy<GenericDebugEngineGuidProvider, IGenericDebugEngineGuidProviderMetadata>> genericDebugEngineGuidProviders) {
 			this.appWindow = appWindow;
 			this.documentTabService = documentTabService;
 			this.settingsService = settingsService;
+			this.debuggerSettings = debuggerSettings;
 			this.dbgProcessStarterService = dbgProcessStarterService;
 			this.startDebuggingOptionsPageProviders = startDebuggingOptionsPageProviders.ToArray();
 			this.genericDebugEngineGuidProviders = genericDebugEngineGuidProviders.OrderBy(a => a.Metadata.Order).ToArray();
@@ -95,7 +97,8 @@ namespace dnSpy.Debugger.DbgUI {
 
 			if (!mruLoaded) {
 				mruLoaded = true;
-				LoadLastOptions(pages);
+				if (debuggerSettings.RememberStartDebuggingOptions)
+					LoadLastOptions(pages);
 			}
 
 			var oldOptions = mru.TryGetOptions(filename);
@@ -143,7 +146,8 @@ namespace dnSpy.Debugger.DbgUI {
 			}
 
 			mru.Add(info.Filename!, info.Options, vm.SelectedPageGuid);
-			SaveLastOptions(pages, info.Options, vm.SelectedPageGuid);
+			if (debuggerSettings.RememberStartDebuggingOptions)
+				SaveLastOptions(pages, info.Options, vm.SelectedPageGuid);
 			return (info.Options, info.Flags);
 		}
 

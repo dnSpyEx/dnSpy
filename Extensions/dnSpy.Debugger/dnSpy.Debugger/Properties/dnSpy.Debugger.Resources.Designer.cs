@@ -1365,6 +1365,15 @@ namespace dnSpy.Debugger.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Remember the last used Debug Program options after dnSpy is restarted.
+        /// </summary>
+        public static string DbgSettings_RememberStartDebuggingOptions {
+            get {
+                return ResourceManager.GetString("DbgSettings_RememberStartDebuggingOptions", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Respect attributes that hide members.
         /// </summary>
         public static string DbgSettings_RespectHideMemberAttributes {
