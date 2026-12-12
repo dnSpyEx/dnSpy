@@ -19,9 +19,13 @@
 
 using System;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using dnSpy.Contracts.Controls;
+using dnSpy.Contracts.Text.Editor;
+using Microsoft.VisualStudio.Text.Editor.OptionsExtensionMethods;
 
 namespace dnSpy.Controls {
 	sealed class WpfCommands : IWpfCommands {
@@ -55,6 +59,64 @@ namespace dnSpy.Controls {
 
 			public override int GetHashCode() =>
 				(command?.GetHashCode() ?? 0) ^ modifiers.GetHashCode() ^ key.GetHashCode();
+		}
+
+		// Windows reports AltGr as Ctrl+Right Alt, so AltGr+key also matches Ctrl+Alt bindings.
+		// Skip the binding when AltGr would type a character into a writable text control.
+		sealed class AltGrAwareKeyGesture : KeyGesture {
+			const uint DoNotChangeKeyboardState = 4;
+			static readonly bool canCheckTextInput = Environment.OSVersion.Version >= new Version(10, 0, 14393);
+
+			public AltGrAwareKeyGesture(Key key, ModifierKeys modifiers) : base(key, modifiers) { }
+
+			public override bool Matches(object targetElement, InputEventArgs inputEventArgs) {
+				if (!base.Matches(targetElement, inputEventArgs))
+					return false;
+				if (!(inputEventArgs.Device is KeyboardDevice keyboard))
+					return true;
+				if (!keyboard.IsKeyDown(Key.RightAlt) || keyboard.IsKeyDown(Key.LeftAlt))
+					return true;
+				if (keyboard.FocusedElement is TextBoxBase textBox) {
+					if (textBox.IsReadOnly)
+						return true;
+				}
+				else if (keyboard.FocusedElement is IDsWpfTextView textView) {
+					if (textView.Options.DoesViewProhibitUserInput())
+						return true;
+				}
+				else
+					return true;
+
+				if (!canCheckTextInput)
+					return false;
+				// Translate the key to text using the current modifier state and keyboard layout.
+				var keyState = new byte[256];
+				if (!GetKeyboardState(keyState))
+					return true;
+				var chars = new char[8];
+				int count = ToUnicodeEx((uint)KeyInterop.VirtualKeyFromKey(Key), 0, keyState, chars,
+					chars.Length, DoNotChangeKeyboardState, GetKeyboardLayout(0));
+				// Negative: dead key. Positive: characters typed.
+				if (count < 0)
+					return false;
+				if (count > 0 && !char.IsControl(chars[0]))
+					return false;
+				return true;
+			}
+
+			// Returns the active keyboard layout of a thread (0 = current thread).
+			[DllImport("user32")]
+			static extern IntPtr GetKeyboardLayout(uint idThread);
+
+			// Copies the up/down state of all 256 virtual keys, including Ctrl and Alt.
+			[DllImport("user32")]
+			[return: MarshalAs(UnmanagedType.Bool)]
+			static extern bool GetKeyboardState([Out] byte[] keyState);
+
+			// Translates a virtual key and key state into the characters it types in the given layout.
+			[DllImport("user32", CharSet = CharSet.Unicode)]
+			static extern int ToUnicodeEx(uint virtualKey, uint scanCode, byte[] keyState, [Out] char[] chars,
+				int charsLength, uint flags, IntPtr keyboardLayout);
 		}
 
 		public WpfCommands(Guid guid) {
@@ -111,12 +173,14 @@ namespace dnSpy.Controls {
 				u.InputBindings.Add(Clone(inputBinding));
 		}
 
-		void AddIfNotAdded(KeyBinding kb) {
-			var key = new CMKKey(kb.Command, kb.Modifiers, kb.Key);
-			if (addedKeyModifiers.Contains(key))
+		void AddIfNotAdded(ICommand command, ModifierKeys modifiers, Key key) {
+			var commandKey = new CMKKey(command, modifiers, key);
+			if (!addedKeyModifiers.Add(commandKey))
 				return;
-			addedKeyModifiers.Add(key);
-			Add(kb);
+			const ModifierKeys ctrlAlt = ModifierKeys.Control | ModifierKeys.Alt;
+			var gesture = (modifiers & ctrlAlt) == ctrlAlt ?
+				new AltGrAwareKeyGesture(key, modifiers) : new KeyGesture(key, modifiers);
+			Add(new KeyBinding(command, gesture));
 		}
 
 		public void Add(RoutedCommand command, ICommand realCommand, ModifierKeys modifiers = ModifierKeys.None, Key key = Key.None) =>
@@ -125,16 +189,16 @@ namespace dnSpy.Controls {
 		public void Add(RoutedCommand command, ExecutedRoutedEventHandler exec, CanExecuteRoutedEventHandler canExec, ModifierKeys modifiers1 = ModifierKeys.None, Key key1 = Key.None, ModifierKeys modifiers2 = ModifierKeys.None, Key key2 = Key.None, ModifierKeys modifiers3 = ModifierKeys.None, Key key3 = Key.None) {
 			Add(new CommandBinding(command, exec, canExec));
 			if (key1 != Key.None)
-				AddIfNotAdded(new KeyBinding(command, key1, modifiers1));
+				AddIfNotAdded(command, modifiers1, key1);
 			if (key2 != Key.None)
-				AddIfNotAdded(new KeyBinding(command, key2, modifiers2));
+				AddIfNotAdded(command, modifiers2, key2);
 			if (key3 != Key.None)
-				AddIfNotAdded(new KeyBinding(command, key3, modifiers3));
+				AddIfNotAdded(command, modifiers3, key3);
 		}
 
 		public void Add(ICommand command, ModifierKeys modifiers, Key key) {
 			if (key != Key.None)
-				AddIfNotAdded(new KeyBinding(command, key, modifiers));
+				AddIfNotAdded(command, modifiers, key);
 		}
 	}
 }
