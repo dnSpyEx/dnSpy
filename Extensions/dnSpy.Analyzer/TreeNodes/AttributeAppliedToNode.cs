@@ -1,14 +1,14 @@
 // Copyright (c) 2011 AlphaSierraPapa for the SharpDevelop Team
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -70,7 +70,7 @@ namespace dnSpy.Analyzer.TreeNodes {
 			AddTypeEquivalentTypes(Context.DocumentService, analyzedType, analyzedTypes);
 			IEnumerable<(ModuleDef module, ITypeDefOrRef type)> modules;
 			if (includeAllModules)
-				modules = GetAllModules(analyzedType.Module, ct);
+				modules = GetAllModules(ct);
 			else if (TIAHelper.IsTypeDefEquivalent(analyzedType))
 				modules = GetTypeEquivalentModulesAndTypes(analyzedTypes);
 			else if (IsPublic(analyzedType))
@@ -105,11 +105,8 @@ namespace dnSpy.Analyzer.TreeNodes {
 				if ((usage & AttributeTargets.Assembly) != 0) {
 					AssemblyDef asm = module.Assembly;
 					if (asm is not null && checkedAsms.Add(asm)) {
-						foreach (var attribute in asm.GetCustomAttributes()) {
-							if (new SigComparer().Equals(attribute.AttributeType?.GetScopeType(), trScopeType)) {
-								yield return new AssemblyNode(asm) { Context = Context };
-								break;
-							}
+						if (HasMatchingCustomAttribute(asm, trScopeType)) {
+							yield return new AssemblyNode(asm) { Context = Context };
 						}
 					}
 				}
@@ -117,17 +114,21 @@ namespace dnSpy.Analyzer.TreeNodes {
 				ct.ThrowIfCancellationRequested();
 
 				if ((usage & AttributeTargets.Module) != 0) {
-					foreach (var attribute in module.GetCustomAttributes()) {
-						if (new SigComparer().Equals(attribute.AttributeType?.GetScopeType(), trScopeType)) {
-							yield return new ModuleNode(module) { Context = Context };
-							break;
-						}
+					if (HasMatchingCustomAttribute(module, trScopeType)) {
+						yield return new ModuleNode(module) { Context = Context };
 					}
 				}
 
 				ct.ThrowIfCancellationRequested();
 
-				if ((usage & (AttributeTargets.Class | AttributeTargets.Enum | AttributeTargets.Interface | AttributeTargets.Struct | AttributeTargets.GenericParameter | AttributeTargets.Field | AttributeTargets.Property | AttributeTargets.Event | AttributeTargets.Method | AttributeTargets.Constructor | AttributeTargets.ReturnValue | AttributeTargets.Parameter)) != 0) {
+				const AttributeTargets typeTargets = AttributeTargets.Delegate | AttributeTargets.Class |
+													 AttributeTargets.Enum | AttributeTargets.Interface |
+													 AttributeTargets.Struct | AttributeTargets.GenericParameter |
+													 AttributeTargets.Field | AttributeTargets.Property |
+													 AttributeTargets.Event | AttributeTargets.Method |
+													 AttributeTargets.Constructor | AttributeTargets.ReturnValue |
+													 AttributeTargets.Parameter;
+				if ((usage & typeTargets) != 0) {
 					foreach (TypeDef type in TreeTraversal.PreOrder(module.Types, t => t.NestedTypes)) {
 						ct.ThrowIfCancellationRequested();
 						foreach (var result in FindReferencesWithinInType(type, tr)) {
@@ -144,92 +145,86 @@ namespace dnSpy.Analyzer.TreeNodes {
 			bool searchRequired = (type.IsClass && usage.HasFlag(AttributeTargets.Class))
 				|| (type.IsEnum && usage.HasFlag(AttributeTargets.Enum))
 				|| (type.IsInterface && usage.HasFlag(AttributeTargets.Interface))
-				|| (type.IsValueType && usage.HasFlag(AttributeTargets.Struct));
+				|| (type.IsValueType && usage.HasFlag(AttributeTargets.Struct))
+				|| (type.IsDelegate && usage.HasFlag(AttributeTargets.Delegate));
+			bool typeFound = false;
 			if (searchRequired) {
-				foreach (var attribute in type.GetCustomAttributes()) {
-					if (new SigComparer().Equals(attribute.AttributeType?.GetScopeType(), attrTypeRefScopeType)) {
+				if (HasMatchingCustomAttribute(type, attrTypeRefScopeType)) {
+					typeFound = true;
+					yield return new TypeNode(type) { Context = Context };
+				}
+			}
+
+			if (!typeFound && (usage & AttributeTargets.GenericParameter) != 0 && type.HasGenericParameters) {
+				foreach (var parameter in type.GenericParameters) {
+					if (HasMatchingCustomAttribute(parameter, attrTypeRefScopeType)) {
 						yield return new TypeNode(type) { Context = Context };
 						break;
 					}
 				}
 			}
 
-			if ((usage & AttributeTargets.GenericParameter) != 0 && type.HasGenericParameters) {
-				foreach (var parameter in type.GenericParameters) {
-					foreach (var attribute in parameter.GetCustomAttributes()) {
-						if (new SigComparer().Equals(attribute.AttributeType?.GetScopeType(), attrTypeRefScopeType)) {
-							yield return new TypeNode(type) { Context = Context };
-							break;
-						}
-					}
-				}
-			}
-
 			if ((usage & AttributeTargets.Field) != 0 && type.HasFields) {
 				foreach (var field in type.Fields) {
-					foreach (var attribute in field.GetCustomAttributes()) {
-						if (new SigComparer().Equals(attribute.AttributeType?.GetScopeType(), attrTypeRefScopeType)) {
-							yield return new FieldNode(field) { Context = Context };
-							break;
-						}
+					if (HasMatchingCustomAttribute(field, attrTypeRefScopeType)) {
+						yield return new FieldNode(field) { Context = Context };
+						break;
 					}
 				}
 			}
 
 			if (((usage & AttributeTargets.Property) != 0) && type.HasProperties) {
 				foreach (var property in type.Properties) {
-					foreach (var attribute in property.GetCustomAttributes()) {
-						if (new SigComparer().Equals(attribute.AttributeType?.GetScopeType(), attrTypeRefScopeType)) {
-							yield return new PropertyNode(property) { Context = Context };
-							break;
-						}
+					if (HasMatchingCustomAttribute(property, attrTypeRefScopeType)) {
+						yield return new PropertyNode(property) { Context = Context };
+						break;
 					}
 				}
 			}
 			if (((usage & AttributeTargets.Event) != 0) && type.HasEvents) {
 				foreach (var @event in type.Events) {
-					foreach (var attribute in @event.GetCustomAttributes()) {
-						if (new SigComparer().Equals(attribute.AttributeType?.GetScopeType(), attrTypeRefScopeType)) {
-							yield return new EventNode(@event) { Context = Context };
-							break;
-						}
+					if (HasMatchingCustomAttribute(@event, attrTypeRefScopeType)) {
+						yield return new EventNode(@event) { Context = Context };
+						break;
 					}
 				}
 			}
 
-			if ((usage & (AttributeTargets.Method | AttributeTargets.Constructor | AttributeTargets.ReturnValue | AttributeTargets.Parameter)) != 0 && type.HasMethods) {
+			const AttributeTargets methodTargets = AttributeTargets.Method | AttributeTargets.Constructor |
+												   AttributeTargets.ReturnValue | AttributeTargets.Parameter |
+												   AttributeTargets.GenericParameter;
+			if ((usage & methodTargets) != 0 && type.HasMethods) {
 				foreach (var method in type.Methods) {
 					bool found = false;
-					if ((usage & (AttributeTargets.Method | AttributeTargets.Constructor)) != 0) {
-						foreach (var attribute in method.GetCustomAttributes()) {
-							if (new SigComparer().Equals(attribute.AttributeType?.GetScopeType(), attrTypeRefScopeType)) {
-								found = true;
-								break;
-							}
+					if ((usage & (method.IsConstructor ? AttributeTargets.Constructor : AttributeTargets.Method)) != 0) {
+						if (HasMatchingCustomAttribute(method, attrTypeRefScopeType)) {
+							found = true;
 						}
 					}
-					if (!found &&
-						((usage & AttributeTargets.ReturnValue) != 0) &&
-						method.Parameters.ReturnParameter.ParamDef is ParamDef retParamDef) {
-						foreach (var attribute in retParamDef.GetCustomAttributes()) {
-							if (new SigComparer().Equals(attribute.AttributeType?.GetScopeType(), attrTypeRefScopeType)) {
+
+					if (!found && ((usage & AttributeTargets.ReturnValue) != 0) && method.Parameters.ReturnParameter.ParamDef is ParamDef retParamDef) {
+						if (HasMatchingCustomAttribute(retParamDef, attrTypeRefScopeType)) {
+							found = true;
+						}
+					}
+
+					if (!found && ((usage & AttributeTargets.Parameter) != 0) && method.Parameters.Count > 0) {
+						foreach (var parameter in method.Parameters.Where(param => param.HasParamDef)) {
+							if (parameter.IsHiddenThisParameter)
+								continue;
+
+							if (HasMatchingCustomAttribute(parameter.ParamDef, attrTypeRefScopeType)) {
 								found = true;
 								break;
 							}
 						}
 					}
 
-					if (!found &&
-						((usage & AttributeTargets.Parameter) != 0) &&
-						method.Parameters.Count > 0) {
-						foreach (var parameter in method.Parameters.Where(param => param.HasParamDef)) {
-							if (parameter.IsHiddenThisParameter)
-								continue;
-							foreach (var attribute in parameter.ParamDef.GetCustomAttributes()) {
-								if (new SigComparer().Equals(attribute.AttributeType?.GetScopeType(), attrTypeRefScopeType)) {
-									found = true;
-									break;
-								}
+					if (!found && ((usage & AttributeTargets.GenericParameter) != 0) && method.HasGenericParameters) {
+						foreach (var parameter in method.GenericParameters) {
+							if (HasMatchingCustomAttribute(parameter, attrTypeRefScopeType)) {
+								found = true;
+								break;
 							}
 						}
 					}
@@ -243,12 +238,22 @@ namespace dnSpy.Analyzer.TreeNodes {
 			}
 		}
 
+		static bool HasMatchingCustomAttribute(IHasCustomAttribute hca, ITypeDefOrRef? attrTypeRef) {
+			foreach (var attribute in hca.GetCustomAttributes()) {
+				if (new SigComparer().Equals(attribute.AttributeType?.GetScopeType(), attrTypeRef)) {
+					return true;
+				}
+			}
+			return false;
+		}
+
 		bool HasAlreadyBeenFound(MethodDef method) => !foundMethods!.TryAdd(method, 0);
 
-		IEnumerable<(ModuleDef module, ITypeDefOrRef type)> GetAllModules(ModuleDef mod, CancellationToken ct) {
+		IEnumerable<(ModuleDef module, ITypeDefOrRef type)> GetAllModules(CancellationToken ct) {
 			foreach (var doc in Context.DocumentService.GetDocuments()) {
 				if (!(doc.ModuleDef is ModuleDef module))
 					continue;
+				ct.ThrowIfCancellationRequested();
 				var typeRef = GetScopeTypeRefInModule(module) ?? module.Import(analyzedType);
 				yield return (module, typeRef);
 			}
@@ -264,7 +269,7 @@ namespace dnSpy.Analyzer.TreeNodes {
 			foreach (var m in asm.Modules)
 				yield return (m, analyzedType);
 
-			var modules = Context.DocumentService.GetDocuments().Where(a => SearchNode.CanIncludeModule(mod, a.ModuleDef));
+			var modules = Context.DocumentService.GetDocuments().Where(a => CanIncludeModule(mod, a.ModuleDef));
 
 			foreach (var module in modules) {
 				Debug2.Assert(module.ModuleDef is not null);
