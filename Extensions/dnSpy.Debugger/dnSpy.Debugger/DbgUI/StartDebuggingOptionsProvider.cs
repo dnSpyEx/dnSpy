@@ -41,6 +41,7 @@ namespace dnSpy.Debugger.DbgUI {
 	sealed class StartDebuggingOptionsProvider {
 		internal static readonly Guid SETTINGS_GUID = new Guid("1D06F2C9-BC3C-4D44-93B3-729F939F3F97");
 		const string PageGuidAttr = "PageGuid";
+		const string FilenameAttr = "Filename";
 		const string OptionsSectionName = "Options";
 
 		readonly IAppWindow appWindow;
@@ -99,6 +100,8 @@ namespace dnSpy.Debugger.DbgUI {
 				mruLoaded = true;
 				if (debuggerSettings.RememberStartDebuggingOptions)
 					LoadLastOptions(pages);
+				else
+					settingsService.RemoveSection(SETTINGS_GUID);
 			}
 
 			var oldOptions = mru.TryGetOptions(filename);
@@ -147,33 +150,59 @@ namespace dnSpy.Debugger.DbgUI {
 
 			mru.Add(info.Filename!, info.Options, vm.SelectedPageGuid);
 			if (debuggerSettings.RememberStartDebuggingOptions)
-				SaveLastOptions(pages, info.Options, vm.SelectedPageGuid);
+				SaveLastOptions(pages, info.Filename, info.Options, vm.SelectedPageGuid);
 			return (info.Options, info.Flags);
 		}
 
 		void LoadLastOptions(StartDebuggingOptionsPage[] pages) {
 			var section = settingsService.GetOrCreateSection(SETTINGS_GUID);
 			var pageGuid = section.Attribute<Guid?>(PageGuidAttr);
-			if (pageGuid is null)
+			if (pageGuid is null) {
+				// Nothing has been saved, don't leave an empty section behind
+				settingsService.RemoveSection(SETTINGS_GUID);
 				return;
+			}
 			var optionsSection = section.TryGetSection(OptionsSectionName);
 			if (optionsSection is null)
 				return;
 			// The page could be missing, eg. if its extension got uninstalled or disabled
 			var page = pages.FirstOrDefault(a => a.Guid == pageGuid.Value);
-			var options = page?.DeserializeOptions(optionsSection);
+			StartDebuggingOptions? options;
+			try {
+				options = page?.DeserializeOptions(optionsSection);
+			}
+			catch {
+				// The settings file can be edited by the user. Invalid options are the same as no options.
+				options = null;
+			}
 			if (options is null)
 				return;
-			mru.SetLastOptions(options, pageGuid.Value);
+			// Add them to the MRU list so they're also used if the same file is debugged again,
+			// it's the same thing that happens when the file is debugged twice without restarting dnSpy.
+			var filename = section.Attribute<string>(FilenameAttr);
+			if (!string.IsNullOrEmpty(filename))
+				mru.Add(filename, options, pageGuid.Value);
+			else
+				mru.SetLastOptions(options, pageGuid.Value);
 		}
 
-		void SaveLastOptions(StartDebuggingOptionsPage[] pages, StartDebuggingOptions options, Guid pageGuid) {
+		void SaveLastOptions(StartDebuggingOptionsPage[] pages, string? filename, StartDebuggingOptions options, Guid pageGuid) {
 			var page = pages.FirstOrDefault(a => a.Guid == pageGuid);
 			if (page is null)
 				return;
 			var section = settingsService.RecreateSection(SETTINGS_GUID);
 			section.Attribute(PageGuidAttr, pageGuid);
-			if (!page.SerializeOptions(section.CreateSection(OptionsSectionName), options))
+			if (!string.IsNullOrEmpty(filename))
+				section.Attribute(FilenameAttr, filename);
+			bool saved;
+			try {
+				saved = page.SerializeOptions(section.CreateSection(OptionsSectionName), options);
+			}
+			catch {
+				// Failing to remember the options must not prevent the program from being debugged
+				saved = false;
+			}
+			if (!saved)
 				settingsService.RemoveSection(SETTINGS_GUID);
 		}
 

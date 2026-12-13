@@ -106,6 +106,7 @@ namespace dnSpy.Contracts.Debugger.StartDebugging.Dialog {
 		/// Serializes <paramref name="options"/> to <paramref name="section"/> so they can be
 		/// restored after dnSpy is restarted. Returns false if the options couldn't be serialized,
 		/// eg. it's an unsupported options type. The default implementation returns false.
+		/// If false is returned, nothing is saved and any previously saved options are discarded.
 		/// </summary>
 		/// <param name="section">Destination section</param>
 		/// <param name="options">Options created by this page, see <see cref="GetOptions"/></param>

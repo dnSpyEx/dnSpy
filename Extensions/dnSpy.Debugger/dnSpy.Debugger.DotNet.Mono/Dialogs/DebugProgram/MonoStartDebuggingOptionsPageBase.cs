@@ -206,7 +206,9 @@ namespace dnSpy.Debugger.DotNet.Mono.Dialogs.DebugProgram {
 				section.Attribute(nameof(options.WorkingDirectory), options.WorkingDirectory);
 			section.Attribute(nameof(options.ConnectionPort), options.ConnectionPort);
 			section.Attribute(nameof(options.ConnectionTimeout), options.ConnectionTimeout);
-			// The environment isn't serialized, it always contains all of the current process' environment variables
+			// The environment isn't serialized: it defaults to all of the current process' environment variables,
+			// so saving it would bloat the settings file and replay a stale environment. This means that
+			// variables edited by the user aren't restored.
 		}
 
 		protected static void DeserializeMonoOptions(ISettingsSection section, MonoStartDebuggingOptionsBase options) {

@@ -183,7 +183,9 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Dialogs.DebugProgram {
 				section.Attribute(nameof(options.CommandLine), options.CommandLine);
 			if (options.WorkingDirectory is not null)
 				section.Attribute(nameof(options.WorkingDirectory), options.WorkingDirectory);
-			// The environment isn't serialized, it always contains all of the current process' environment variables
+			// The environment isn't serialized: it defaults to all of the current process' environment variables,
+			// so saving it would bloat the settings file and replay a stale environment. This means that
+			// variables edited by the user aren't restored.
 		}
 
 		protected static void DeserializeCorDebugOptions(ISettingsSection section, CorDebugStartDebuggingOptions options) {

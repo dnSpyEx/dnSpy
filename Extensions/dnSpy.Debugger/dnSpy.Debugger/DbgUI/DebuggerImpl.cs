@@ -117,8 +117,14 @@ namespace dnSpy.Debugger.DbgUI {
 				return;
 			var breakKind = pauseAtEntryPoint ? PredefinedBreakKinds.EntryPoint : null;
 			showingDebugProgramDlgBox = true;
-			var (options, flags) = startDebuggingOptionsProvider.Value.GetStartDebuggingOptions(breakKind);
-			showingDebugProgramDlgBox = false;
+			StartDebuggingOptions? options;
+			StartDebuggingOptionsInfoFlags flags;
+			try {
+				(options, flags) = startDebuggingOptionsProvider.Value.GetStartDebuggingOptions(breakKind);
+			}
+			finally {
+				showingDebugProgramDlgBox = false;
+			}
 			if (options is null)
 				return;
 			if ((flags & StartDebuggingOptionsInfoFlags.WrongExtension) != 0) {
