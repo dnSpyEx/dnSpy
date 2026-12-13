@@ -22,7 +22,6 @@ using System.ComponentModel;
 using System.ComponentModel.Composition;
 using dnSpy.Contracts.Debugger;
 using dnSpy.Contracts.Settings;
-using dnSpy.Debugger.DbgUI;
 
 namespace dnSpy.Debugger.Settings {
 	class DebuggerSettingsBase : DebuggerSettings {
@@ -877,7 +876,7 @@ namespace dnSpy.Debugger.Settings {
 
 			// Don't keep the saved options around if the user doesn't want them to be remembered
 			if (e.PropertyName == nameof(RememberStartDebuggingOptions) && !RememberStartDebuggingOptions)
-				settingsService.RemoveSection(StartDebuggingOptionsProvider.SETTINGS_GUID);
+				StartDebuggingOptionsSettings.RemoveSavedOptions(settingsService);
 		}
 	}
 }

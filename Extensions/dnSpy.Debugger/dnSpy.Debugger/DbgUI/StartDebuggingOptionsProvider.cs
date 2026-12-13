@@ -35,11 +35,12 @@ using dnSpy.Contracts.Documents.TreeView;
 using dnSpy.Contracts.Settings;
 using dnSpy.Debugger.Dialogs.DebugProgram;
 using dnSpy.Debugger.Properties;
+using dnSpy.Debugger.Settings;
 
 namespace dnSpy.Debugger.DbgUI {
 	[Export(typeof(StartDebuggingOptionsProvider))]
 	sealed class StartDebuggingOptionsProvider {
-		internal static readonly Guid SETTINGS_GUID = new Guid("1D06F2C9-BC3C-4D44-93B3-729F939F3F97");
+		static readonly Guid SETTINGS_GUID = StartDebuggingOptionsSettings.SETTINGS_GUID;
 		const string PageGuidAttr = "PageGuid";
 		const string FilenameAttr = "Filename";
 		const string OptionsSectionName = "Options";
@@ -101,7 +102,7 @@ namespace dnSpy.Debugger.DbgUI {
 				if (debuggerSettings.RememberStartDebuggingOptions)
 					LoadLastOptions(pages);
 				else
-					settingsService.RemoveSection(SETTINGS_GUID);
+					StartDebuggingOptionsSettings.RemoveSavedOptions(settingsService);
 			}
 
 			var oldOptions = mru.TryGetOptions(filename);
