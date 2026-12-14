@@ -19,7 +19,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Windows.Input;
 using dnlib.DotNet;
@@ -116,8 +115,10 @@ namespace dnSpy.AsmEditor.MethodBody {
 
 			var documentUrl = sp.Document?.Url;
 			var source = string.Empty;
-			if (!string.IsNullOrEmpty(documentUrl))
-				source = fullPath ? documentUrl : Path.GetFileName(documentUrl);
+			if (documentUrl is not null && documentUrl.Length != 0) {
+				int separator = Math.Max(documentUrl.LastIndexOf('/'), documentUrl.LastIndexOf('\\'));
+				source = fullPath ? documentUrl : documentUrl.Substring(separator + 1);
+			}
 			if (!string.IsNullOrEmpty(source))
 				source += ":";
 
@@ -269,7 +270,16 @@ namespace dnSpy.AsmEditor.MethodBody {
 			var instr = new InstructionVM();
 			instr.Code = Code;
 			instr.InstructionOperandVM.ImportFrom(ownerModule, InstructionOperandVM);
-			instr.SequencePoint = SequencePoint;
+			if (SequencePoint is SequencePoint point && point.Document is PdbDocument source &&
+				ownerModule.PdbState?.GetExisting(source) is PdbDocument destination &&
+				(ReferenceEquals(source, destination) ||
+				(source.CheckSum is { Length: > 0 } && destination.CheckSum is not null &&
+				source.CheckSumAlgorithmId == destination.CheckSumAlgorithmId &&
+				source.CheckSum.SequenceEqual(destination.CheckSum)))) {
+				var importedPoint = point.Clone();
+				importedPoint.Document = destination;
+				instr.SequencePoint = importedPoint;
+			}
 			instr.Offset = offset;
 			return instr;
 		}
