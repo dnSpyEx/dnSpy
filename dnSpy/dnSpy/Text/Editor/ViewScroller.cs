@@ -64,7 +64,7 @@ namespace dnSpy.Text.Editor {
 			double left = double.PositiveInfinity, right = double.NegativeInfinity;
 			for (int i = 0; i < lines.Count; i++) {
 				var line = lines[i];
-				var lineSpan = line.ExtentIncludingLineBreak.Intersection(span.SnapshotSpan);
+				var lineSpan = line.Extent.Intersection(span.SnapshotSpan);
 				if (lineSpan is null)
 					continue;
 
