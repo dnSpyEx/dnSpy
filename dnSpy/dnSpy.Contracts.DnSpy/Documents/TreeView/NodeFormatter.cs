@@ -79,7 +79,7 @@ namespace dnSpy.Contracts.Documents.TreeView {
 		/// <param name="showAssemblyVersion">true to write version</param>
 		/// <param name="showAssemblyPublicKeyToken">true to write public key token</param>
 		public void Write(ITextColorWriter output, IDecompiler decompiler, AssemblyDef asm, bool showToken, bool showAssemblyVersion, bool showAssemblyPublicKeyToken) {
-			output.Write(IsExe(asm.ManifestModule) ? BoxedTextColor.AssemblyExe : BoxedTextColor.Assembly, asm.Name);
+			output.Write(IsExe(asm.ManifestModule) ? BoxedTextColor.AssemblyExe : BoxedTextColor.Assembly, NameUtilities.CleanIdentifier(asm.Name));
 
 			bool showAsmVer = showAssemblyVersion;
 			bool showPublicKeyToken = showAssemblyPublicKeyToken && !PublicKeyBase.IsNullOrEmpty2(asm.PublicKeyToken);
