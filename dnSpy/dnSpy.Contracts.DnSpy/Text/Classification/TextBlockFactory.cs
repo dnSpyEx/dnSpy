@@ -67,11 +67,11 @@ namespace dnSpy.Contracts.Text.Classification {
 		internal static string ToString(string s, bool filterOutNewLines) {
 			if (!filterOutNewLines)
 				return s;
-			if (s.IndexOfAny(LineConstants.newLineChars) < 0)
+			if (s.IndexOfAny(LineConstants.wpfNewLineChars) < 0)
 				return s;
 			var sb = new StringBuilder(s.Length);
 			foreach (var c in s) {
-				if (Array.IndexOf(LineConstants.newLineChars, c) >= 0)
+				if (Array.IndexOf(LineConstants.wpfNewLineChars, c) >= 0)
 					sb.Append(' ');
 				else
 					sb.Append(c);
@@ -85,7 +85,7 @@ namespace dnSpy.Contracts.Text.Classification {
 			var sb = new StringBuilder(length);
 			for (int i = 0; i < length; i++) {
 				var c = s[startIndex + i];
-				if (Array.IndexOf(LineConstants.newLineChars, c) >= 0)
+				if (Array.IndexOf(LineConstants.wpfNewLineChars, c) >= 0)
 					sb.Append(' ');
 				else
 					sb.Append(c);

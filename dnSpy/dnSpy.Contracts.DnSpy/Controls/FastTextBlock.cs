@@ -149,7 +149,7 @@ namespace dnSpy.Contracts.Controls {
 			public bool GetNextLineIndex(ref int index) {
 				if (index >= text.Length || index < 0)
 					return false;
-				index = text.IndexOfAny(LineConstants.newLineChars, index);
+				index = text.IndexOfAny(LineConstants.wpfNewLineChars, index);
 				if (index < 0)
 					return false;
 				if (text[index] == '\r' && index + 1 < text.Length && text[index + 1] == '\n')

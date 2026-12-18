@@ -194,7 +194,7 @@ namespace dnSpy.Controls {
 					return new TextEndOfParagraph(1);
 
 				char c = text[index];
-				if (c == '\r' || c == '\n' || c == '\u0085' || c == '\u2028' || c == '\u2029') {
+				if (Array.IndexOf(LineConstants.wpfNewLineChars, c) >= 0) {
 					int nlLen = c == '\r' && index + 1 < text.Length && text[index + 1] == '\n' ? 2 : 1;
 					return new TextEndOfParagraph(nlLen);
 				}
@@ -203,7 +203,7 @@ namespace dnSpy.Controls {
 				if (endIndex <= index)
 					endIndex = text.Length;
 
-				int nlIndex = text.IndexOfAny(LineConstants.newLineChars, index, endIndex - index);
+				int nlIndex = text.IndexOfAny(LineConstants.wpfNewLineChars, index, endIndex - index);
 				if (nlIndex > 0)
 					endIndex = nlIndex;
 
@@ -236,7 +236,7 @@ namespace dnSpy.Controls {
 			public bool GetNextLineIndex(ref int index) {
 				if (index >= text.Length || index < 0)
 					return false;
-				index = text.IndexOfAny(LineConstants.newLineChars, index);
+				index = text.IndexOfAny(LineConstants.wpfNewLineChars, index);
 				if (index < 0)
 					return false;
 				if (text[index] == '\r' && index + 1 < text.Length && text[index + 1] == '\n')

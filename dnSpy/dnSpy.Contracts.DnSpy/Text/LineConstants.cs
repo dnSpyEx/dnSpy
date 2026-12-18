@@ -19,6 +19,7 @@
 
 namespace dnSpy.Contracts.Text {
 	static class LineConstants {
-		public static readonly char[] newLineChars = new char[] { '\r', '\n', '\u0085', '\u2028', '\u2029' };
+		public static readonly char[] newLineChars = ['\r', '\n', '\u0085', '\u2028', '\u2029'];
+		public static readonly char[] wpfNewLineChars = ['\r', '\n', '\f', '\v', '\u0085', '\u2028', '\u2029'];
 	}
 }
