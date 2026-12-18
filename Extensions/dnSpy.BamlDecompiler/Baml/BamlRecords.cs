@@ -134,6 +134,49 @@ namespace dnSpy.BamlDecompiler.Baml {
 		void WriteDefer(BamlDocument doc, int index, BinaryWriter wtr);
 	}
 
+	static class BamlDeferHelper {
+		internal static int SkipKeys(BamlDocument doc, int index) {
+			bool keys;
+			do {
+				switch (doc[index].Type) {
+				case BamlRecordType.DefAttributeKeyString:
+				case BamlRecordType.DefAttributeKeyType:
+				case BamlRecordType.OptimizedStaticResource:
+					keys = true;
+					break;
+				case BamlRecordType.StaticResourceStart:
+					NavigateTree(doc, BamlRecordType.StaticResourceStart, BamlRecordType.StaticResourceEnd, ref index);
+					keys = true;
+					break;
+				case BamlRecordType.KeyElementStart:
+					NavigateTree(doc, BamlRecordType.KeyElementStart, BamlRecordType.KeyElementEnd, ref index);
+					keys = true;
+					break;
+				default:
+					keys = false;
+					index--;
+					break;
+				}
+				index++;
+			} while (keys);
+
+			return index;
+		}
+
+		static void NavigateTree(BamlDocument doc, BamlRecordType start, BamlRecordType end, ref int index) {
+			int depth = 1;
+			// Assume there always is an end
+			while (depth > 0) {
+				index++;
+				var type = doc[index].Type;
+				if (type == start)
+					depth++;
+				else if (type == end)
+					depth--;
+			}
+		}
+	}
+
 	sealed class XmlnsPropertyRecord : SizedBamlRecord {
 		public override BamlRecordType Type => BamlRecordType.XmlnsProperty;
 
@@ -312,56 +355,12 @@ namespace dnSpy.BamlDecompiler.Baml {
 		public BamlRecord Record { get; set; }
 
 		public void ReadDefer(BamlDocument doc, int index, Func<long, BamlRecord> resolve) {
-			bool keys = true;
-			do {
-				switch (doc[index].Type) {
-					case BamlRecordType.DefAttributeKeyString:
-					case BamlRecordType.DefAttributeKeyType:
-					case BamlRecordType.OptimizedStaticResource:
-						keys = true;
-						break;
-					case BamlRecordType.StaticResourceStart:
-						NavigateTree(doc, BamlRecordType.StaticResourceStart, BamlRecordType.StaticResourceEnd, ref index);
-						keys = true;
-						break;
-					case BamlRecordType.KeyElementStart:
-						NavigateTree(doc, BamlRecordType.KeyElementStart, BamlRecordType.KeyElementEnd, ref index);
-						keys = true;
-						break;
-					default:
-						keys = false;
-						index--;
-						break;
-				}
-				index++;
-			} while (keys);
+			index = BamlDeferHelper.SkipKeys(doc, index);
 			Record = resolve(doc[index].Position + pos);
 		}
 
 		public void WriteDefer(BamlDocument doc, int index, BinaryWriter wtr) {
-			bool keys = true;
-			do {
-				switch (doc[index].Type) {
-					case BamlRecordType.DefAttributeKeyString:
-					case BamlRecordType.DefAttributeKeyType:
-					case BamlRecordType.OptimizedStaticResource:
-						keys = true;
-						break;
-					case BamlRecordType.StaticResourceStart:
-						NavigateTree(doc, BamlRecordType.StaticResourceStart, BamlRecordType.StaticResourceEnd, ref index);
-						keys = true;
-						break;
-					case BamlRecordType.KeyElementStart:
-						NavigateTree(doc, BamlRecordType.KeyElementStart, BamlRecordType.KeyElementEnd, ref index);
-						keys = true;
-						break;
-					default:
-						keys = false;
-						index--;
-						break;
-				}
-				index++;
-			} while (keys);
+			index = BamlDeferHelper.SkipKeys(doc, index);
 			wtr.BaseStream.Seek(pos, SeekOrigin.Begin);
 			wtr.Write((uint)(Record.Position - doc[index].Position));
 		}
@@ -379,18 +378,6 @@ namespace dnSpy.BamlDecompiler.Baml {
 			writer.Write((uint)0);
 			writer.Write(Shared);
 			writer.Write(SharedSet);
-		}
-
-		static void NavigateTree(BamlDocument doc, BamlRecordType start, BamlRecordType end, ref int index) {
-			index++;
-			while (true) //Assume there always is a end
-			{
-				if (doc[index].Type == start)
-					NavigateTree(doc, start, end, ref index);
-				else if (doc[index].Type == end)
-					return;
-				index++;
-			}
 		}
 	}
 
@@ -765,56 +752,12 @@ namespace dnSpy.BamlDecompiler.Baml {
 		public BamlRecord Record { get; set; }
 
 		public void ReadDefer(BamlDocument doc, int index, Func<long, BamlRecord> resolve) {
-			bool keys = true;
-			do {
-				switch (doc[index].Type) {
-					case BamlRecordType.DefAttributeKeyString:
-					case BamlRecordType.DefAttributeKeyType:
-					case BamlRecordType.OptimizedStaticResource:
-						keys = true;
-						break;
-					case BamlRecordType.StaticResourceStart:
-						NavigateTree(doc, BamlRecordType.StaticResourceStart, BamlRecordType.StaticResourceEnd, ref index);
-						keys = true;
-						break;
-					case BamlRecordType.KeyElementStart:
-						NavigateTree(doc, BamlRecordType.KeyElementStart, BamlRecordType.KeyElementEnd, ref index);
-						keys = true;
-						break;
-					default:
-						keys = false;
-						index--;
-						break;
-				}
-				index++;
-			} while (keys);
+			index = BamlDeferHelper.SkipKeys(doc, index);
 			Record = resolve(doc[index].Position + pos);
 		}
 
 		public void WriteDefer(BamlDocument doc, int index, BinaryWriter wtr) {
-			bool keys = true;
-			do {
-				switch (doc[index].Type) {
-					case BamlRecordType.DefAttributeKeyString:
-					case BamlRecordType.DefAttributeKeyType:
-					case BamlRecordType.OptimizedStaticResource:
-						keys = true;
-						break;
-					case BamlRecordType.StaticResourceStart:
-						NavigateTree(doc, BamlRecordType.StaticResourceStart, BamlRecordType.StaticResourceEnd, ref index);
-						keys = true;
-						break;
-					case BamlRecordType.KeyElementStart:
-						NavigateTree(doc, BamlRecordType.KeyElementStart, BamlRecordType.KeyElementEnd, ref index);
-						keys = true;
-						break;
-					default:
-						keys = false;
-						index--;
-						break;
-				}
-				index++;
-			} while (keys);
+			index = BamlDeferHelper.SkipKeys(doc, index);
 			wtr.BaseStream.Seek(pos, SeekOrigin.Begin);
 			wtr.Write((uint)(Record.Position - doc[index].Position));
 		}
@@ -832,17 +775,6 @@ namespace dnSpy.BamlDecompiler.Baml {
 			writer.Write((uint)0);
 			writer.Write(Shared);
 			writer.Write(SharedSet);
-		}
-
-		static void NavigateTree(BamlDocument doc, BamlRecordType start, BamlRecordType end, ref int index) {
-			index++;
-			while (true) {
-				if (doc[index].Type == start)
-					NavigateTree(doc, start, end, ref index);
-				else if (doc[index].Type == end)
-					return;
-				index++;
-			}
 		}
 	}
 
