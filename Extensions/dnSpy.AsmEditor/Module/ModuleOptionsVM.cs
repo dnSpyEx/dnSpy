@@ -372,11 +372,12 @@ namespace dnSpy.AsmEditor.Module {
 				if (entryPointEnum != value) {
 					entryPointEnum = value;
 					OnPropertyChanged(nameof(EntryPointEnum));
-					if (entryPointEnum == EntryPointType.Native)
-						Cor20HeaderFlags |= ComImageFlags.NativeEntryPoint;
-					else
-						Cor20HeaderFlags &= ~ComImageFlags.NativeEntryPoint;
 				}
+
+				if (entryPointEnum == EntryPointType.Native)
+					Cor20HeaderFlags |= ComImageFlags.NativeEntryPoint;
+				else
+					Cor20HeaderFlags &= ~ComImageFlags.NativeEntryPoint;
 			}
 		}
 		EntryPointType entryPointEnum;

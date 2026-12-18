@@ -77,8 +77,10 @@ namespace dnSpy.AsmEditor.Module {
 			module.TablesHeaderVersion = TablesHeaderVersion;
 			if (ManagedEntryPoint is not null)
 				module.ManagedEntryPoint = ManagedEntryPoint;
-			else
+			else if (NativeEntryPoint != 0)
 				module.NativeEntryPoint = NativeEntryPoint;
+			else
+				module.ManagedEntryPoint = null;
 			module.CustomAttributes.Clear();
 			module.CustomAttributes.AddRange(CustomAttributes);
 			return module;
