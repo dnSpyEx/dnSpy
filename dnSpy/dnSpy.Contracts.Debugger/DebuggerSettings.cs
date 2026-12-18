@@ -213,6 +213,11 @@ namespace dnSpy.Contracts.Debugger {
 		public abstract bool RedirectGuiConsoleOutput { get; set; }
 
 		/// <summary>
+		/// Remember the options used in the Debug Program dialog box and restore them after dnSpy is restarted
+		/// </summary>
+		public abstract bool RememberStartDebuggingOptions { get; set; }
+
+		/// <summary>
 		/// Show only public members in variables windows
 		/// </summary>
 		public abstract bool ShowOnlyPublicMembers { get; set; }
