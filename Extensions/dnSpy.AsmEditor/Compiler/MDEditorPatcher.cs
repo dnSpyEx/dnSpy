@@ -65,15 +65,32 @@ namespace dnSpy.AsmEditor.Compiler {
 			return tempAssemblyRefRid;
 		}
 
-		public void Patch(ModuleDef module) {
+		public void Patch(ModuleDef module, bool isEditedModule) {
 			if (UpdateTypeReferences && nonNestedEditedType is not null) {
 				if (nonNestedEditedType.Module == module)
 					DeleteTypeDef(mdEditor, nonNestedEditedType);
 				PatchTypeRefsToEditedType(nonNestedEditedType);
 				PatchTypeTokenReferences(nonNestedEditedType);
 			}
+			if (isEditedModule)
+				RemoveTypeIdentifierAttributes(module);
 			if (AllowInternalAccess)
 				AddInternalsVisibleToAttribute();
+		}
+
+		static readonly UTF8String interopNamespace = new UTF8String("System.Runtime.InteropServices");
+		static readonly UTF8String typeIdentifierAttributeName = new UTF8String("TypeIdentifierAttribute");
+
+		void RemoveTypeIdentifierAttributes(ModuleDef module) {
+			// Roslyn hides embedded interop types from other assemblies. This reference
+			// represents types from the assembly being edited, where they are visible.
+			mdEditor.TablesHeap.CustomAttributeTable.FilterRows(row => {
+				if (!CodedToken.HasCustomAttribute.Decode(row.Parent, out MDToken parent) || parent.Table != Table.TypeDef ||
+					!CodedToken.CustomAttributeType.Decode(row.Type, out MDToken ctorToken))
+					return true;
+				var ctor = module.ResolveToken(ctorToken.Raw) as IMethod;
+				return !MDPatcherUtils.CheckTypeDefOrTypeRefName(ctor?.DeclaringType, interopNamespace, typeIdentifierAttributeName);
+			});
 		}
 
 		void DeleteTypeDef(MetadataEditor mdEditor, TypeDef nonNestedTypeDef) {

@@ -88,11 +88,11 @@ namespace dnSpy.AsmEditor.Compiler.MDEditor {
 		}
 
 		public static TableWriter Create(TablesMDHeap.TableInfo info) {
+			if (info.MDTable.Table == Table.CustomAttribute && info.HasChanges)
+				return new CustomAttributeTableWriter((TablesMDHeap.TableInfo<RawCustomAttributeRow>)info);
+
 			if (info.HasNewRows) {
 				switch (info.MDTable.Table) {
-				case Table.CustomAttribute:
-					return new CustomAttributeTableWriter((TablesMDHeap.TableInfo<RawCustomAttributeRow>)info);
-
 				case Table.InterfaceImpl:
 				case Table.Constant:
 				case Table.FieldMarshal:

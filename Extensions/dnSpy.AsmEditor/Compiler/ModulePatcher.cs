@@ -61,7 +61,7 @@ namespace dnSpy.AsmEditor.Compiler {
 					if (addIVT)
 						options |= MDEditorPatcherOptions.AllowInternalAccess;
 					var patcher = new MDEditorPatcher(moduleData, mdEditor, tempAssembly, nonNestedEditedType, options);
-					patcher.Patch(module);
+					patcher.Patch(module, module == editedModule);
 					if (mdEditor.MustRewriteMetadata()) {
 						var stream = new MDWriterMemoryStream();
 						new MDWriter(moduleData, mdEditor, stream).Write();
