@@ -121,6 +121,8 @@ namespace dnSpy.Analyzer.TreeNodes {
 				if (asm2 is null)
 					continue;
 				foreach (var attribute in asm2.CustomAttributes.FindAll("System.Runtime.CompilerServices.IgnoresAccessChecksToAttribute")) {
+					if (attribute.ConstructorArguments.Count == 0)
+						continue;
 					var assemblyNameValue = attribute.ConstructorArguments[0];
 					string assemblyName = assemblyNameValue.Value as UTF8String ?? assemblyNameValue.Value as string;
 					if (assemblyName is null)
