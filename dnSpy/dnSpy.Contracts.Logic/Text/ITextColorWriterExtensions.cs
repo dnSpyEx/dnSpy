@@ -97,7 +97,7 @@ namespace dnSpy.Contracts.Text {
 			bool isExe = asmDef is not null &&
 				asmDef.ManifestModule is not null &&
 				(asmDef.ManifestModule.Characteristics & dnlib.PE.Characteristics.Dll) == 0;
-			output.Write(isExe ? BoxedTextColor.AssemblyExe : BoxedTextColor.Assembly, NameUtilities.CleanIdentifier(asm.Name));
+			output.Write(isExe ? BoxedTextColor.AssemblyExe : BoxedTextColor.Assembly, IdentifierEscaper.Escape(asm.Name, true));
 
 			output.WriteCommaSpace();
 
@@ -237,7 +237,7 @@ namespace dnSpy.Contracts.Text {
 				fn = fn.Substring(0, index);
 				output.Write(BoxedTextColor.FileNameNoExtension, IdentifierEscaper.Escape(fn, true));
 				output.Write(BoxedTextColor.Text, ".");
-				output.Write(BoxedTextColor.FileExtension, ext);
+				output.Write(BoxedTextColor.FileExtension, IdentifierEscaper.Escape(ext, true));
 			}
 			return output;
 		}
