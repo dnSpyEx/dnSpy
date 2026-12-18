@@ -114,24 +114,24 @@ namespace dnSpy.BamlDecompiler.Handlers {
 							case IntegerCollectionType.Consecutive: {
 								var start = reader.ReadInt32();
 								for (int i = 0; i < count; i++)
-									sb.AppendFormat(CultureInfo.InvariantCulture, "{0:D}", start + i);
-							}
+									sb.AppendFormat(CultureInfo.InvariantCulture, "{0:D} ", start + i);
 								break;
+							}
 							case IntegerCollectionType.U1: {
 								for (int i = 0; i < count; i++)
-									sb.AppendFormat(CultureInfo.InvariantCulture, "{0:D}", reader.ReadByte());
-							}
+									sb.AppendFormat(CultureInfo.InvariantCulture, "{0:D} ", reader.ReadByte());
 								break;
+							}
 							case IntegerCollectionType.U2: {
 								for (int i = 0; i < count; i++)
-									sb.AppendFormat(CultureInfo.InvariantCulture, "{0:D}", reader.ReadUInt16());
-							}
+									sb.AppendFormat(CultureInfo.InvariantCulture, "{0:D} ", reader.ReadUInt16());
 								break;
+							}
 							case IntegerCollectionType.I4: {
 								for (int i = 0; i < count; i++)
-									sb.AppendFormat(CultureInfo.InvariantCulture, "{0:D}", reader.ReadInt32());
-							}
+									sb.AppendFormat(CultureInfo.InvariantCulture, "{0:D} ", reader.ReadInt32());
 								break;
+							}
 							default:
 								throw new NotSupportedException(type.ToString());
 						}
