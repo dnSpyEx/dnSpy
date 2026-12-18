@@ -213,7 +213,7 @@ namespace dnSpy.AsmEditor.Method {
 					info.OwnerType.Methods.Insert(info.MethodIndex, node.MethodDef);
 
 					for (int j = info.PropEventInfos.Count - 1; j >= 0; j--) {
-						var pinfo = info.PropEventInfos[i];
+						var pinfo = info.PropEventInfos[j];
 						EventDef evt;
 						switch (pinfo.PropEventType) {
 						case ModelInfo.PropEventType.PropertyGetter:
