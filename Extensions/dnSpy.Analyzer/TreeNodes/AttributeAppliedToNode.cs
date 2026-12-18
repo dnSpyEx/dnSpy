@@ -168,7 +168,6 @@ namespace dnSpy.Analyzer.TreeNodes {
 				foreach (var field in type.Fields) {
 					if (HasMatchingCustomAttribute(field, attrTypeRefScopeType)) {
 						yield return new FieldNode(field) { Context = Context };
-						break;
 					}
 				}
 			}
@@ -177,7 +176,6 @@ namespace dnSpy.Analyzer.TreeNodes {
 				foreach (var property in type.Properties) {
 					if (HasMatchingCustomAttribute(property, attrTypeRefScopeType)) {
 						yield return new PropertyNode(property) { Context = Context };
-						break;
 					}
 				}
 			}
@@ -185,7 +183,6 @@ namespace dnSpy.Analyzer.TreeNodes {
 				foreach (var @event in type.Events) {
 					if (HasMatchingCustomAttribute(@event, attrTypeRefScopeType)) {
 						yield return new EventNode(@event) { Context = Context };
-						break;
 					}
 				}
 			}
