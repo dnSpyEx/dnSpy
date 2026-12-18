@@ -79,7 +79,7 @@ namespace dnSpy.BamlDecompiler.Xaml {
 		}
 
 		public static string Deserialize(BinaryReader reader) {
-			bool end = false, addFinalZ = false;
+			bool end = false, hasFigure = false, closeCurrentFigure = false;
 			var sb = new StringBuilder();
 
 			Point pt1, pt2, pt3;
@@ -90,9 +90,14 @@ namespace dnSpy.BamlDecompiler.Xaml {
 
 				switch ((PathOpCodes)(b & 0xf)) {
 					case PathOpCodes.BeginFigure: {
+						if (hasFigure && closeCurrentFigure)
+							sb.Append("Z ");
+
 						ReadPointBoolBool(reader, b, out pt1, out bool filled, out bool closed);
 
-						addFinalZ = closed;
+						hasFigure = true;
+						closeCurrentFigure = closed;
+
 						sb.AppendFormat("M{0} ", pt1);
 						break;
 					}
@@ -173,7 +178,7 @@ namespace dnSpy.BamlDecompiler.Xaml {
 				}
 			}
 
-			if (addFinalZ)
+			if (hasFigure && closeCurrentFigure)
 				sb.Append('Z');
 
 			return sb.ToString().Trim();
