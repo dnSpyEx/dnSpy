@@ -65,15 +65,42 @@ namespace dnSpy.AsmEditor.Compiler {
 			return tempAssemblyRefRid;
 		}
 
-		public void Patch(ModuleDef module) {
+		public void Patch(ModuleDef module, bool isEditedModule) {
 			if (UpdateTypeReferences && nonNestedEditedType is not null) {
 				if (nonNestedEditedType.Module == module)
 					DeleteTypeDef(mdEditor, nonNestedEditedType);
 				PatchTypeRefsToEditedType(nonNestedEditedType);
 				PatchTypeTokenReferences(nonNestedEditedType);
 			}
+			if (isEditedModule)
+				RemoveTypeIdentifierAttributes(module);
 			if (AllowInternalAccess)
 				AddInternalsVisibleToAttribute();
+		}
+
+		static readonly UTF8String interopNamespace = new UTF8String("System.Runtime.InteropServices");
+		static readonly UTF8String typeIdentifierAttributeName = new UTF8String("TypeIdentifierAttribute");
+
+		void RemoveTypeIdentifierAttributes(ModuleDef module) {
+			var assemblyAttributes = module.Assembly?.CustomAttributes;
+			if (assemblyAttributes?.IsDefined("System.Runtime.InteropServices.ImportedFromTypeLibAttribute") == true ||
+				assemblyAttributes?.IsDefined("System.Runtime.InteropServices.PrimaryInteropAssemblyAttribute") == true)
+				return;
+
+			// Expose ordinary marked types from the edited module without changing the
+			// equivalence of COM interfaces or compiler-embedded interop types.
+			mdEditor.TablesHeap.CustomAttributeTable.FilterRows(row => {
+				if (!CodedToken.HasCustomAttribute.Decode(row.Parent, out MDToken parent) || parent.Table != Table.TypeDef ||
+					!CodedToken.CustomAttributeType.Decode(row.Type, out MDToken ctorToken))
+					return true;
+				var ctor = module.ResolveToken(ctorToken.Raw) as IMethod;
+				if (!MDPatcherUtils.CheckTypeDefOrTypeRefName(ctor?.DeclaringType, interopNamespace, typeIdentifierAttributeName) ||
+					module.ResolveToken(parent.Raw) is not TypeDef type)
+					return true;
+				return type.IsImport ||
+					type.CustomAttributes.IsDefined("System.Runtime.InteropServices.ComEventInterfaceAttribute") ||
+					type.CustomAttributes.IsDefined("System.Runtime.CompilerServices.CompilerGeneratedAttribute");
+			});
 		}
 
 		void DeleteTypeDef(MetadataEditor mdEditor, TypeDef nonNestedTypeDef) {
