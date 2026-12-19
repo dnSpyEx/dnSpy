@@ -40,18 +40,20 @@ namespace dnSpy.AsmEditor.Compiler.MDEditor {
 		}
 
 		sealed class CustomAttributeTableWriter : TableWriter {
-			readonly RawCustomAttributeRow[] sortedRows;
+			readonly (RawCustomAttributeRow Row, int Index)[] sortedRows;
 
 			public CustomAttributeTableWriter(TablesMDHeap.TableInfo<RawCustomAttributeRow> info) : base(info) {
-				this.sortedRows = new RawCustomAttributeRow[info.Rows];
-				var sortedRows = this.sortedRows;
+				sortedRows = new (RawCustomAttributeRow, int)[info.Rows];
 				for (int i = 0; i < sortedRows.Length; i++)
-					sortedRows[i] = info.Get((uint)i + 1);
-				Array.Sort(sortedRows, (a, b) => a.Parent.CompareTo(b.Parent));
+					sortedRows[i] = (info.Get((uint)i + 1), i);
+				Array.Sort(sortedRows, (a, b) => {
+					int parentOrder = a.Row.Parent.CompareTo(b.Row.Parent);
+					return parentOrder != 0 ? parentOrder : a.Index.CompareTo(b.Index);
+				});
 			}
 
 			public override void WriteRow(uint rowIndex, IList<ColumnInfo> newColumns, byte[] destination, int destinationIndex) =>
-				WriteRow(ref sortedRows[rowIndex], RawRowColumnReader.ReadCustomAttributeColumn, newColumns, destination, destinationIndex);
+				WriteRow(ref sortedRows[rowIndex].Row, RawRowColumnReader.ReadCustomAttributeColumn, newColumns, destination, destinationIndex);
 		}
 
 		protected void WriteRow<TRow>(ref TRow row, RawRowColumnReader.ReadColumnDelegate<TRow> readColumn, IList<ColumnInfo> newColumns, byte[] destination, int destinationIndex) where TRow : struct {

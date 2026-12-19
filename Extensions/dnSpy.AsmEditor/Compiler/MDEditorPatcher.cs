@@ -82,14 +82,24 @@ namespace dnSpy.AsmEditor.Compiler {
 		static readonly UTF8String typeIdentifierAttributeName = new UTF8String("TypeIdentifierAttribute");
 
 		void RemoveTypeIdentifierAttributes(ModuleDef module) {
-			// Roslyn hides embedded interop types from other assemblies. This reference
-			// represents types from the assembly being edited, where they are visible.
+			var assemblyAttributes = module.Assembly?.CustomAttributes;
+			if (assemblyAttributes?.IsDefined("System.Runtime.InteropServices.ImportedFromTypeLibAttribute") == true ||
+				assemblyAttributes?.IsDefined("System.Runtime.InteropServices.PrimaryInteropAssemblyAttribute") == true)
+				return;
+
+			// Expose ordinary marked types from the edited module without changing the
+			// equivalence of COM interfaces or compiler-embedded interop types.
 			mdEditor.TablesHeap.CustomAttributeTable.FilterRows(row => {
 				if (!CodedToken.HasCustomAttribute.Decode(row.Parent, out MDToken parent) || parent.Table != Table.TypeDef ||
 					!CodedToken.CustomAttributeType.Decode(row.Type, out MDToken ctorToken))
 					return true;
 				var ctor = module.ResolveToken(ctorToken.Raw) as IMethod;
-				return !MDPatcherUtils.CheckTypeDefOrTypeRefName(ctor?.DeclaringType, interopNamespace, typeIdentifierAttributeName);
+				if (!MDPatcherUtils.CheckTypeDefOrTypeRefName(ctor?.DeclaringType, interopNamespace, typeIdentifierAttributeName) ||
+					module.ResolveToken(parent.Raw) is not TypeDef type)
+					return true;
+				return type.IsImport ||
+					type.CustomAttributes.IsDefined("System.Runtime.InteropServices.ComEventInterfaceAttribute") ||
+					type.CustomAttributes.IsDefined("System.Runtime.CompilerServices.CompilerGeneratedAttribute");
 			});
 		}
 
