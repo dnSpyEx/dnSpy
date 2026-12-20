@@ -1320,7 +1320,7 @@ namespace dnSpy.Debugger.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Ferrite: hide time spent paused from the game (shift its clocks, relax packet flood kicks after long pauses).
+        ///   Looks up a localized string similar to Hide time spent paused from the game (shift its clocks, relax packet flood kicks after long pauses).
         /// </summary>
         public static string DbgSettings_CompensateFerritePauses {
             get {
