@@ -241,5 +241,10 @@ namespace dnSpy.Contracts.Debugger {
 		/// Show the full string value even if it's a very long string
 		/// </summary>
 		public abstract bool FullString { get; set; }
+
+		/// <summary>
+		/// Break before Environment.FailFast() or Environment.Exit() ends the process
+		/// </summary>
+		public abstract bool BreakOnFailFastAndExit { get; set; }
 	}
 }

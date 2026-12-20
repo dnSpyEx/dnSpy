@@ -64,6 +64,7 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Impl {
 		internal DbgObjectFactory ObjectFactory => objectFactory;
 
 		readonly DebuggerSettings debuggerSettings;
+		readonly Lazy<UI.UIDispatcher> uiDispatcher;
 		readonly Lazy<DbgDotNetNativeCodeLocationFactory> dbgDotNetNativeCodeLocationFactory;
 		readonly Lazy<DbgDotNetCodeLocationFactory> dbgDotNetCodeLocationFactory;
 		readonly DbgEngineStepperFactory dbgEngineStepperFactory;
@@ -108,6 +109,7 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Impl {
 			stackFrameData = new StackFrameData();
 			objectHolders = new HashSet<DnDebuggerObjectHolder>();
 			debuggerSettings = deps.DebuggerSettings;
+			uiDispatcher = deps.UIDispatcher;
 			dbgDotNetNativeCodeLocationFactory = deps.DbgDotNetNativeCodeLocationFactory;
 			dbgDotNetCodeLocationFactory = deps.DbgDotNetCodeLocationFactory;
 			dbgEngineStepperFactory = deps.EngineStepperFactory;
@@ -476,6 +478,11 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Impl {
 							SendMessage(new DbgMessageEntryPointBreak(TryGetThread(epbp.CorThread), GetMessageFlags()));
 							break;
 
+						case DebuggerPauseReason.ExitCallBreakpoint:
+							var ecbp = (ExitCallBreakpointPauseState)pauseState;
+							OnExitCallBreakpoint_CorDebug(ecbp, TryGetThread(ecbp.CorThread));
+							break;
+
 						case DebuggerPauseReason.Eval:
 							// Don't send a message, that will confuse DbgManager. It thinks we're running or paused.
 							break;
@@ -677,6 +684,7 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Impl {
 					Debug2.Assert(type is not null || dnDebugger.DebuggeeVersion.StartsWith("v2."));
 					if (type is not null)
 						dnDebugger.AddCustomNotificationClassToken(e.Module, (uint)type.MetadataToken);
+					CreateExitCallBreakpoints_CorDebug(e.Module, reflectionModule);
 				}
 			}
 			else {

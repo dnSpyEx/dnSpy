@@ -1563,6 +1563,9 @@ Do you wish to continue?</value>
   <data name="DbgSettings_IgnoreUnhandledExceptions" xml:space="preserve">
     <value>Ignore unhandled exceptions</value>
   </data>
+  <data name="DbgSettings_BreakOnFailFastAndExit" xml:space="preserve">
+    <value>Break before Environment.FailFast() or Environment.Exit() ends the process</value>
+  </data>
   <data name="RunWithInvalidExtension" xml:space="preserve">
     <value>Are you sure you want to run this file which doesn't have a valid extension?</value>
   </data>
