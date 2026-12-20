@@ -709,6 +709,23 @@ namespace dnSpy.Debugger.Settings {
 		}
 		bool breakOnFailFastAndExit = true;
 
+		public override bool CompensateFerritePauses {
+			get {
+				lock (lockObj)
+					return compensateFerritePauses;
+			}
+			set {
+				bool modified;
+				lock (lockObj) {
+					modified = compensateFerritePauses != value;
+					compensateFerritePauses = value;
+				}
+				if (modified)
+					OnPropertyChanged(nameof(CompensateFerritePauses));
+			}
+		}
+		bool compensateFerritePauses = true;
+
 		public override bool FullString {
 			get {
 				lock (lockObj)
@@ -769,6 +786,7 @@ namespace dnSpy.Debugger.Settings {
 			other.StepOverPropertiesAndOperators = StepOverPropertiesAndOperators;
 			other.IgnoreUnhandledExceptions = IgnoreUnhandledExceptions;
 			other.BreakOnFailFastAndExit = BreakOnFailFastAndExit;
+			other.CompensateFerritePauses = CompensateFerritePauses;
 			other.FullString = FullString;
 			return other;
 		}
@@ -826,6 +844,7 @@ namespace dnSpy.Debugger.Settings {
 			StepOverPropertiesAndOperators = sect.Attribute<bool?>(nameof(StepOverPropertiesAndOperators)) ?? StepOverPropertiesAndOperators;
 			IgnoreUnhandledExceptions = sect.Attribute<bool?>(nameof(IgnoreUnhandledExceptions)) ?? IgnoreUnhandledExceptions;
 			BreakOnFailFastAndExit = sect.Attribute<bool?>(nameof(BreakOnFailFastAndExit)) ?? BreakOnFailFastAndExit;
+			CompensateFerritePauses = sect.Attribute<bool?>(nameof(CompensateFerritePauses)) ?? CompensateFerritePauses;
 			FullString = sect.Attribute<bool?>(nameof(FullString)) ?? FullString;
 			PropertyChanged += DebuggerSettingsImpl_PropertyChanged;
 		}
@@ -872,6 +891,7 @@ namespace dnSpy.Debugger.Settings {
 			sect.Attribute(nameof(StepOverPropertiesAndOperators), StepOverPropertiesAndOperators);
 			sect.Attribute(nameof(IgnoreUnhandledExceptions), IgnoreUnhandledExceptions);
 			sect.Attribute(nameof(BreakOnFailFastAndExit), BreakOnFailFastAndExit);
+			sect.Attribute(nameof(CompensateFerritePauses), CompensateFerritePauses);
 			sect.Attribute(nameof(FullString), FullString);
 		}
 	}

@@ -246,5 +246,11 @@ namespace dnSpy.Contracts.Debugger {
 		/// Break before Environment.FailFast() or Environment.Exit() ends the process
 		/// </summary>
 		public abstract bool BreakOnFailFastAndExit { get; set; }
+
+		/// <summary>
+		/// Ferrite: hide the time the process spends paused in the debugger from the game (shift its
+		/// real-time clocks and relax packet-flood kicks while the network backlog drains)
+		/// </summary>
+		public abstract bool CompensateFerritePauses { get; set; }
 	}
 }

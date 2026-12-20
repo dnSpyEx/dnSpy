@@ -436,6 +436,7 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Impl {
 				return;
 			}
 			else if (dnDebugger.ProcessState == DebuggerProcessState.Paused) {
+				OnPausedForFerritePauses_CorDebug();
 				ClrDacPaused?.Invoke(this, EventArgs.Empty);
 				UpdateThreadProperties_CorDebug();
 
@@ -679,6 +680,7 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Impl {
 				}
 
 				var reflectionModule = ((DbgCorDebugInternalModuleImpl)engineModule.Module.InternalModule).ReflectionModule!;
+				OnModuleAddedForFerritePauses_CorDebug(e.Module, reflectionModule);
 				if (reflectionModule.IsCorLib) {
 					var type = reflectionModule.AppDomain.GetWellKnownType(DmdWellKnownType.System_Diagnostics_Debugger_CrossThreadDependencyNotification, isOptional: true);
 					Debug2.Assert(type is not null || dnDebugger.DebuggeeVersion.StartsWith("v2."));
@@ -1023,6 +1025,7 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Impl {
 			if (!dnDebugger.IsEvaluating) {
 				SetReturnValues(Array.Empty<DbgDotNetReturnValueInfo>());
 				CloseDotNetValues_CorDebug();
+				OnResumingForFerritePauses_CorDebug();
 			}
 			dnDebugger.Continue();
 		}
@@ -1044,6 +1047,10 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Impl {
 			if (!HasConnected_DebugThread)
 				return;
 			if (dnDebugger.ProcessState != DebuggerProcessState.Terminated) {
+				if (dnDebugger.ProcessState == DebuggerProcessState.Paused) {
+					OnResumingForFerritePauses_CorDebug();
+					RestoreFloodLimits_CorDebug(stopProcess: false);
+				}
 				int hr = dnDebugger.TryDetach();
 				if (hr < 0) {
 					Debug.Assert(hr == CordbgErrors.CORDBG_E_UNRECOVERABLE_ERROR || hr == CordbgErrors.CORDBG_E_PROCESS_NOT_SYNCHRONIZED);

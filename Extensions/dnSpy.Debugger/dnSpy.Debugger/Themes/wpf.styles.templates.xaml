@@ -64,6 +64,7 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
             <GroupBox Grid.Row="0" Margin="0 5 0 0" Header="{x:Static p:dnSpy_Debugger_Resources.DbgSettings_DisableDebuggerDetection}">
                 <Grid>
@@ -101,7 +102,8 @@
             <CheckBox Grid.Row="16" Margin="0 5 0 0" IsChecked="{Binding Settings.ShowRawStructureOfObjects}" Content="{x:Static p:dnSpy_Debugger_Resources.DbgSettings_ShowRawStructureOfObjects}" />
             <CheckBox Grid.Row="17" Margin="0 5 0 0" IsChecked="{Binding Settings.IgnoreUnhandledExceptions}" Content="{x:Static p:dnSpy_Debugger_Resources.DbgSettings_IgnoreUnhandledExceptions}" />
             <CheckBox Grid.Row="18" Margin="0 5 0 0" IsChecked="{Binding Settings.BreakOnFailFastAndExit}" Content="{x:Static p:dnSpy_Debugger_Resources.DbgSettings_BreakOnFailFastAndExit}" />
-            <GroupBox Grid.Row="19" Margin="0 5 0 0" Header="{x:Static p:dnSpy_Debugger_Resources.DbgSettings_SuppressJITOptimization}">
+            <CheckBox Grid.Row="19" Margin="0 5 0 0" IsChecked="{Binding Settings.CompensateFerritePauses}" Content="{x:Static p:dnSpy_Debugger_Resources.DbgSettings_CompensateFerritePauses}" />
+            <GroupBox Grid.Row="20" Margin="0 5 0 0" Header="{x:Static p:dnSpy_Debugger_Resources.DbgSettings_SuppressJITOptimization}">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />

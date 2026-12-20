@@ -1563,6 +1563,9 @@ Do you wish to continue?</value>
   <data name="DbgSettings_IgnoreUnhandledExceptions" xml:space="preserve">
     <value>Ignore unhandled exceptions</value>
   </data>
+  <data name="DbgSettings_CompensateFerritePauses" xml:space="preserve">
+    <value>Ferrite: hide time spent paused from the game (shift its clocks, relax packet flood kicks after long pauses)</value>
+  </data>
   <data name="DbgSettings_BreakOnFailFastAndExit" xml:space="preserve">
     <value>Break before Environment.FailFast() or Environment.Exit() ends the process</value>
   </data>

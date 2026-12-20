@@ -59,6 +59,22 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Dialogs.DebugProgram {
 		}
 		bool disableCrashReporter = true;
 
+		// Rust's server console (Terminal.ConsoleWindow) calls FreeConsole() and attaches to or allocates another
+		// console. Ferrite's log still writes to the old console handle, the write fails ('Access to the path is
+		// denied') and the server ends at start-up, more often when a GUI app such as dnSpy started it.
+		internal const string NoConsoleOption = "-noconsole";
+
+		public bool DisableRustConsole {
+			get => disableRustConsole;
+			set {
+				if (disableRustConsole != value) {
+					disableRustConsole = value;
+					OnPropertyChanged(nameof(DisableRustConsole));
+				}
+			}
+		}
+		bool disableRustConsole = true;
+
 		public UInt32VM ConnectionTimeout { get; }
 
 		public string InstallInfo {
@@ -123,7 +139,7 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Dialogs.DebugProgram {
 		DotNetStartDebuggingOptions CreateOptions(string breakKind) =>
 			InitializeDefault(new DotNetStartDebuggingOptions {
 				UseHost = false,
-				CommandLine = NoCrashReportsOption,
+				CommandLine = NoCrashReportsOption + " " + NoConsoleOption,
 				ConnectionTimeout = TimeSpan.FromSeconds(DefaultConnectionTimeoutSeconds),
 			}, breakKind);
 
@@ -133,6 +149,7 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Dialogs.DebugProgram {
 			// The option is shown as a check box, not in the arguments
 			var args = CommandLine;
 			DisableCrashReporter = RemoveOption(ref args, NoCrashReportsOption);
+			DisableRustConsole = RemoveOption(ref args, NoConsoleOption);
 			CommandLine = args;
 		}
 
@@ -151,11 +168,14 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Dialogs.DebugProgram {
 				HostArguments = null,
 				ConnectionTimeout = TimeSpan.FromSeconds(ConnectionTimeout.Value),
 			});
-			if (DisableCrashReporter) {
-				var args = options.CommandLine ?? string.Empty;
-				RemoveOption(ref args, NoCrashReportsOption);
-				options.CommandLine = args.Length == 0 ? NoCrashReportsOption : args + " " + NoCrashReportsOption;
-			}
+			var args = options.CommandLine ?? string.Empty;
+			RemoveOption(ref args, NoCrashReportsOption);
+			RemoveOption(ref args, NoConsoleOption);
+			if (DisableCrashReporter)
+				args = args.Length == 0 ? NoCrashReportsOption : args + " " + NoCrashReportsOption;
+			if (DisableRustConsole)
+				args = args.Length == 0 ? NoConsoleOption : args + " " + NoConsoleOption;
+			options.CommandLine = args;
 			return new StartDebuggingOptionsInfo(options, options.Filename, StartDebuggingOptionsInfoFlags.None);
 		}
 
