@@ -59,7 +59,7 @@ namespace dnSpy.AsmEditor.DnlibDialogs {
 					sb.Append(',');
 				sb.Append(' ');
 				var s = ModelUtils.GetEnumFieldName(td, list[i]);
-				sb.Append(s ?? (Value is null ? "null" : Value.ToString()));
+				sb.Append(s ?? (list[i] is null ? "null" : list[i].ToString()));
 			}
 			sb.Append(" }");
 			return sb.ToString();
