@@ -74,9 +74,9 @@ namespace dnSpy.Decompiler.MSBuild {
 		}
 
 		string StripDefaultNamespace(string name) {
-			if (defaultNamespace.Equals(name))
+			if (defaultNamespace.Equals(name, StringComparison.Ordinal))
 				return string.Empty;
-			if (name.StartsWith(defaultNamespace + "."))
+			if (name.StartsWith(defaultNamespace + ".", StringComparison.Ordinal))
 				return name.Substring(defaultNamespace.Length + 1);
 			return name;
 		}
@@ -122,7 +122,10 @@ namespace dnSpy.Decompiler.MSBuild {
 		}
 
 		string Create(string name) {
-			name = Path.Combine(baseDir, FixLongName(FilenameUtils.CleanName(name), MaxNameLength));
+			name = FixLongName(FilenameUtils.CleanName(name), MaxNameLength);
+			if (name.Trim(' ', '.').Length == 0)
+				name = "unnamed";
+			name = Path.Combine(baseDir, name);
 			if (usedNames.Contains(name)) {
 				var tempName = name;
 				for (int i = 2; ; i++) {
