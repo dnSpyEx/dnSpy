@@ -17,6 +17,7 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+using System;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
@@ -29,8 +30,13 @@ namespace dnSpy.Settings {
 			if (s is null)
 				return null;
 			var sb = new StringBuilder(s.Length);
-			foreach (var c in s) {
-				if (c < ' ' || c == ESCAPE_CHAR)
+			for (int i = 0; i < s.Length; i++) {
+				char c = s[i];
+				if (char.IsHighSurrogate(c) && i + 1 < s.Length && char.IsLowSurrogate(s[i + 1])) {
+					sb.Append(c);
+					sb.Append(s[++i]);
+				}
+				else if (c < ' ' || c == ESCAPE_CHAR || char.IsSurrogate(c) || c == '\uFFFE' || c == '\uFFFF')
 					sb.Append($"{ESCAPE_CHAR}{(int)c:X4}");
 				else
 					sb.Append(c);
@@ -77,8 +83,8 @@ namespace dnSpy.Settings {
 
 		static bool IsHex(char c) => ('0' <= c && c <= '9') || ('A' <= c && c <= 'F') || ('a' <= c && c <= 'f');
 
-		public static string? FilterAttributeName(string s) {
-			if (s is null || s.Length == 0)
+		public static string? FilterAttributeName(string? s) {
+			if (string2.IsNullOrEmpty(s))
 				return null;
 
 			// Only allow a sub set of the valid names. Fix it if this is a problem.
@@ -94,7 +100,7 @@ namespace dnSpy.Settings {
 		}
 
 		static bool IsValidFirstXmlAttrChar(char c) =>
-			c == '-' || c == '_' || c == '.' ||
+			c == '_' ||
 			('A' <= c && c <= 'Z') ||
 			('a' <= c && c <= 'z');
 

@@ -38,7 +38,19 @@ namespace dnSpy.Settings {
 			Directory.CreateDirectory(Path.GetDirectoryName(filename)!);
 			var doc = new XDocument(new XElement(XmlSettingsConstants.XML_ROOT_NAME));
 			Write(doc.Root!);
-			doc.Save(filename);
+
+			var tmp = filename + ".tmp";
+			try {
+				doc.Save(tmp);
+				if (File.Exists(filename))
+					File.Replace(tmp, filename, null);
+				else
+					File.Move(tmp, filename);
+			}
+			catch {
+				try { File.Delete(tmp); } catch { }
+				throw;
+			}
 		}
 
 		// This preserves the order of elements with the same name, which some code depend on.
