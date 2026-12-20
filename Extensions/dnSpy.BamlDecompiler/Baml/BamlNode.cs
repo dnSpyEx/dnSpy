@@ -126,9 +126,12 @@ namespace dnSpy.BamlDecompiler.Baml {
 						throw new Exception("Unexpected footer.");
 
 					while (!IsMatchHeaderAndFooter(current.Header, document[i])) {
+						token.ThrowIfCancellationRequested();
+
 						// End record can be omitted (sometimes).
-						if (stack.Count > 0)
-							current = stack.Pop();
+						if (stack.Count == 0)
+							throw new Exception("Unmatched footer.");
+						current = stack.Pop();
 					}
 					current.Footer = document[i];
 					if (stack.Count > 0)
