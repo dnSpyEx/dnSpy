@@ -17,6 +17,7 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
@@ -35,48 +36,56 @@ namespace dnSpy.Documents {
 			if (!File.Exists(fileName))
 				return null;
 
-			using var fs = File.OpenRead(fileName);
-			using var document = JsonDocument.Parse(fs);
-			var root = document.RootElement;
+			try {
+				using var fs = File.OpenRead(fileName);
+				using var document = JsonDocument.Parse(fs, new JsonDocumentOptions {
+					CommentHandling = JsonCommentHandling.Skip,
+					AllowTrailingCommas = true
+				});
+				var root = document.RootElement;
 
-			if (!root.TryGetProperty("runtimeOptions", out var runtimeOptions) || runtimeOptions.ValueKind != JsonValueKind.Object)
+				if (!root.TryGetProperty("runtimeOptions", out var runtimeOptions) || runtimeOptions.ValueKind != JsonValueKind.Object)
+					return null;
+
+				var config = new RuntimeConfigFile();
+
+				if (runtimeOptions.TryGetProperty("tfm", out var tfm) && tfm.ValueKind == JsonValueKind.String)
+					config.TargetFrameworkMoniker = tfm.GetString();
+
+				if (runtimeOptions.TryGetProperty("framework", out var framework) && framework.ValueKind == JsonValueKind.Object)
+					config.Frameworks.Add(ParseRuntimeFramework(framework));
+
+				if (runtimeOptions.TryGetProperty("frameworks", out var frameworks) && frameworks.ValueKind == JsonValueKind.Array) {
+					foreach (var element in frameworks.EnumerateArray()) {
+						if (element.ValueKind != JsonValueKind.Object)
+							continue;
+						config.Frameworks.Add(ParseRuntimeFramework(element));
+					}
+				}
+
+				if (runtimeOptions.TryGetProperty("includedFrameworks", out var includedFrameworks) && includedFrameworks.ValueKind == JsonValueKind.Array) {
+					foreach (var element in includedFrameworks.EnumerateArray()) {
+						if (element.ValueKind != JsonValueKind.Object)
+							continue;
+						config.IncludedFrameworks.Add(ParseRuntimeFramework(element));
+					}
+				}
+
+				if (runtimeOptions.TryGetProperty("additionalProbingPaths", out var additionalProbingPaths) && additionalProbingPaths.ValueKind == JsonValueKind.Array) {
+					foreach (var element in additionalProbingPaths.EnumerateArray()) {
+						if (element.ValueKind != JsonValueKind.String)
+							continue;
+						var path = element.GetString();
+						if (!string2.IsNullOrEmpty(path))
+							config.AdditionalProbingPaths.Add(path);
+					}
+				}
+
+				return config;
+			}
+			catch {
 				return null;
-
-			var config = new RuntimeConfigFile();
-
-			if (runtimeOptions.TryGetProperty("tfm", out var tfm) && tfm.ValueKind == JsonValueKind.String)
-				config.TargetFrameworkMoniker = tfm.GetString();
-
-			if (runtimeOptions.TryGetProperty("framework", out var framework) && framework.ValueKind == JsonValueKind.Object)
-				config.Frameworks.Add(ParseRuntimeFramework(framework));
-
-			if (runtimeOptions.TryGetProperty("frameworks", out var frameworks) && frameworks.ValueKind == JsonValueKind.Array) {
-				foreach (var element in frameworks.EnumerateArray()) {
-					if (element.ValueKind != JsonValueKind.Object)
-						continue;
-					config.Frameworks.Add(ParseRuntimeFramework(element));
-				}
 			}
-
-			if (runtimeOptions.TryGetProperty("includedFrameworks", out var includedFrameworks) && includedFrameworks.ValueKind == JsonValueKind.Array) {
-				foreach (var element in includedFrameworks.EnumerateArray()) {
-					if (element.ValueKind != JsonValueKind.Object)
-						continue;
-					config.IncludedFrameworks.Add(ParseRuntimeFramework(element));
-				}
-			}
-
-			if (runtimeOptions.TryGetProperty("additionalProbingPaths", out var additionalProbingPaths) && additionalProbingPaths.ValueKind == JsonValueKind.Array) {
-				foreach (var element in additionalProbingPaths.EnumerateArray()) {
-					if (element.ValueKind != JsonValueKind.String)
-						continue;
-					var path = element.GetString();
-					if (path is not null)
-						config.AdditionalProbingPaths.Add(path);
-				}
-			}
-
-			return config;
 
 			static RuntimeFramework ParseRuntimeFramework(JsonElement element) {
 				var runtimeFramework = new RuntimeFramework();
@@ -87,7 +96,6 @@ namespace dnSpy.Documents {
 				return runtimeFramework;
 			}
 		}
-
 	}
 
 	struct RuntimeFramework {
