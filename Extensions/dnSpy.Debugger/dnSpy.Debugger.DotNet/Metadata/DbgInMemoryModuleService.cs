@@ -447,8 +447,7 @@ namespace dnSpy.Debugger.DotNet.Metadata {
 			uiDispatcher.VerifyAccess();
 
 			if (document.ModuleDef!.EnableTypeDefFindCache) {
-				document.ModuleDef.EnableTypeDefFindCache = false;
-				document.ModuleDef.EnableTypeDefFindCache = true;
+				document.ModuleDef.ResetTypeDefFindCache();
 			}
 
 			// Free all method bodies and clear cache so the new bodies are shown if any

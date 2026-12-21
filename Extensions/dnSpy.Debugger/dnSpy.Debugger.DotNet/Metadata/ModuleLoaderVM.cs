@@ -166,8 +166,7 @@ namespace dnSpy.Debugger.DotNet.Metadata {
 
 						// Make sure the cache is cleared since there could be new types
 						if (document.ModuleDef.EnableTypeDefFindCache) {
-							document.ModuleDef.EnableTypeDefFindCache = false;
-							document.ModuleDef.EnableTypeDefFindCache = true;
+							document.ModuleDef.ResetTypeDefFindCache();
 						}
 					}
 					catch (OperationCanceledException) {

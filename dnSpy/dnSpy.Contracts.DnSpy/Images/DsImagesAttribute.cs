@@ -74,6 +74,7 @@ namespace dnSpy.Contracts.Images {
 		public const string ConstantShortcut = Prefix + DsImageStrings.ConstantShortcut;
 		public const string Copy = Prefix + DsImageStrings.Copy;
 		public const string CopyItem = Prefix + DsImageStrings.CopyItem;
+		public const string CorrelationScope = Prefix + DsImageStrings.CorrelationScope;
 		public const string CSFileNode = Prefix + DsImageStrings.CSFileNode;
 		public const string CSInteractiveWindow = Prefix + DsImageStrings.CSInteractiveWindow;
 		public const string CSProjectNode = Prefix + DsImageStrings.CSProjectNode;

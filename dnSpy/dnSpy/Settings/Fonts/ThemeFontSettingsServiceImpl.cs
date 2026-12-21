@@ -125,7 +125,7 @@ namespace dnSpy.Settings.Fonts {
 
 		DefaultFontInfo MonospacedDefaultFontInfo {
 			get {
-				if (uiDefaultFontInfo.FontFamily is null)
+				if (monospacedDefaultFontInfo.FontFamily is null)
 					monospacedDefaultFontInfo = new DefaultFontInfo(new FontFamily(FontUtilities.GetDefaultMonospacedFont()), FontUtilities.DEFAULT_FONT_SIZE);
 				return monospacedDefaultFontInfo;
 			}
