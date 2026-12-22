@@ -71,7 +71,14 @@ To work in JetBrains Rider, open `dnSpy.slnx` and use the shared `dnSpy.Console 
 
 ### Cross-platform GUI (preview)
 
-`dnSpy.Avalonia` is an early [Avalonia](https://avaloniaui.net/) port of the GUI that runs on Windows, Linux and macOS. Open assemblies (File menu, command line or drag and drop), browse the assembly tree and read the decompiled code in any of the decompiler languages, in several tabs. Click a reference to go to its definition, `Alt+Left` / `Alt+Right` go back and forward. It has search, the analyzer, the hex editor, extensions and most of the editing features: edit code with C#/VB, the assembly/type/member and IL dialogs, and resources, including images, serialized `System.Drawing.Bitmap`/`Icon` and `ImageListStreamer` resources. Save Module and Save All have the WPF GUI's options dialogs, and resources can be saved to files. It can debug .NET and Mono programs, see [Cross-platform debugger](#cross-platform-debugger-preview). It remembers the open assemblies in the same settings file as the WPF GUI.
+`dnSpy.Avalonia` is an early [Avalonia](https://avaloniaui.net/) port of the GUI that runs on Windows, Linux and macOS. Open assemblies (File menu, command line or drag and drop), browse the assembly tree and read the decompiled code in any of the decompiler languages, in several tabs. Click a reference to go to its definition, `Alt+Left` / `Alt+Right` go back and forward. It has search, the analyzer, the hex editor, extensions and most of the editing features: edit code with C#/VB, the assembly/type/member and IL dialogs, and resources, including images, serialized `System.Drawing.Bitmap`/`Icon` and `ImageListStreamer` resources. Save Module and Save All have the WPF GUI's options dialogs, and resources can be saved to files. It can debug .NET and Mono programs, see [Cross-platform debugger](#cross-platform-debugger-preview). It remembers the open assemblies in the same settings file as the WPF GUI, and the open tabs.
+
+- File: export to a Visual Studio project, assembly lists, open an assembly of an installed .NET runtime
+- Edit: find in the code (`Ctrl+F`), go to a line (`Ctrl+G`) or metadata token (`Ctrl+D`)
+- View: options (fonts, theme, decompiler), all strings in the selected modules, and C# Interactive (`Ctrl+Alt+N`), which runs C# scripts that can use the loaded assemblies (see `IScriptGlobals` in `dnSpy.Contracts.Avalonia`)
+- Hex editor: find bytes (`Ctrl+F`, `??` matches any byte), the PE or .NET metadata structure at the caret, `F12` goes to the code and `Ctrl+F12` follows a metadata reference. Right click for more commands.
+
+`dnSpy.Avalonia --help` lists the command line options, eg. `--select T:MyApp.Program MyApp.dll`.
 
 ```sh
 ./build.sh avalonia

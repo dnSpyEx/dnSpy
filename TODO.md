@@ -44,6 +44,10 @@ Work to make dnSpy run on Linux and macOS: the cross-platform `dnSpy.Console`, t
   - [x] Module Breakpoints, Memory 1-4 and Watch 1-4 windows, breakpoint import/export and object ids
   - [x] Disassembly tabs. The disassembler (`dnSpy.Core/Disassembly`) and its contracts are shared with the WPF app.
 - [x] Bookmarks: View > Bookmarks and the Ctrl+K shortcuts. The bookmarks service (`dnSpy.Core/Bookmarks`) and its contracts are shared with the WPF app, and the settings and exported files have the same format.
+- [x] Options, export to project, assembly lists, find, go to line/token, saved tabs, base/derived types and command line options
+- [x] Hex editor: find, PE/metadata structures, go to code, follow references, special copy/paste, write method bodies
+- [x] Strings window and C# Interactive. Scripts use `IScriptGlobals` in `dnSpy.Contracts.Avalonia`; the WPF app's interface has WPF types, so its scripts need small changes.
+- Not ported from the WPF app: tab groups (side by side tabs), movable tool windows, saved tool window layout, the hex editor's tree nodes and metadata table views (the structure at the caret replaces them), `--search-for`/`--search-in`/`--settings-file`/`--culture`, translations, Visual Basic Interactive (it's disabled in the WPF app too), the Windows-only JIT debugging options (`-e`, `--jdinfo`)
 - [ ] Test the debugger on macOS (it has only been run on Linux x64). Unity games use the Mono engine, starting and connecting to one has not been tested outside Windows.
 - [ ] Linux/macOS: the exit code of threads is always 0 and the exit code of an attached process is -1, the runtime doesn't report them
 - [ ] Run the WPF debugger on Windows after the COM declaration changes (`StringBuilder` -> `char*`, `IUnknown` objects -> `IntPtr`, `ComHelpers`) and the engine split (MEF parts and string resources moved to the `*.Core` assemblies, `"res:"` strings use `ResourceManagerProvider`)
