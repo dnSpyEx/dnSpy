@@ -563,6 +563,7 @@ namespace dnSpy.Avalonia {
 			panel.TitleChanged += (s, e) => title.Text = panel.Title;
 			panel.Saving += (s, savedFilename) => DisableMemoryMappedIO(savedFilename);
 			panel.Saved += HexPanel_Saved;
+			panel.GoToCode += (s, e) => GoToCode(panel);
 			hexTabs.Add((newTab, panel));
 			tabControl.Items.Add(newTab);
 			tabControl.SelectedItem = newTab;

@@ -65,6 +65,7 @@ namespace dnSpy.Avalonia.Hex {
 			Cursor = new Cursor(StandardCursorType.Ibeam);
 			typeface = new Typeface(new FontFamily("Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, Liberation Mono, Noto Sans Mono, monospace"));
 			UpdateFontMetrics();
+			ContextMenu = HexContextMenu.Create(this);
 		}
 
 		public HexBuffer? Document {
@@ -465,13 +466,13 @@ namespace dnSpy.Avalonia.Hex {
 			return Convert.ToHexString(bytes);
 		}
 
-		async System.Threading.Tasks.Task CopyAsync() {
+		public async System.Threading.Tasks.Task CopyAsync() {
 			var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
 			if (clipboard is not null)
 				await global::Avalonia.Input.Platform.ClipboardExtensions.SetTextAsync(clipboard, GetSelectedText());
 		}
 
-		async System.Threading.Tasks.Task PasteAsync() {
+		public async System.Threading.Tasks.Task PasteAsync() {
 			var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
 			if (clipboard is null)
 				return;
@@ -484,8 +485,13 @@ namespace dnSpy.Avalonia.Hex {
 		public void Paste(string text) {
 			if (document is null || document.Length == 0)
 				return;
-			byte[]? bytes = caretColumn == HexColumn.Values ? TryParseHex(text) : Encoding.ASCII.GetBytes(text);
-			if (bytes is null || bytes.Length == 0)
+			if ((caretColumn == HexColumn.Values ? TryParseHex(text) : Encoding.ASCII.GetBytes(text)) is byte[] bytes)
+				WriteAtCaret(bytes);
+		}
+
+		// Overwrites the bytes at the start of the selection or at the caret
+		public void WriteAtCaret(byte[] bytes) {
+			if (document is null || document.Length == 0 || bytes.Length == 0)
 				return;
 			long start = Selection?.start ?? caretOffset;
 			document.Write(start, bytes);

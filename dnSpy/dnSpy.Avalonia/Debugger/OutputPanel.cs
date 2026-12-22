@@ -18,17 +18,11 @@
 */
 
 using System;
-using System.Collections.Generic;
 using System.ComponentModel.Composition;
 using System.IO;
-using System.Text;
 using Avalonia.Controls;
-using Avalonia.Media;
 using Avalonia.Threading;
-using AvaloniaEdit;
-using AvaloniaEdit.Document;
-using AvaloniaEdit.Rendering;
-using dnSpy.Avalonia.Themes;
+using dnSpy.Avalonia.Controls;
 using dnSpy.Contracts.Debugger;
 using dnSpy.Contracts.Debugger.Exceptions;
 using dnSpy.Contracts.Text;
@@ -105,108 +99,17 @@ namespace dnSpy.Avalonia.Debugger {
 	}
 
 	sealed class OutputPanel : DebuggerPanel {
-		// The oldest text is removed when it's this big
-		const int MaxLength = 4 * 1024 * 1024;
 		public override DebuggerChange Changes => DebuggerChange.None;
 
-		readonly TextEditor editor;
-		readonly Colorizer colorizer = new Colorizer();
-		readonly List<(TextColor color, string text)> pending = new List<(TextColor color, string text)>();
-		bool isFlushQueued;
+		readonly OutputTextView view = new OutputTextView();
 
-		public OutputPanel(MainWindow window, DebuggerServices services) : base(window, services, "Output") {
-			editor = new TextEditor {
-				IsReadOnly = true,
-				FontFamily = new FontFamily("Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, Liberation Mono, Noto Sans Mono, monospace"),
-				FontSize = 12,
-				Document = new TextDocument { UndoStack = { SizeLimit = 0 } },
-			};
-			editor.Options.AllowScrollBelowDocument = false;
-			editor.Options.EnableHyperlinks = false;
-			editor.Options.EnableEmailHyperlinks = false;
-			editor.TextArea.TextView.LineTransformers.Add(colorizer);
-			var menu = new ContextMenu();
-			Table.AddMenuItem(menu.Items, "_Copy", () => editor.Copy(), "Copy", CopyGesture);
-			Table.AddMenuItem(menu.Items, "Select _All", () => editor.SelectAll());
-			menu.Items.Add(new Separator());
-			Table.AddMenuItem(menu.Items, "Clear A_ll", Clear, "ClearWindowContent");
-			editor.ContextMenu = menu;
-		}
+		public OutputPanel(MainWindow window, DebuggerServices services) : base(window, services, "Output") { }
 
-		protected override Control CreateContent() => editor;
+		protected override Control CreateContent() => view;
 		protected override void Refresh() { }
 
-		internal string Text {
-			get {
-				Flush();
-				return editor.Text;
-			}
-		}
-
-		public void Clear() {
-			pending.Clear();
-			colorizer.Spans.Clear();
-			editor.Document.Text = string.Empty;
-		}
-
-		// Text is added in batches since a program can write a lot of text
-		public void Write(TextColor color, string text) {
-			pending.Add((color, text));
-			if (!isFlushQueued) {
-				isFlushQueued = true;
-				Dispatcher.UIThread.Post(Flush, DispatcherPriority.Background);
-			}
-		}
-
-		void Flush() {
-			isFlushQueued = false;
-			if (pending.Count == 0)
-				return;
-			var document = editor.Document;
-			bool scroll = editor.CaretOffset == document.TextLength;
-			var sb = new StringBuilder();
-			foreach (var (color, text) in pending) {
-				colorizer.Spans.Add((document.TextLength + sb.Length, text.Length, color));
-				sb.Append(text);
-			}
-			pending.Clear();
-			document.Insert(document.TextLength, sb.ToString());
-			if (document.TextLength > MaxLength) {
-				int length = document.GetLineByOffset(document.TextLength - MaxLength / 2).Offset;
-				document.Remove(0, length);
-				colorizer.Spans.RemoveAll(a => a.start < length);
-				for (int i = 0; i < colorizer.Spans.Count; i++) {
-					var span = colorizer.Spans[i];
-					colorizer.Spans[i] = (span.start - length, span.length, span.color);
-				}
-			}
-			if (scroll) {
-				editor.CaretOffset = document.TextLength;
-				editor.ScrollToEnd();
-			}
-		}
-
-		sealed class Colorizer : DocumentColorizingTransformer {
-			// Sorted by position
-			public List<(int start, int length, TextColor color)> Spans { get; } = new List<(int start, int length, TextColor color)>();
-
-			protected override void ColorizeLine(DocumentLine line) {
-				int lo = 0, hi = Spans.Count - 1;
-				while (lo <= hi) {
-					int mid = (lo + hi) / 2;
-					if (Spans[mid].start + Spans[mid].length <= line.Offset)
-						lo = mid + 1;
-					else
-						hi = mid - 1;
-				}
-				for (int i = lo; i < Spans.Count && Spans[i].start < line.EndOffset; i++) {
-					var span = Spans[i];
-					int start = Math.Max(span.start, line.Offset);
-					int end = Math.Min(span.start + span.length, line.EndOffset);
-					if (start < end && TextColorTheme.Current.Get(span.color).Foreground is IBrush brush)
-						ChangeLinePart(start, end, element => element.TextRunProperties.SetForegroundBrush(brush));
-				}
-			}
-		}
+		internal string Text => view.AllText;
+		public void Clear() => view.Clear();
+		public void Write(TextColor color, string text) => view.Write(color, text);
 	}
 }

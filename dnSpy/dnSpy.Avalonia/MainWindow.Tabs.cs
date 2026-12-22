@@ -181,7 +181,7 @@ namespace dnSpy.Avalonia {
 			Dispatcher.UIThread.Post(() => tab.Viewer.Focus(), DispatcherPriority.Loaded);
 		}
 
-		void CloseActiveTab() {
+		internal void CloseActiveTab() {
 			// Ctrl+W closes the hex editor or disassembly tab if it's active
 			if (GetActiveDisassemblyTab() is DisassemblyTab disassemblyTab) {
 				CloseDisassemblyTab(disassemblyTab);

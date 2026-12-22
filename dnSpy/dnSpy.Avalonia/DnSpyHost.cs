@@ -101,6 +101,8 @@ namespace dnSpy.Avalonia {
 			InitializeExtensions(mefHost);
 		}
 
+		public T GetExportedValue<T>() where T : class => exportProvider.GetExportedValue<T>();
+
 		public IEnumerable<DsDocumentInfo> GetSavedDocuments() {
 			var section = SettingsService.GetOrCreateSection(SETTINGS_GUID);
 			foreach (var docSection in section.SectionsWithName(DOCUMENT_SECTION)) {

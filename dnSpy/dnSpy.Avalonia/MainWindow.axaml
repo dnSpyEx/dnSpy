@@ -75,6 +75,8 @@
           <MenuItem Header="Close _All Tabs" Click="CloseAllTabs_Click" />
           <Separator />
           <MenuItem Header="A_nalyzer" Click="ShowAnalyzer_Click" />
+          <MenuItem Header="St_rings in Selected Modules" Click="Strings_Click" />
+          <MenuItem Header="C_# Interactive" InputGesture="Ctrl+Alt+N" Click="CSharpInteractive_Click" />
           <MenuItem x:Name="bookmarksMenu" Header="Book_marks" />
           <Separator />
           <MenuItem Header="_Back" InputGesture="Alt+Left" Click="Back_Click" />

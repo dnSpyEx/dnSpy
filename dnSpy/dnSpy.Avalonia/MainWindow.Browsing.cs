@@ -148,6 +148,9 @@ namespace dnSpy.Avalonia {
 			case Key.Enter when e.KeyModifiers == (KeyModifiers.Shift | KeyModifiers.Alt):
 				ToggleFullScreen();
 				return true;
+			case Key.N when e.KeyModifiers == (KeyModifiers.Control | KeyModifiers.Alt):
+				ShowScript();
+				return true;
 			case Key.W when e.KeyModifiers == (KeyModifiers.Control | KeyModifiers.Alt):
 				ToggleWordWrap();
 				return true;
@@ -168,8 +171,10 @@ namespace dnSpy.Avalonia {
 		// Find in the decompiled code or the disassembly
 		void Find_Click(object? sender, RoutedEventArgs e) => ShowFind();
 		internal void ShowFind() {
-			if (GetActiveHexPanel() is not null)
+			if (GetActiveHexPanel() is Hex.HexEditorPanel hexPanel) {
+				hexPanel.ShowFind();
 				return;
+			}
 			var viewer = GetActiveDisassemblyTab()?.Viewer ?? CodeViewer;
 			viewer.SearchPanel.Open();
 			if (viewer.SelectionLength != 0 && viewer.SelectedText.IndexOf('\n') < 0)
