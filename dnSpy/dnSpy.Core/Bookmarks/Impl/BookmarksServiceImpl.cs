@@ -32,13 +32,13 @@ namespace dnSpy.Bookmarks.Impl {
 		readonly object lockObj;
 		readonly HashSet<BookmarkImpl> bookmarks;
 		readonly Dictionary<BookmarkLocation, BookmarkImpl> locationToBookmark;
-		readonly UIDispatcher uiDispatcher;
+		readonly UIThreadDispatcher uiDispatcher;
 		int bookmarkId;
 
-		internal UIDispatcher Dispatcher => uiDispatcher;
+		internal UIThreadDispatcher Dispatcher => uiDispatcher;
 
 		[ImportingConstructor]
-		BookmarksServiceImpl(UIDispatcher uiDispatcher, [ImportMany] IEnumerable<Lazy<IBookmarksServiceListener>> bookmarksServiceListener) {
+		BookmarksServiceImpl(UIThreadDispatcher uiDispatcher, [ImportMany] IEnumerable<Lazy<IBookmarksServiceListener>> bookmarksServiceListener) {
 			lockObj = new object();
 			bookmarks = new HashSet<BookmarkImpl>();
 			locationToBookmark = new Dictionary<BookmarkLocation, BookmarkImpl>();

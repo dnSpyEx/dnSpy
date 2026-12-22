@@ -1767,9 +1767,6 @@ A szűrő a Szerelvény Böngésző beállításainál módosítható.</value>
   <data name="Bookmarks_ToggleMatchingBookmarks_ToolTip" xml:space="preserve">
     <value>Az aktuális keresési feltételeknek megfelelő összes könyvjelző engedélyezése vagy tiltása</value>
   </data>
-  <data name="BookmarkDefaultName" xml:space="preserve">
-    <value>Könyvjelző{0}</value>
-  </data>
   <data name="RenameCommand" xml:space="preserve">
     <value>Átnevezés</value>
   </data>
@@ -2027,9 +2024,6 @@ A szűrő a Szerelvény Böngésző beállításainál módosítható.</value>
   </data>
   <data name="DisassemblySettings_ShowILCode" xml:space="preserve">
     <value>IL kód mutatása</value>
-  </data>
-  <data name="Disassembly_MethodIsNotOptimized" xml:space="preserve">
-    <value>A metódus nem optimalizált</value>
   </data>
   <data name="DisassemblySettings_ShowSymbolAddress" xml:space="preserve">
     <value>Szimbólum címek mutatása</value>

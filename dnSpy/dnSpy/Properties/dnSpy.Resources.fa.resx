@@ -1767,9 +1767,6 @@
   <data name="Bookmarks_ToggleMatchingBookmarks_ToolTip" xml:space="preserve">
     <value>فعال یا غیر فعال کردن همه نشانک ها مطابق معیارهای جستجوی کنونی</value>
   </data>
-  <data name="BookmarkDefaultName" xml:space="preserve">
-    <value>نشانه{0}</value>
-  </data>
   <data name="RenameCommand" xml:space="preserve">
     <value>تغییرنام</value>
   </data>
@@ -2027,9 +2024,6 @@
   </data>
   <data name="DisassemblySettings_ShowILCode" xml:space="preserve">
     <value>نمایش کدهای IL</value>
-  </data>
-  <data name="Disassembly_MethodIsNotOptimized" xml:space="preserve">
-    <value>متود بهینه نشده است</value>
   </data>
   <data name="DisassemblySettings_ShowSymbolAddress" xml:space="preserve">
     <value>نمایش آدرس نماد</value>

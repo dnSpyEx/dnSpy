@@ -1767,9 +1767,6 @@ Bộ lọc có thể được thay đổi trong tùy chọn Assembly Explorer.</
   <data name="Bookmarks_ToggleMatchingBookmarks_ToolTip" xml:space="preserve">
     <value>Bật hoặc tắt tất cả các dấu trang phù hợp với cài đặt tìm kiếm hiện tại</value>
   </data>
-  <data name="BookmarkDefaultName" xml:space="preserve">
-    <value>Dấu trang{0}</value>
-  </data>
   <data name="RenameCommand" xml:space="preserve">
     <value>Đổi tên</value>
   </data>
@@ -2027,9 +2024,6 @@ Bộ lọc có thể được thay đổi trong tùy chọn Assembly Explorer.</
   </data>
   <data name="DisassemblySettings_ShowILCode" xml:space="preserve">
     <value>Show IL code</value>
-  </data>
-  <data name="Disassembly_MethodIsNotOptimized" xml:space="preserve">
-    <value>Method chưa được tối ưu</value>
   </data>
   <data name="DisassemblySettings_ShowSymbolAddress" xml:space="preserve">
     <value>Show symbol address</value>

@@ -24,16 +24,17 @@ using dnSpy.Contracts.App;
 
 namespace dnSpy.UI {
 	[Export(typeof(UIDispatcher))]
-	sealed class UIDispatcher {
+	[Export(typeof(UIThreadDispatcher))]
+	sealed class UIDispatcher : UIThreadDispatcher {
 		public Dispatcher Dispatcher { get; }
 
 		[ImportingConstructor]
 		UIDispatcher(IAppWindow appWindow) => Dispatcher = appWindow.MainWindow.Dispatcher;
 
-		public void VerifyAccess() => Dispatcher.VerifyAccess();
+		public override void VerifyAccess() => Dispatcher.VerifyAccess();
 		public bool CheckAccess() => Dispatcher.CheckAccess();
 
-		public void UI(Action callback) =>
+		public override void UI(Action callback) =>
 			// Use Send so the windows are updated as fast as possible when adding new items
 			Dispatcher.BeginInvoke(DispatcherPriority.Send, callback);
 

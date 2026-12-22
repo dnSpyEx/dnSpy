@@ -20,7 +20,6 @@
 using System;
 using System.ComponentModel.Composition;
 using dnSpy.Contracts.Bookmarks;
-using dnSpy.Contracts.Debugger.DotNet.Metadata;
 using dnSpy.Contracts.Decompiler;
 using dnSpy.Contracts.Metadata;
 using dnSpy.UI;
@@ -35,15 +34,15 @@ namespace dnSpy.Bookmarks.DotNet {
 	sealed class BookmarkFormatterServiceImpl : BookmarkFormatterService {
 		readonly Lazy<IDecompilerService> decompilerService;
 		readonly Lazy<BookmarksService> bookmarksService;
-		readonly Lazy<DbgMetadataService> dbgMetadataService;
+		readonly Lazy<BookmarkMetadataService> bookmarkMetadataService;
 
 		internal IDecompiler MethodDecompiler => decompilerService.Value.Decompiler;
 
 		[ImportingConstructor]
-		BookmarkFormatterServiceImpl(UIDispatcher uiDispatcher, Lazy<IDecompilerService> decompilerService, Lazy<BookmarksService> bookmarksService, Lazy<DbgMetadataService> dbgMetadataService) {
+		BookmarkFormatterServiceImpl(UIThreadDispatcher uiDispatcher, Lazy<IDecompilerService> decompilerService, Lazy<BookmarksService> bookmarksService, Lazy<BookmarkMetadataService> bookmarkMetadataService) {
 			this.decompilerService = decompilerService;
 			this.bookmarksService = bookmarksService;
-			this.dbgMetadataService = dbgMetadataService;
+			this.bookmarkMetadataService = bookmarkMetadataService;
 			uiDispatcher.UI(() => decompilerService.Value.DecompilerChanged += DecompilerService_DecompilerChanged);
 		}
 
@@ -61,7 +60,7 @@ namespace dnSpy.Bookmarks.DotNet {
 			new DotNetTokenBookmarkLocationFormatterImpl(this, location);
 
 		internal TDef? GetDefinition<TDef>(ModuleId module, uint token) where TDef : class {
-			var md = dbgMetadataService.Value.TryGetMetadata(module, DbgLoadModuleOptions.AutoLoaded);
+			var md = bookmarkMetadataService.Value.TryGetMetadata(module);
 			return md?.ResolveToken(token) as TDef;
 		}
 	}

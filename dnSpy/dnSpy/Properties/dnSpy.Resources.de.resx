@@ -1767,9 +1767,6 @@ Der Filter kann in den Assembly-Explorer-Optionen geändert werden.</value>
   <data name="Bookmarks_ToggleMatchingBookmarks_ToolTip" xml:space="preserve">
     <value>Alle Lesezeichen aktivieren bzw. deaktivieren, die mit den aktuellen Suchkriterien übereinstimmen</value>
   </data>
-  <data name="BookmarkDefaultName" xml:space="preserve">
-    <value>Lesezeichen{0}</value>
-  </data>
   <data name="RenameCommand" xml:space="preserve">
     <value>Umbenennen</value>
   </data>
@@ -2027,9 +2024,6 @@ Der Filter kann in den Assembly-Explorer-Optionen geändert werden.</value>
   </data>
   <data name="DisassemblySettings_ShowILCode" xml:space="preserve">
     <value>IL-Code anzeigen</value>
-  </data>
-  <data name="Disassembly_MethodIsNotOptimized" xml:space="preserve">
-    <value>Die Methode ist nicht optimiert</value>
   </data>
   <data name="DisassemblySettings_ShowSymbolAddress" xml:space="preserve">
     <value>Adresse des Symbols anzeigen</value>

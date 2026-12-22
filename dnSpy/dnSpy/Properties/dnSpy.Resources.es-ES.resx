@@ -1766,9 +1766,6 @@
   <data name="Bookmarks_ToggleMatchingBookmarks_ToolTip" xml:space="preserve">
     <value>Activar o desactivar todos los marcadores con el actual criterio de búsqueda</value>
   </data>
-  <data name="BookmarkDefaultName" xml:space="preserve">
-    <value>Marcador{0}</value>
-  </data>
   <data name="RenameCommand" xml:space="preserve">
     <value>Renombrar</value>
   </data>
@@ -2026,9 +2023,6 @@
   </data>
   <data name="DisassemblySettings_ShowILCode" xml:space="preserve">
     <value>Mostrar código IL</value>
-  </data>
-  <data name="Disassembly_MethodIsNotOptimized" xml:space="preserve">
-    <value>El método no está optimizado</value>
   </data>
   <data name="DisassemblySettings_ShowSymbolAddress" xml:space="preserve">
     <value>Mostrar la dirección del símbolo</value>

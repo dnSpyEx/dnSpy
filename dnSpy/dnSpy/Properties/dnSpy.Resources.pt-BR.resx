@@ -1765,9 +1765,6 @@ O Filtro pode ser alterado nas opções do Assembly Explorer.</value>
   <data name="Bookmarks_ToggleMatchingBookmarks_ToolTip" xml:space="preserve">
     <value>Ativar ou desativar todos os marcadores que correspondem ao critério de pesquisa tual</value>
   </data>
-  <data name="BookmarkDefaultName" xml:space="preserve">
-    <value>Marcador{0}</value>
-  </data>
   <data name="RenameCommand" xml:space="preserve">
     <value>Renomear</value>
   </data>
@@ -2025,9 +2022,6 @@ O Filtro pode ser alterado nas opções do Assembly Explorer.</value>
   </data>
   <data name="DisassemblySettings_ShowILCode" xml:space="preserve">
     <value>Mostrar código IL</value>
-  </data>
-  <data name="Disassembly_MethodIsNotOptimized" xml:space="preserve">
-    <value>O método não está otimizado</value>
   </data>
   <data name="DisassemblySettings_ShowSymbolAddress" xml:space="preserve">
     <value>Mostrar endereço do símbolo</value>

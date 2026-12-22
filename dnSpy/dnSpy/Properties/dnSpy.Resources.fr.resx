@@ -1765,9 +1765,6 @@ Le filtre peut être changé dans les options de l'explorateur d'Assembly.</valu
   <data name="Bookmarks_ToggleMatchingBookmarks_ToolTip" xml:space="preserve">
     <value>Activer ou désactiver tous les signets correspondant aux critères de recherche actuels</value>
   </data>
-  <data name="BookmarkDefaultName" xml:space="preserve">
-    <value>Signet{0}</value>
-  </data>
   <data name="RenameCommand" xml:space="preserve">
     <value>Renommer</value>
   </data>
@@ -2025,9 +2022,6 @@ Le filtre peut être changé dans les options de l'explorateur d'Assembly.</valu
   </data>
   <data name="DisassemblySettings_ShowILCode" xml:space="preserve">
     <value>Afficher le code IL</value>
-  </data>
-  <data name="Disassembly_MethodIsNotOptimized" xml:space="preserve">
-    <value>La méthode n’est pas optimisée</value>
   </data>
   <data name="DisassemblySettings_ShowSymbolAddress" xml:space="preserve">
     <value>Afficher l'adresse du symbole</value>

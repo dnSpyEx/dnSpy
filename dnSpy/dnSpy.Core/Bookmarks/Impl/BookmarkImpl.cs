@@ -75,7 +75,7 @@ namespace dnSpy.Bookmarks.Impl {
 			Location = location ?? throw new ArgumentNullException(nameof(location));
 			this.settings = settings;
 			if (this.settings.Name is null)
-				this.settings.Name = string.Format(dnSpy_Resources.BookmarkDefaultName, id.ToString());
+				this.settings.Name = string.Format(dnSpy_Core_Resources.BookmarkDefaultName, id.ToString());
 		}
 
 		internal void WriteSettings_BMThread(BookmarkSettings newSettings) {

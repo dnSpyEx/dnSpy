@@ -1815,9 +1815,6 @@
   <data name="Bookmarks_ToggleMatchingBookmarks_ToolTip" xml:space="preserve">
     <value>Ввімкнути чи вимкнути усі закладки, що відповідають поточному фільтру</value>
   </data>
-  <data name="BookmarkDefaultName" xml:space="preserve">
-    <value>Закладка{0}</value>
-  </data>
   <data name="RenameCommand" xml:space="preserve">
     <value>Перейменувати</value>
   </data>
@@ -2075,9 +2072,6 @@
   </data>
   <data name="DisassemblySettings_ShowILCode" xml:space="preserve">
     <value>Показати IL код</value>
-  </data>
-  <data name="Disassembly_MethodIsNotOptimized" xml:space="preserve">
-    <value>Метод не оптимізований</value>
   </data>
   <data name="DisassemblySettings_ShowSymbolAddress" xml:space="preserve">
     <value>Показувати адресу символу</value>

@@ -22,18 +22,17 @@ using System.ComponentModel.Composition;
 using dnlib.DotNet;
 using dnSpy.Contracts.Bookmarks;
 using dnSpy.Contracts.Bookmarks.DotNet;
-using dnSpy.Contracts.Debugger.DotNet.Metadata;
 using dnSpy.Contracts.Metadata;
 using dnSpy.Contracts.Settings;
 
 namespace dnSpy.Bookmarks.DotNet {
 	abstract class DotNetBookmarkLocationSerializer : BookmarkLocationSerializer {
 		protected readonly Lazy<DotNetBookmarkLocationFactory> dotNetBookmarkLocationFactory;
-		readonly Lazy<DbgMetadataService> dbgMetadataService;
+		readonly Lazy<BookmarkMetadataService> bookmarkMetadataService;
 
-		protected DotNetBookmarkLocationSerializer(Lazy<DotNetBookmarkLocationFactory> dotNetBookmarkLocationFactory, Lazy<DbgMetadataService> dbgMetadataService) {
+		protected DotNetBookmarkLocationSerializer(Lazy<DotNetBookmarkLocationFactory> dotNetBookmarkLocationFactory, Lazy<BookmarkMetadataService> bookmarkMetadataService) {
 			this.dotNetBookmarkLocationFactory = dotNetBookmarkLocationFactory;
-			this.dbgMetadataService = dbgMetadataService;
+			this.bookmarkMetadataService = bookmarkMetadataService;
 		}
 
 		protected abstract void SerializeCore(ISettingsSection section, BookmarkLocation location);
@@ -83,7 +82,7 @@ namespace dnSpy.Bookmarks.DotNet {
 		protected abstract BookmarkLocation? DeserializeCore(ISettingsSection section, ModuleId module, uint token);
 
 		string? GetTokenAsString(ModuleId moduleId, uint token) {
-			var module = dbgMetadataService.Value.TryGetMetadata(moduleId, DbgLoadModuleOptions.AutoLoaded);
+			var module = bookmarkMetadataService.Value.TryGetMetadata(moduleId);
 			return (module?.ResolveToken(token) as IMemberDef)?.ToString();
 		}
 	}
@@ -91,8 +90,8 @@ namespace dnSpy.Bookmarks.DotNet {
 	[ExportBookmarkLocationSerializer(PredefinedBookmarkLocationTypes.DotNetBody)]
 	sealed class DotNetMethodBodyBookmarkLocationSerializer : DotNetBookmarkLocationSerializer {
 		[ImportingConstructor]
-		DotNetMethodBodyBookmarkLocationSerializer(Lazy<DotNetBookmarkLocationFactory> dotNetBookmarkLocationFactory, Lazy<DbgMetadataService> dbgMetadataService)
-			: base(dotNetBookmarkLocationFactory, dbgMetadataService) {
+		DotNetMethodBodyBookmarkLocationSerializer(Lazy<DotNetBookmarkLocationFactory> dotNetBookmarkLocationFactory, Lazy<BookmarkMetadataService> bookmarkMetadataService)
+			: base(dotNetBookmarkLocationFactory, bookmarkMetadataService) {
 		}
 
 		protected override void SerializeCore(ISettingsSection section, BookmarkLocation location) {
@@ -111,8 +110,8 @@ namespace dnSpy.Bookmarks.DotNet {
 	[ExportBookmarkLocationSerializer(PredefinedBookmarkLocationTypes.DotNetToken)]
 	sealed class DotNetTokenBookmarkLocationSerializer : DotNetBookmarkLocationSerializer {
 		[ImportingConstructor]
-		DotNetTokenBookmarkLocationSerializer(Lazy<DotNetBookmarkLocationFactory> dotNetBookmarkLocationFactory, Lazy<DbgMetadataService> dbgMetadataService)
-			: base(dotNetBookmarkLocationFactory, dbgMetadataService) {
+		DotNetTokenBookmarkLocationSerializer(Lazy<DotNetBookmarkLocationFactory> dotNetBookmarkLocationFactory, Lazy<BookmarkMetadataService> bookmarkMetadataService)
+			: base(dotNetBookmarkLocationFactory, bookmarkMetadataService) {
 		}
 
 		protected override void SerializeCore(ISettingsSection section, BookmarkLocation location) { }

@@ -38,7 +38,7 @@ namespace dnSpy.Disassembly.Viewer.X86 {
 				var sb = new StringBuilder();
 				if (optimization == NativeCodeOptimization.Unoptimized) {
 					sb.AppendLine(DisassemblyContentGenerator.LINE);
-					sb.AppendLine(dnSpy_Resources.Disassembly_MethodIsNotOptimized);
+					sb.AppendLine(dnSpy_Core_Resources.Disassembly_MethodIsNotOptimized);
 					sb.AppendLine(DisassemblyContentGenerator.LINE);
 				}
 				if (moduleName is not null)

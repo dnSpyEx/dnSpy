@@ -26,12 +26,12 @@ using dnSpy.UI;
 namespace dnSpy.Bookmarks.Impl {
 	[Export(typeof(IBookmarksServiceListener))]
 	sealed class BookmarksListSettingsListener : IBookmarksServiceListener {
-		readonly UIDispatcher uiDispatcher;
+		readonly UIThreadDispatcher uiDispatcher;
 		readonly ISettingsService settingsService;
 		readonly BookmarkLocationSerializerService bookmarkLocationSerializerService;
 
 		[ImportingConstructor]
-		BookmarksListSettingsListener(UIDispatcher uiDispatcher, ISettingsService settingsService, BookmarkLocationSerializerService bookmarkLocationSerializerService) {
+		BookmarksListSettingsListener(UIThreadDispatcher uiDispatcher, ISettingsService settingsService, BookmarkLocationSerializerService bookmarkLocationSerializerService) {
 			this.uiDispatcher = uiDispatcher;
 			this.settingsService = settingsService;
 			this.bookmarkLocationSerializerService = bookmarkLocationSerializerService;
@@ -42,12 +42,12 @@ namespace dnSpy.Bookmarks.Impl {
 	}
 
 	sealed class BookmarksListSettings {
-		readonly UIDispatcher uiDispatcher;
+		readonly UIThreadDispatcher uiDispatcher;
 		readonly ISettingsService settingsService;
 		readonly BookmarkLocationSerializerService bookmarkLocationSerializerService;
 		readonly BookmarksService bookmarksService;
 
-		public BookmarksListSettings(UIDispatcher uiDispatcher, ISettingsService settingsService, BookmarkLocationSerializerService bookmarkLocationSerializerService, BookmarksService bookmarksService) {
+		public BookmarksListSettings(UIThreadDispatcher uiDispatcher, ISettingsService settingsService, BookmarkLocationSerializerService bookmarkLocationSerializerService, BookmarksService bookmarksService) {
 			this.uiDispatcher = uiDispatcher ?? throw new ArgumentNullException(nameof(uiDispatcher));
 			this.settingsService = settingsService ?? throw new ArgumentNullException(nameof(settingsService));
 			this.bookmarkLocationSerializerService = bookmarkLocationSerializerService ?? throw new ArgumentNullException(nameof(bookmarkLocationSerializerService));

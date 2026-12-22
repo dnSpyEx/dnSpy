@@ -214,7 +214,7 @@ namespace dnSpy.Disassembly.Viewer.X86 {
 				variableInfo = Array.Empty<NativeVariableInfo>();
 			if (optimization == NativeCodeOptimization.Unoptimized) {
 				WriteComment(output, commentPrefix, LINE);
-				WriteComment(output, commentPrefix, dnSpy_Resources.Disassembly_MethodIsNotOptimized);
+				WriteComment(output, commentPrefix, dnSpy_Core_Resources.Disassembly_MethodIsNotOptimized);
 				WriteComment(output, commentPrefix, LINE);
 				output.Write(Environment.NewLine, BoxedTextColor.Text);
 			}

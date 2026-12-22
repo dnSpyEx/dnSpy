@@ -1763,9 +1763,6 @@ Filtre Assembly Explorer seçeneklerinden değiştirilebilir.</value>
   <data name="Bookmarks_ToggleMatchingBookmarks_ToolTip" xml:space="preserve">
     <value>Mevcut arama kriterleriyle eşleşen tüm yer imlerini aktifleştir veya devre dışı bırak</value>
   </data>
-  <data name="BookmarkDefaultName" xml:space="preserve">
-    <value>Yer imi{0}</value>
-  </data>
   <data name="RenameCommand" xml:space="preserve">
     <value>Yeniden adlandır</value>
   </data>
@@ -2023,9 +2020,6 @@ Filtre Assembly Explorer seçeneklerinden değiştirilebilir.</value>
   </data>
   <data name="DisassemblySettings_ShowILCode" xml:space="preserve">
     <value>IL kodunu göster</value>
-  </data>
-  <data name="Disassembly_MethodIsNotOptimized" xml:space="preserve">
-    <value>Yöntem optimize edilmedi</value>
   </data>
   <data name="DisassemblySettings_ShowSymbolAddress" xml:space="preserve">
     <value>Sembol adresini göster</value>

@@ -1762,9 +1762,6 @@
   <data name="Bookmarks_ToggleMatchingBookmarks_ToolTip" xml:space="preserve">
     <value>Abilita o disabilita tutti i segnalibri corrispondenti ai criteri di ricerca corrente</value>
   </data>
-  <data name="BookmarkDefaultName" xml:space="preserve">
-    <value>Segnalibro{0}</value>
-  </data>
   <data name="RenameCommand" xml:space="preserve">
     <value>Rinomina</value>
   </data>
@@ -2022,9 +2019,6 @@
   </data>
   <data name="DisassemblySettings_ShowILCode" xml:space="preserve">
     <value>Mostra codice IL</value>
-  </data>
-  <data name="Disassembly_MethodIsNotOptimized" xml:space="preserve">
-    <value>Il metodo non è ottimizzato</value>
   </data>
   <data name="DisassemblySettings_ShowSymbolAddress" xml:space="preserve">
     <value>Mostra l'indirizzo del simbolo</value>

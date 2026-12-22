@@ -1814,9 +1814,6 @@
   <data name="Bookmarks_ToggleMatchingBookmarks_ToolTip" xml:space="preserve">
     <value>启用或禁用与当前搜索条件匹配的所有书签</value>
   </data>
-  <data name="BookmarkDefaultName" xml:space="preserve">
-    <value>书签 {0}</value>
-  </data>
   <data name="RenameCommand" xml:space="preserve">
     <value>重命名</value>
   </data>
@@ -2074,9 +2071,6 @@
   </data>
   <data name="DisassemblySettings_ShowILCode" xml:space="preserve">
     <value>显示 IL 代码</value>
-  </data>
-  <data name="Disassembly_MethodIsNotOptimized" xml:space="preserve">
-    <value>此方法未优化</value>
   </data>
   <data name="DisassemblySettings_ShowSymbolAddress" xml:space="preserve">
     <value>显示符号地址</value>

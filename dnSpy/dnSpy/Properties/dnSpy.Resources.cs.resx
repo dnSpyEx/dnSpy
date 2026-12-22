@@ -1767,9 +1767,6 @@ Filtr lze změnit v možnostech Průzkumníka sestavení.</value>
   <data name="Bookmarks_ToggleMatchingBookmarks_ToolTip" xml:space="preserve">
     <value>Enable or disable all bookmarks matching the current search criteria</value>
   </data>
-  <data name="BookmarkDefaultName" xml:space="preserve">
-    <value>Bookmark{0}</value>
-  </data>
   <data name="RenameCommand" xml:space="preserve">
     <value>Přejmenovat</value>
   </data>
@@ -2027,9 +2024,6 @@ Filtr lze změnit v možnostech Průzkumníka sestavení.</value>
   </data>
   <data name="DisassemblySettings_ShowILCode" xml:space="preserve">
     <value>Show IL code</value>
-  </data>
-  <data name="Disassembly_MethodIsNotOptimized" xml:space="preserve">
-    <value>The method is not optimized</value>
   </data>
   <data name="DisassemblySettings_ShowSymbolAddress" xml:space="preserve">
     <value>Show symbol address</value>
