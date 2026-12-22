@@ -100,6 +100,7 @@ namespace dnSpy.Avalonia {
 			};
 			var updateSaveResourceItems = AddSaveResourceMenuItems(menu.Items, fromCodeViewer);
 			var updateNavigationItems = InsertNavigationMenuItems(menu.Items, fromCodeViewer);
+			var updateCopyItems = AddCopyMenuItems(menu.Items, fromCodeViewer);
 			menu.Items.Add(new Separator());
 			var updateCreateDeleteItems = AddCreateDeleteMenuItems(menu.Items, fromCodeViewer);
 			System.Action? updateDebuggerItems = null;
@@ -111,6 +112,7 @@ namespace dnSpy.Avalonia {
 				updateDebuggerItems?.Invoke();
 				updateNavigationItems();
 				updateSaveResourceItems();
+				updateCopyItems();
 				updateCreateDeleteItems();
 				var target = GetEditTarget(fromCodeViewer);
 				editMethod.IsEnabled = CanEditCode(EditCodeKind.EditMethod, target);

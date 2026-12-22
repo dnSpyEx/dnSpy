@@ -56,6 +56,9 @@ namespace dnSpy.Avalonia.TreeNodes {
 	abstract class TreeNode : INotifyPropertyChanged {
 		public event PropertyChangedEventHandler? PropertyChanged;
 
+		// true if the metadata token is shown after the name
+		public static bool ShowTokens { get; set; }
+
 		public TreeNodeContext Context { get; }
 		public TreeNode? Parent { get; private set; }
 		public ObservableCollection<TreeNode> Children => children ??= CreateChildrenCollection();
@@ -96,6 +99,8 @@ namespace dnSpy.Avalonia.TreeNodes {
 				if (text is null) {
 					text = new ColoredText();
 					WriteText(text, Context.GetDecompiler());
+					if (ShowTokens && Reference is dnlib.DotNet.IMDTokenProvider provider)
+						text.Write(dnSpy.Contracts.Text.BoxedTextColor.Comment, $" @{provider.MDToken.Raw:X8}");
 				}
 				return text;
 			}

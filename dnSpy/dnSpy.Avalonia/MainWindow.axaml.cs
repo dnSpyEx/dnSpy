@@ -68,9 +68,13 @@ namespace dnSpy.Avalonia {
 			// The tree views handle Left/Right even if Alt is pressed
 			AddHandler(KeyDownEvent, Window_NavigationKeyDown, RoutingStrategies.Tunnel);
 
-			using (host.DocumentService.DisableAssemblyLoad()) {
-				foreach (var info in host.GetSavedDocuments())
-					host.DocumentService.TryGetOrCreate(info);
+			InitializeBrowsing();
+			LoadDocuments(host.GetSavedDocuments());
+			if (appSettings.RestoreTabs) {
+				RestoreTabs(appSettings.Tabs);
+				// Show the files in a new tab
+				if (args.Length != 0 && activeTab.Node is not null)
+					ActivateTab(AddDocumentTab());
 			}
 			OpenFiles(args, select: true);
 			UpdateTitle();
@@ -104,6 +108,7 @@ namespace dnSpy.Avalonia {
 					continue;
 				document.IsAutoLoaded = false;
 				lastNode = treeModel.GetOrAddNode(document);
+				appSettings.AddRecentFile(fullPath);
 			}
 			if (select && lastNode is not null)
 				SelectNode(lastNode);
@@ -202,7 +207,8 @@ namespace dnSpy.Avalonia {
 				CloseActiveTab();
 				e.Handled = true;
 			}
-
+			else if (HandleBrowsingKey(e))
+				e.Handled = true;
 		}
 
 		void Window_NavigationKeyDown(object? sender, KeyEventArgs e) {
@@ -238,9 +244,13 @@ namespace dnSpy.Avalonia {
 			OpenFiles(files.Select(a => a.TryGetLocalPath()).OfType<string>(), select: true);
 		}
 
-		void ThemeSystem_Click(object? sender, RoutedEventArgs e) => SetTheme(ThemeVariant.Default);
-		void ThemeDark_Click(object? sender, RoutedEventArgs e) => SetTheme(ThemeVariant.Dark);
-		void ThemeLight_Click(object? sender, RoutedEventArgs e) => SetTheme(ThemeVariant.Light);
+		void ThemeSystem_Click(object? sender, RoutedEventArgs e) => SetThemeOption("System");
+		void ThemeDark_Click(object? sender, RoutedEventArgs e) => SetThemeOption("Dark");
+		void ThemeLight_Click(object? sender, RoutedEventArgs e) => SetThemeOption("Light");
+		void SetThemeOption(string theme) {
+			appSettings.Theme = theme;
+			appSettings.OnChanged();
+		}
 		static void SetTheme(ThemeVariant theme) {
 			if (Application.Current is Application app)
 				app.RequestedThemeVariant = theme;

@@ -209,6 +209,7 @@ namespace dnSpy.Avalonia.SmokeTest {
 			RunTest(nameof(TestAnalyzer), TestAnalyzer);
 			RunTest(nameof(TestSearch), TestSearch);
 			RunTest(nameof(TestExtensions), TestExtensions);
+			RunTest(nameof(TestBrowsing), TestBrowsing);
 			RunTest(nameof(TestDebugger), TestDebugger);
 
 			SelectTreeItem("dnlib (");

@@ -48,6 +48,13 @@ namespace dnSpy.Avalonia {
 		public ContentCustomDataService ContentCustomDataService { get; }
 		public Debugger.DebuggerServices Debugger { get; }
 		public Bookmarks.BookmarkServices Bookmarks { get; }
+		public UI.AppSettings AppSettings { get; }
+		public UI.AssemblyLists AssemblyLists { get; }
+		public BamlDecompiler.BamlSettings BamlSettings { get; }
+		public IBamlDecompiler? BamlDecompiler { get; }
+		public IXamlOutputOptionsProvider? XamlOutputOptionsProvider { get; }
+		// Returns the documents in the same order as in the tree view
+		public Func<IDsDocument[]>? GetOrderedDocuments { get; set; }
 
 		// useUserFiles is false in the smoke test: it doesn't read the settings file or read/write the MEF cache.
 		// Settings are only written by SaveSettings().
@@ -86,6 +93,11 @@ namespace dnSpy.Avalonia {
 			DocumentService.SetDispatcher(a => Dispatcher.UIThread.Post(a, DispatcherPriority.Background));
 			Debugger = exportProvider.GetExportedValue<Debugger.DebuggerServices>();
 			Bookmarks = exportProvider.GetExportedValue<Bookmarks.BookmarkServices>();
+			AppSettings = exportProvider.GetExportedValue<UI.AppSettings>();
+			AssemblyLists = exportProvider.GetExportedValue<UI.AssemblyLists>();
+			BamlSettings = exportProvider.GetExportedValue<BamlDecompiler.BamlSettings>();
+			BamlDecompiler = exportProvider.GetExportedValues<IBamlDecompiler>().FirstOrDefault();
+			XamlOutputOptionsProvider = exportProvider.GetExportedValues<IXamlOutputOptionsProvider>().FirstOrDefault();
 			InitializeExtensions(mefHost);
 		}
 
@@ -99,14 +111,24 @@ namespace dnSpy.Avalonia {
 			}
 		}
 
+		// The opened files, without the ones that were loaded because another file references them
+		public DsDocumentInfo[] GetDocumentInfos() {
+			var documents = DocumentService.GetDocuments();
+			var order = GetOrderedDocuments?.Invoke() ?? Array.Empty<IDsDocument>();
+			return documents.OrderBy(a => Array.IndexOf(order, a)).Where(a => !a.IsAutoLoaded).Select(a => a.SerializedDocument).OfType<DsDocumentInfo>().ToArray();
+		}
+
+		public void UpdateCurrentAssemblyList() => AssemblyLists.Lists[AssemblyLists.CurrentName] = GetDocumentInfos().ToList();
+
 		public void SaveSettings() {
+			AppSettings.Save();
+			UpdateCurrentAssemblyList();
+			AssemblyLists.Save();
 			var section = SettingsService.RecreateSection(SETTINGS_GUID);
-			foreach (var info in DocumentService.GetDocuments().Where(a => !a.IsAutoLoaded).Select(a => a.SerializedDocument)) {
-				if (info is null)
-					continue;
+			foreach (var info in GetDocumentInfos()) {
 				var docSection = section.CreateSection(DOCUMENT_SECTION);
-				docSection.Attribute(DOCUMENT_NAME_ATTR, info.Value.Name);
-				docSection.Attribute(DOCUMENT_TYPE_ATTR, info.Value.Type);
+				docSection.Attribute(DOCUMENT_NAME_ATTR, info.Name);
+				docSection.Attribute(DOCUMENT_TYPE_ATTR, info.Type);
 			}
 			Debugger.BreakpointsPersistence.Save();
 			MefHost.SaveSettings(exportProvider);

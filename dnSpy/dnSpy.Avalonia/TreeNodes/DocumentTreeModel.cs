@@ -41,8 +41,12 @@ namespace dnSpy.Avalonia.TreeNodes {
 		void DocumentService_CollectionChanged(object? sender, NotifyDocumentCollectionChangedEventArgs e) {
 			switch (e.Type) {
 			case NotifyDocumentCollectionType.Add:
-				foreach (var document in e.Documents)
-					GetOrAddNode(document);
+				// It could've been removed again, the event is raised asynchronously
+				var documents = new HashSet<IDsDocument>(context.DocumentService.GetDocuments());
+				foreach (var document in e.Documents) {
+					if (documents.Contains(document))
+						GetOrAddNode(document);
+				}
 				break;
 
 			case NotifyDocumentCollectionType.Remove:
@@ -54,7 +58,8 @@ namespace dnSpy.Avalonia.TreeNodes {
 				break;
 
 			case NotifyDocumentCollectionType.Clear:
-				Roots.Clear();
+				// Other documents could've been added since it was cleared
+				SyncWithDocumentService();
 				break;
 			}
 		}
@@ -82,6 +87,15 @@ namespace dnSpy.Avalonia.TreeNodes {
 			}
 			foreach (var document in documents)
 				GetOrAddNode(document);
+		}
+
+		public void Sort() {
+			var sorted = Roots.OrderBy(a => a.ToString(), System.StringComparer.CurrentCultureIgnoreCase).ToArray();
+			for (int i = 0; i < sorted.Length; i++) {
+				int index = Roots.IndexOf(sorted[i]);
+				if (index != i)
+					Roots.Move(index, i);
+			}
 		}
 
 		public void Remove(IEnumerable<DocumentNode> nodes) =>

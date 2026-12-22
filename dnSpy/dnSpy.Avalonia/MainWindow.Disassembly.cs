@@ -110,6 +110,7 @@ namespace dnSpy.Avalonia {
 			}
 			var contentProvider = debugger.DisassemblyFactory.Create(result.Code, DisassemblyContentFormatterOptions.None, result.SymbolResolver, result.Header);
 			var viewer = new CodeViewer { FollowLocalReferences = true, GetReferenceToolTip = GetDisassemblyToolTip };
+			viewer.ApplySettings(host.AppSettings);
 			// There are no breakpoints in native code
 			viewer.GlyphMargin.IsVisible = false;
 			viewer.ContextMenu = CreateDisassemblyContextMenu(viewer);

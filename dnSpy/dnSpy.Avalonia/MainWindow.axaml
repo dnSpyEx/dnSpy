@@ -19,21 +19,41 @@
   <DockPanel>
     <DockPanel DockPanel.Dock="Top" LastChildFill="False">
       <Menu DockPanel.Dock="Left">
-        <MenuItem Header="_File">
+        <MenuItem x:Name="fileMenu" Header="_File">
           <MenuItem Header="_Open..." InputGesture="Ctrl+O" Click="Open_Click" />
           <MenuItem Header="Open in _Hex Editor..." Click="OpenInHexEditor_Click" />
+          <MenuItem Header="Open ._NET Assembly..." Click="OpenRuntimeAssembly_Click" />
+          <MenuItem Header="Open _List..." Click="OpenList_Click" />
+          <MenuItem x:Name="recentFilesMenu" Header="_Recent Files" />
+          <Separator />
+          <MenuItem x:Name="exportMenuItem" Header="Export to _Project..." Click="ExportToProject_Click" />
+          <MenuItem x:Name="saveCodeMenuItem" Header="Save Co_de..." Click="SaveCode_Click" />
           <Separator />
           <MenuItem x:Name="saveModuleMenuItem" Header="_Save Module..." InputGesture="Ctrl+Shift+S" Click="SaveModule_Click" />
           <MenuItem x:Name="saveAllMenuItem" Header="Save A_ll" InputGesture="Ctrl+S" Click="SaveAll_Click" />
           <Separator />
           <MenuItem Header="_Close" InputGesture="Delete" Click="Close_Click" />
           <MenuItem Header="Close _All" Click="CloseAll_Click" />
+          <MenuItem Header="Close All _Framework Assemblies" Click="CloseFrameworkAssemblies_Click" />
+          <MenuItem Header="Close All M_issing Files" Click="CloseMissingFiles_Click" />
+          <Separator />
+          <MenuItem Header="Reload All Assem_blies" Click="ReloadAll_Click" />
+          <MenuItem Header="Sor_t Assemblies" Click="SortAssemblies_Click" />
+          <MenuItem x:Name="loadDependenciesMenuItem" Header="Load Dependencies" Click="LoadDependencies_Click" />
           <Separator />
           <MenuItem Header="E_xit" Click="Exit_Click" />
         </MenuItem>
         <MenuItem x:Name="editMenu" Header="_Edit">
           <MenuItem x:Name="undoMenuItem" Header="_Undo" InputGesture="Ctrl+Z" Click="Undo_Click" />
           <MenuItem x:Name="redoMenuItem" Header="_Redo" InputGesture="Ctrl+Y" Click="Redo_Click" />
+          <Separator />
+          <MenuItem Header="_Find..." InputGesture="Ctrl+F" Click="Find_Click" />
+          <MenuItem Header="_Go To">
+            <MenuItem Header="_Line..." InputGesture="Ctrl+G" Click="GoToLine_Click" />
+            <MenuItem x:Name="goToTokenMenuItem" Header="Metadata _Token..." InputGesture="Ctrl+D" Click="GoToToken_Click" />
+            <MenuItem x:Name="goToEntryPointMenuItem" Header="_Entry Point" Click="GoToEntryPoint_Click" />
+            <MenuItem x:Name="goToModuleCctorMenuItem" Header="&lt;Module&gt; .cctor" Click="GoToModuleCctor_Click" />
+          </MenuItem>
           <Separator />
           <MenuItem x:Name="editMethodMenuItem" Header="Edit _Method Body..." Click="EditMethod_Click" />
           <MenuItem x:Name="editClassMenuItem" Header="Edit _Class..." Click="EditClass_Click" />
@@ -49,7 +69,7 @@
           <MenuItem x:Name="showInHexEditorMenuItem" Header="_Show in Hex Editor" Click="ShowInHexEditor_Click" />
         </MenuItem>
         <MenuItem x:Name="debugMenu" Header="_Debug" />
-        <MenuItem Header="_View">
+        <MenuItem x:Name="viewMenu" Header="_View">
           <MenuItem Header="_New Tab" InputGesture="Ctrl+T" Click="NewTab_Click" />
           <MenuItem Header="_Close Tab" InputGesture="Ctrl+W" Click="CloseTab_Click" />
           <MenuItem Header="Close _All Tabs" Click="CloseAllTabs_Click" />
@@ -67,6 +87,17 @@
             <MenuItem Header="_Dark" Click="ThemeDark_Click" />
             <MenuItem Header="_Light" Click="ThemeLight_Click" />
           </MenuItem>
+          <MenuItem x:Name="wordWrapMenuItem" Header="_Word Wrap" ToggleType="CheckBox" InputGesture="Ctrl+Alt+W" Click="WordWrap_Click" />
+          <MenuItem x:Name="lineNumbersMenuItem" Header="_Line Numbers" ToggleType="CheckBox" Click="LineNumbers_Click" />
+          <MenuItem Header="_Zoom">
+            <MenuItem Header="Zoom _In" InputGesture="Ctrl+OemPlus" Click="ZoomIn_Click" />
+            <MenuItem Header="Zoom _Out" InputGesture="Ctrl+OemMinus" Click="ZoomOut_Click" />
+            <MenuItem Header="_Reset" InputGesture="Ctrl+D0" Click="ResetZoom_Click" />
+          </MenuItem>
+          <MenuItem Header="F_ull Screen" InputGesture="Shift+Alt+Enter" Click="FullScreen_Click" />
+          <Separator />
+          <MenuItem Header="_Options..." Click="Options_Click" />
+          <MenuItem Header="Abou_t dnSpy" Click="About_Click" />
         </MenuItem>
       </Menu>
       <!-- Created by MainWindow.Debugger.cs -->

@@ -82,7 +82,7 @@ namespace dnSpy.Avalonia.Controls {
 			IsReadOnly = true;
 			ShowLineNumbers = true;
 			LineNumbersMargin = new Thickness(4, 0, 8, 0);
-			FontFamily = new FontFamily("Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, Liberation Mono, Noto Sans Mono, monospace");
+			FontFamily = new FontFamily(DefaultFontFamily);
 			FontSize = 13;
 			Options.EnableHyperlinks = false;
 			Options.EnableEmailHyperlinks = false;
@@ -95,6 +95,16 @@ namespace dnSpy.Avalonia.Controls {
 			TextArea.AddHandler(PointerReleasedEvent, TextArea_PointerReleased, RoutingStrategies.Tunnel | RoutingStrategies.Bubble, handledEventsToo: true);
 			TextArea.AddHandler(PointerMovedEvent, TextArea_PointerMoved, RoutingStrategies.Tunnel | RoutingStrategies.Bubble, handledEventsToo: true);
 			UpdateThemeColors();
+		}
+
+		const string DefaultFontFamily = "Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, Liberation Mono, Noto Sans Mono, monospace";
+
+		public void ApplySettings(UI.AppSettings settings) {
+			FontFamily = new FontFamily(settings.FontFamily.Length == 0 ? DefaultFontFamily : settings.FontFamily + ", " + DefaultFontFamily);
+			FontSize = settings.FontSize;
+			WordWrap = settings.WordWrap;
+			ShowLineNumbers = settings.ShowLineNumbers;
+			Options.HighlightCurrentLine = settings.HighlightCurrentLine;
 		}
 
 		protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e) {

@@ -76,6 +76,7 @@ namespace dnSpy.Avalonia {
 			var tab = new DocumentTab();
 			tab.Viewer.ReferenceClicked += CodeViewer_ReferenceClicked;
 			InitializeCodeViewerDebugger(tab.Viewer);
+			tab.Viewer.ApplySettings(host.AppSettings);
 			tab.CloseButton.Click += (s, e) => CloseDocumentTab(tab);
 			tab.TabItem.ContextMenu = CreateTabContextMenu(tab);
 			tab.TabItem.AddHandler(PointerReleasedEvent, (s, e) => {
@@ -108,17 +109,20 @@ namespace dnSpy.Avalonia {
 			var close = new MenuItem { Header = "_Close", InputGesture = new KeyGesture(Key.W, KeyModifiers.Control) };
 			close.Click += (s, e) => CloseDocumentTab(tab);
 			var closeOthers = new MenuItem { Header = "Close All _But This" };
-			closeOthers.Click += (s, e) => {
-				foreach (var other in documentTabs.ToArray()) {
-					if (other != tab)
-						CloseDocumentTab(other);
-				}
-			};
+			closeOthers.Click += (s, e) => CloseTabsExcept(tab);
 			var closeAll = new MenuItem { Header = "Close _All Tabs" };
 			closeAll.Click += (s, e) => CloseAllTabs();
 			var menu = new ContextMenu { Items = { newTab, close, closeOthers, closeAll } };
 			menu.Opening += (s, e) => closeOthers.IsEnabled = documentTabs.Count > 1;
 			return menu;
+		}
+
+		internal void CloseTabsExceptActive() => CloseTabsExcept(activeTab);
+		void CloseTabsExcept(DocumentTab tab) {
+			foreach (var other in documentTabs.ToArray()) {
+				if (other != tab)
+					CloseDocumentTab(other);
+			}
 		}
 
 		void TabControl_SelectionChanged(object? sender, SelectionChangedEventArgs e) {
