@@ -86,14 +86,21 @@ namespace dnSpy.Avalonia {
 				host.DecompilerService.Decompiler = decompiler;
 			if (args.SelectMember is not null)
 				SelectMember(args.SelectMember);
-			if (args.SearchText is not null) {
+			if (args.SearchText is not null || args.SearchType is not null || args.SearchLocation is not null) {
 				ShowSearch();
-				SearchPanel.SearchText = args.SearchText;
+				if (args.SearchType is { } searchType)
+					SearchPanel.Settings.SearchType = searchType;
+				if (args.SearchLocation is { } searchLocation)
+					SearchPanel.Settings.SearchLocation = searchLocation;
+				if (args.SearchText is not null)
+					SearchPanel.SearchText = args.SearchText;
 			}
 			if (args.FullScreen)
 				Opened += (s, e) => ToggleFullScreen();
 			if (args.ProcessId is int pid)
-				Opened += (s, e) => _ = AttachToProcessAsync(pid);
+				Opened += (s, e) => _ = AttachToProcessAsync($"process {pid}", null, new[] { pid });
+			else if (args.ProcessName is string processName)
+				Opened += (s, e) => _ = AttachToProcessAsync($"'{processName}'", new[] { processName }, null);
 		}
 
 		// A token in the selected module or an XML doc ID in any module
@@ -113,12 +120,12 @@ namespace dnSpy.Avalonia {
 			return false;
 		}
 
-		async Task AttachToProcessAsync(int pid) {
-			var processes = await debugger.AttachableProcesses.GetAttachableProcessesAsync(null, new[] { pid }, null, default);
+		async Task AttachToProcessAsync(string text, string[]? names, int[]? pids) {
+			var processes = await debugger.AttachableProcesses.GetAttachableProcessesAsync(names, pids, null, default);
 			if (processes.Length != 0)
 				processes[0].Attach();
 			else
-				await MessageBox.ShowAsync(this, $"Can't attach to process {pid}. It isn't running or it isn't a .NET program.", "dnSpy");
+				await MessageBox.ShowAsync(this, $"Can't attach to {text}. It isn't running or it isn't a .NET program.", "dnSpy");
 		}
 
 		void ApplyAppSettings() {

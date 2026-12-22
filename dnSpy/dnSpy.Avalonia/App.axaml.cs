@@ -17,9 +17,11 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using dnSpy.Contracts.App;
 
 namespace dnSpy.Avalonia {
 	sealed partial class App : Application {
@@ -32,7 +34,13 @@ namespace dnSpy.Avalonia {
 
 		public override void OnFrameworkInitializationCompleted() {
 			if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop) {
-				host = new DnSpyHost();
+				var args = new UI.CommandLineArgs(desktop.Args ?? System.Array.Empty<string>());
+				if (args.Culture is not null) {
+					CultureInfo.CurrentUICulture = args.Culture;
+					CultureInfo.DefaultThreadCurrentUICulture = args.Culture;
+				}
+				AppDirectories.SetSettingsFilename(args.SettingsFilename);
+				host = new DnSpyHost(extensionDirectory: args.ExtensionDirectory);
 				desktop.MainWindow = new MainWindow(host, desktop.Args ?? System.Array.Empty<string>());
 				desktop.Exit += (s, e) => host.SaveSettings();
 			}

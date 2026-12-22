@@ -20,6 +20,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using dnSpy.Search;
 
 namespace dnSpy.Avalonia.UI {
 	// The options have the same names as the WPF app's
@@ -29,11 +30,19 @@ namespace dnSpy.Avalonia.UI {
   --select <member>       select a member: a metadata token (0x06001234) or an XML doc ID (T:System.String, N:System)
   --new-tab               show the file or the member in a new tab
   --search <text>         search for text
+  --search-for <type>     what to search for, eg. type, method, field, literal, any
+  --search-in <location>  where to search: all, selected, same-dir or selected-type
   -l, --language <name>   decompiler language, eg. C#, IL or a language GUID
   --theme <name>          system, dark or light
   --full-screen           show the window in full screen
   --no-load-files         don't load the files and tabs that were open the last time
   -p, --pid <id>          attach to a process
+  -pn, --process-name <name>
+                          attach to the process with this name, * and ? are wildcards
+  --settings-file <file>  read and write this settings file instead of the default one
+  --culture <name>        language of the texts that are translated, eg. de or fr
+  --extension-directory <dir>
+                          also load the extensions in this directory
   -h, --help              show this text
   --                      the rest of the arguments are files
 ";
@@ -42,11 +51,17 @@ namespace dnSpy.Avalonia.UI {
 		public string? SelectMember { get; private set; }
 		public bool NewTab { get; private set; }
 		public string? SearchText { get; private set; }
+		public SearchType? SearchType { get; private set; }
+		public SearchLocation? SearchLocation { get; private set; }
 		public string? Language { get; private set; }
 		public string? Theme { get; private set; }
 		public bool FullScreen { get; private set; }
 		public bool LoadFiles { get; private set; } = true;
 		public int? ProcessId { get; private set; }
+		public string? ProcessName { get; private set; }
+		public string? SettingsFilename { get; private set; }
+		public CultureInfo? Culture { get; private set; }
+		public string? ExtensionDirectory { get; private set; }
 		public bool ShowHelp { get; private set; }
 		// Null if the arguments are valid
 		public string? Error { get; private set; }
@@ -67,6 +82,28 @@ namespace dnSpy.Avalonia.UI {
 				case "--select": SelectMember = Next(); break;
 				case "--new-tab": NewTab = true; break;
 				case "--search": SearchText = Next(); break;
+				case "--search-for":
+					if (Next() is string searchFor && (SearchType = SearchCommandLineArgs.GetSearchType(searchFor)) is null)
+						Error = $"{arg}: unknown type: {searchFor}";
+					break;
+				case "--search-in":
+					if (Next() is string searchIn && (SearchLocation = SearchCommandLineArgs.GetSearchLocation(searchIn)) is null)
+						Error = $"{arg}: unknown location: {searchIn}";
+					break;
+				case "-pn" or "--process-name": ProcessName = Next(); break;
+				case "--settings-file": SettingsFilename = GetFullPath(arg, Next()); break;
+				case "--extension-directory": ExtensionDirectory = GetFullPath(arg, Next()); break;
+				case "--culture":
+					if (Next() is string culture) {
+						try {
+							// Unknown names don't throw on all platforms
+							Culture = CultureInfo.GetCultureInfo(culture, predefinedOnly: true);
+						}
+						catch (CultureNotFoundException) {
+							Error = $"{arg}: unknown language: {culture}";
+						}
+					}
+					break;
 				case "-l" or "--language": Language = Next(); break;
 				case "--theme":
 					Theme = Next()?.ToLowerInvariant() switch {
@@ -95,6 +132,17 @@ namespace dnSpy.Avalonia.UI {
 						Filenames.Add(arg);
 					break;
 				}
+			}
+		}
+
+		string? GetFullPath(string arg, string? path) {
+			if (path is null)
+				return null;
+			try {
+				return System.IO.Path.GetFullPath(path);
+			}
+			catch (ArgumentException) {
+				return SetError($"{arg}: invalid path");
 			}
 		}
 

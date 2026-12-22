@@ -78,6 +78,10 @@ namespace dnSpy.Avalonia.SmokeTest {
 			Check("a member can be selected with its doc ID", window.SelectMember("T:dnlib.DotNet.UTF8String") && WaitFor(() => window.CurrentNode?.Reference == utf8) && !window.SelectMember("T:Missing"));
 			var args = new CommandLineArgs(new[] { "a.dll", "--select", "0x06000001", "--theme", "dark", "-p", "123", "--", "--b.dll" });
 			Check("the command line is parsed", args.Error is null && args.Filenames.SequenceEqual(new[] { "a.dll", "--b.dll" }) && args.SelectMember == "0x06000001" && args.Theme == "Dark" && args.ProcessId == 123);
+			args = new CommandLineArgs(new[] { "--search-for", "method", "--search-in", "selected", "--culture", "de", "--settings-file", "s.xml", "-pn", "test*" });
+			Check("search, language, settings file and process options are parsed", args.Error is null && args.SearchType == dnSpy.Search.SearchType.MethodDef && args.SearchLocation == dnSpy.Search.SearchLocation.SelectedFiles &&
+				args.Culture?.Name == "de" && args.SettingsFilename == System.IO.Path.GetFullPath("s.xml") && args.ProcessName == "test*");
+			Check("invalid option values are errors", new CommandLineArgs(new[] { "--search-for", "xyz" }).Error is not null && new CommandLineArgs(new[] { "--search-in", "xyz" }).Error is not null && new CommandLineArgs(new[] { "--culture", "not-a-culture" }).Error is not null);
 			Check("invalid options are errors", new CommandLineArgs(new[] { "--xyz" }).Error is not null && new CommandLineArgs(new[] { "--pid" }).Error is not null);
 
 			// Options

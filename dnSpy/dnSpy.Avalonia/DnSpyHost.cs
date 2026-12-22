@@ -58,11 +58,12 @@ namespace dnSpy.Avalonia {
 
 		// useUserFiles is false in the smoke test: it doesn't read the settings file or read/write the MEF cache.
 		// Settings are only written by SaveSettings().
-		public DnSpyHost(bool useUserFiles = true) {
+		public DnSpyHost(bool useUserFiles = true, string? extensionDirectory = null) {
 			var options = new MefHostOptions {
 				CacheFilename = Path.Combine(Path.GetDirectoryName(MefHost.DefaultCacheFilename)!, "dnSpy.Avalonia-mef-info.bin"),
 				UseCache = useUserFiles,
 				ReadSettings = useUserFiles,
+				ExtraExtensionDirectory = extensionDirectory,
 			};
 			options.Assemblies.Add(typeof(IDsDocumentService).Assembly);
 			// The ILSpy decompiler parts are internal, its resources class is the only public type
