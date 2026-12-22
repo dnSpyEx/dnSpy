@@ -18,16 +18,18 @@ Work to make dnSpy run on Linux and macOS: the cross-platform `dnSpy.Console`, t
 - [x] `dnSpy.Avalonia` image, icon and ImageListStreamer resource element dialogs without System.Drawing/WinForms (Skia decodes the images, `ImageListStreamerSerializer` reads and writes comctl32 image lists)
 - [x] `dnSpy.Avalonia` Save Resources commands (Save, Raw Save, with or without sub dirs)
 - [x] `dnSpy.Avalonia` Save All shows the Save Module dialog (one module) or the Save Modules dialog with each module's options (several modules)
+- [x] Decompiler bug: null comparisons of types with user-defined `==`/`!=` (eg. `UTF8String`) decompiled to an ambiguous `utf8 == null` (CS9342). They're now `(object)utf8 == null`.
+- [x] `dnSpy.Console` runs on the shared MEF host (no MEF cache, ~0.2-0.4 s slower startup)
+- [x] README documents the cross-platform debugger engine and `./build.sh debugger-test`
+- [x] Decompiler submodule points at the fork with the null-comparison fix (README explains `git submodule sync` for existing clones)
+- [x] Text spans, stage 3: the obsolete VS `Span` members (`TextReference.Span`, `SpanData.Span`, the `Span` constructors and `Find`/`Add`/`ToTextReference` overloads) and the `Microsoft.VisualStudio.Text.Data` reference are gone from `dnSpy.Contracts.DnSpy.Core`. Breaking change for extensions; WPF code converts with `ToVsSpan()`/`ToDsTextSpan()` from `dnSpy.Contracts.DnSpy`.
 
 ## Correctness
 
 - [ ] Run the WPF app on Windows. It hasn't been launched since the code moved into the `*.Core` projects (dialogs, XAML resources, `CommandRequery`).
-- [x] Decompiler bug: null comparisons of types with user-defined `==`/`!=` (eg. `UTF8String`) decompiled to an ambiguous `utf8 == null` (CS9342). They're now `(object)utf8 == null`.
 
 ## UI-independent core extraction
 
-- [ ] Text spans, stage 3: remove the obsolete VS `Span` members and the `Microsoft.VisualStudio.Text.Data` reference from `dnSpy.Contracts.DnSpy.Core`. dnSpy 7.0 only.
-- [x] `dnSpy.Console` runs on the shared MEF host (no MEF cache, ~0.2-0.4 s slower startup)
 - The rest of Settings (Groups, HexGroups, Fonts, CodeEditor, Repl) exposes WPF/VS editor types. It only moves if the Avalonia GUI gets its own versions.
 
 ## Avalonia GUI

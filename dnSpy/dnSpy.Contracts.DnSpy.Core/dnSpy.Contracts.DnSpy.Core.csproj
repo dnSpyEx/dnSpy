@@ -23,8 +23,6 @@
     <PackageReference Include="System.ComponentModel.Composition" Version="$(DotNetPackageVersion)" />
     <!-- SerializationUtilities reads BinaryFormatter data -->
     <PackageReference Include="System.Formats.Nrbf" Version="$(DotNetPackageVersion)" />
-    <!-- UI independent (only needs mscorlib, System and Microsoft.VisualStudio.CoreUtility). It has Span which the text and reference collections use. -->
-    <PackageReference Include="Microsoft.VisualStudio.Text.Data" Version="$(MSVSTextVersion)" />
   </ItemGroup>
 
   <ItemGroup>

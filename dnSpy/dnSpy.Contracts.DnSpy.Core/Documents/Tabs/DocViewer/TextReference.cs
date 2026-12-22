@@ -19,7 +19,6 @@
 
 using System;
 using dnSpy.Contracts.Decompiler;
-using Microsoft.VisualStudio.Text;
 
 namespace dnSpy.Contracts.Documents.Tabs.DocViewer {
 	/// <summary>
@@ -64,12 +63,6 @@ namespace dnSpy.Contracts.Documents.Tabs.DocViewer {
 		/// <summary>
 		/// Gets the span or null if it's unknown
 		/// </summary>
-		[Obsolete("Use TextSpan instead. Text editor code can convert it with ToVsSpan(). This member will be removed in dnSpy 7.0.")]
-		public Span? Span => TextSpan is TextSpan span ? new Span(span.Start, span.Length) : null;
-
-		/// <summary>
-		/// Gets the span or null if it's unknown
-		/// </summary>
 		public TextSpan? TextSpan { get; }
 
 		/// <summary>
@@ -78,16 +71,6 @@ namespace dnSpy.Contracts.Documents.Tabs.DocViewer {
 		/// <param name="reference">Reference or null</param>
 		public TextReference(object? reference)
 			: this(reference, DecompilerReferenceFlags.None) {
-		}
-
-		/// <summary>
-		/// Constructor
-		/// </summary>
-		/// <param name="reference">Reference or null</param>
-		/// <param name="span">Span</param>
-		[Obsolete("Use TextReference(object?, TextSpan) instead. This member will be removed in dnSpy 7.0.")]
-		public TextReference(object? reference, Span span)
-			: this(reference, DecompilerReferenceFlags.None, span) {
 		}
 
 		/// <summary>
@@ -108,17 +91,6 @@ namespace dnSpy.Contracts.Documents.Tabs.DocViewer {
 			Reference = reference;
 			Flags = flags;
 			TextSpan = null;
-		}
-
-		/// <summary>
-		/// Constructor
-		/// </summary>
-		/// <param name="reference">Reference or null</param>
-		/// <param name="flags">Flags</param>
-		/// <param name="span">Span</param>
-		[Obsolete("Use TextReference(object?, DecompilerReferenceFlags, TextSpan) instead. This member will be removed in dnSpy 7.0.")]
-		public TextReference(object? reference, DecompilerReferenceFlags flags, Span span)
-			: this(reference, flags, new TextSpan(span.Start, span.Length)) {
 		}
 
 		/// <summary>

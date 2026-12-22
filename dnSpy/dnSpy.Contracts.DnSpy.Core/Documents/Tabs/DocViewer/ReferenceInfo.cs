@@ -20,7 +20,6 @@
 using System;
 using dnSpy.Contracts.Decompiler;
 using dnSpy.Contracts.Text;
-using Microsoft.VisualStudio.Text;
 
 namespace dnSpy.Contracts.Documents.Tabs.DocViewer {
 	/// <summary>
@@ -77,14 +76,6 @@ namespace dnSpy.Contracts.Documents.Tabs.DocViewer {
 		/// </summary>
 		/// <returns></returns>
 		public TextReference ToTextReference() => new TextReference(Reference, Flags);
-
-		/// <summary>
-		/// Creates a <see cref="TextReference"/> instance
-		/// </summary>
-		/// <param name="span">Span</param>
-		/// <returns></returns>
-		[Obsolete("Use ToTextReference(TextSpan) instead. This member will be removed in dnSpy 7.0.")]
-		public TextReference ToTextReference(Span span) => new TextReference(Reference, Flags, span);
 
 		/// <summary>
 		/// Creates a <see cref="TextReference"/> instance

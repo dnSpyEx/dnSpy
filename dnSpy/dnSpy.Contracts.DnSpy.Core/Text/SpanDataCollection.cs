@@ -22,7 +22,6 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
 using dnSpy.Contracts.Decompiler;
-using Microsoft.VisualStudio.Text;
 
 namespace dnSpy.Contracts.Text {
 	/// <summary>
@@ -91,14 +90,6 @@ namespace dnSpy.Contracts.Text {
 				return array[hi];
 			return null;
 		}
-
-		/// <summary>
-		/// Finds data
-		/// </summary>
-		/// <param name="span">Span to search</param>
-		/// <returns></returns>
-		[Obsolete("Use Find(TextSpan) instead. Text editor code can convert a Span with ToDsTextSpan(). This member will be removed in dnSpy 7.0.")]
-		public IEnumerable<SpanData<TData>> Find(Span span) => Find(span.Start, span.Length);
 
 		/// <summary>
 		/// Finds data
@@ -209,28 +200,12 @@ namespace dnSpy.Contracts.Text {
 		/// <summary>
 		/// Gets the span
 		/// </summary>
-		[Obsolete("Use TextSpan instead. Text editor code can convert it with ToVsSpan(). This member will be removed in dnSpy 7.0.")]
-		public Span Span => new Span(TextSpan.Start, TextSpan.Length);
-
-		/// <summary>
-		/// Gets the span
-		/// </summary>
 		public TextSpan TextSpan { get; }
 
 		/// <summary>
 		/// Gets the data
 		/// </summary>
 		public TData Data { get; }
-
-		/// <summary>
-		/// Constructor
-		/// </summary>
-		/// <param name="span">Span</param>
-		/// <param name="data">Data</param>
-		[Obsolete("Use SpanData(TextSpan, TData) instead. This member will be removed in dnSpy 7.0.")]
-		public SpanData(Span span, TData data)
-			: this(new TextSpan(span.Start, span.Length), data) {
-		}
 
 		/// <summary>
 		/// Constructor
@@ -277,14 +252,6 @@ namespace dnSpy.Contracts.Text {
 		/// Clears the created list
 		/// </summary>
 		public void Clear() => list.Clear();
-
-		/// <summary>
-		/// Adds span and data. The span must be located after the previously added span
-		/// </summary>
-		/// <param name="span">Span</param>
-		/// <param name="data">Data</param>
-		[Obsolete("Use Add(TextSpan, TData) instead. Text editor code can convert a Span with ToDsTextSpan(). This member will be removed in dnSpy 7.0.")]
-		public void Add(Span span, TData data) => Add(new TextSpan(span.Start, span.Length), data);
 
 		/// <summary>
 		/// Adds span and data. The span must be located after the previously added span

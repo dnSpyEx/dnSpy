@@ -28,9 +28,16 @@ cd dnSpy
 ./build.ps1 -NoMsbuild
 ```
 
+The `ICSharpCode.Decompiler` submodule points at a fork with a local decompiler fix (null comparisons of types with user-defined `==`/`!=`). In a clone made before that change, update the submodule URL:
+
+```sh
+git submodule sync Extensions/ILSpy.Decompiler/ICSharpCode.Decompiler
+git submodule update --init Extensions/ILSpy.Decompiler/ICSharpCode.Decompiler
+```
+
 ### Linux / macOS
 
-The GUI requires Windows (see [Running the GUI with Wine](#running-the-gui-with-wine) and the [cross-platform browser preview](#cross-platform-browser-preview)), but the command line decompiler (`dnSpy.Console`) also targets `net10.0` and runs on Windows, Linux and macOS. You need the .NET 10 SDK.
+The GUI requires Windows (see [Running the GUI with Wine](#running-the-gui-with-wine) and the [cross-platform GUI preview](#cross-platform-gui-preview)), but the command line decompiler (`dnSpy.Console`) also targets `net10.0` and runs on Windows, Linux and macOS. You need the .NET 10 SDK.
 
 ```sh
 git clone --recursive https://github.com/dnSpyEx/dnSpy.git
@@ -64,7 +71,7 @@ To work in JetBrains Rider, open `dnSpy.slnx` and use the shared `dnSpy.Console 
 
 ### Cross-platform GUI (preview)
 
-`dnSpy.Avalonia` is an early [Avalonia](https://avaloniaui.net/) port of the GUI that runs on Windows, Linux and macOS. Open assemblies (File menu, command line or drag and drop), browse the assembly tree and read the decompiled code in any of the decompiler languages, in several tabs. Click a reference to go to its definition, `Alt+Left` / `Alt+Right` go back and forward. It has search, the analyzer, the hex editor, extensions and most of the editing features: edit code with C#/VB, the assembly/type/member and IL dialogs, and resources, including images, serialized `System.Drawing.Bitmap`/`Icon` and `ImageListStreamer` resources. Save Module and Save All have the WPF GUI's options dialogs, and resources can be saved to files. There's no debugger yet. It remembers the open assemblies in the same settings file as the WPF GUI.
+`dnSpy.Avalonia` is an early [Avalonia](https://avaloniaui.net/) port of the GUI that runs on Windows, Linux and macOS. Open assemblies (File menu, command line or drag and drop), browse the assembly tree and read the decompiled code in any of the decompiler languages, in several tabs. Click a reference to go to its definition, `Alt+Left` / `Alt+Right` go back and forward. It has search, the analyzer, the hex editor, extensions and most of the editing features: edit code with C#/VB, the assembly/type/member and IL dialogs, and resources, including images, serialized `System.Drawing.Bitmap`/`Icon` and `ImageListStreamer` resources. Save Module and Save All have the WPF GUI's options dialogs, and resources can be saved to files. There's no debugger UI yet (see [Cross-platform debugger engine](#cross-platform-debugger-engine-preview)). It remembers the open assemblies in the same settings file as the WPF GUI.
 
 ```sh
 ./build.sh avalonia
@@ -73,6 +80,16 @@ dnSpy/dnSpy/bin/Release/net10.0/dnSpy.Avalonia MyApp.dll
 ```
 
 `dnSpy.Avalonia` loads its own extensions, not the WPF ones (`*.x.dll`). An extension is a `net10.0` class library whose filename ends in `.ax.dll` (eg. `<AssemblyName>MyExtension.ax</AssemblyName>`) that doesn't reference WPF or `dnSpy.Contracts.DnSpy`. Put it (and its dependencies that aren't in the app dir) in the app dir's `Extensions` dir or a subdir of it, or in the user's `Extensions` dir (eg. `~/.config/dnSpy/Extensions` on Linux). It can export the UI-independent MEF parts from `dnSpy.Contracts.DnSpy.Core` / `dnSpy.Contracts.Logic` (eg. `IDecompilerCreator`, `IDsDocumentProvider`, `IExtension`, `IAutoLoaded`, settings) and add commands to the main menu and the tree view / code viewer context menus with `[ExportMenuCommand]` and `IMenuCommand` from `dnSpy.Contracts.Avalonia`. Extensions that fail to load are listed in a message box and on stderr. See [Example3.Avalonia.Extension](Extensions/Examples/Example3.Avalonia.Extension); `./build.sh avalonia` builds it into `dnSpy/dnSpy/bin/Release/net10.0/Extensions`.
+
+### Cross-platform debugger engine (preview)
+
+The debugger engine is split from the WPF UI into `dnSpy.Debugger.Core`, `dnSpy.Debugger.DotNet.Core` and `dnSpy.Debugger.DotNet.CorDebug.Core`, which also target `net10.0`. On `net10.0` the CorDebug COM interfaces use source generated COM (`[GeneratedComInterface]`) instead of `[ComImport]`, and .NET programs are launched on Linux and macOS through dbgshim. There's no debugger UI outside Windows yet (`dnSpy.Avalonia` doesn't have one), but the engine (`DbgManager`) runs headlessly:
+
+```sh
+./build.sh debugger-test
+```
+
+This launches a .NET program under the debugger, hits a breakpoint, reads an argument and runs it to the end, and attaches to a running program on Linux; CI runs it too. Attaching through `DbgManager` and on macOS, Mono/Unity debugging, the ClrMD (DAC) features and reading the debuggee's memory on macOS don't work yet. See [TODO.md](TODO.md) for the current status.
 
 ### Running the GUI with Wine
 
