@@ -42,7 +42,11 @@ namespace dnSpy.Debugger.DotNet.CorDebug.DAC {
 		}
 
 		void Flush() {
+#if DNSPY_COMWRAPPERS
+			clrRuntime.FlushCachedData();
+#else
 			clrRuntime.Flush();
+#endif
 			toClrThread.Clear();
 			toClrThreadInitd = false;
 		}
@@ -79,6 +83,15 @@ namespace dnSpy.Debugger.DotNet.CorDebug.DAC {
 
 		ClrDacThreadInfo CreateClrDacThreadInfo(ClrThread thread) {
 			var flags = ClrDacThreadFlags.None;
+#if DNSPY_COMWRAPPERS
+			if (thread.IsFinalizer) flags |= ClrDacThreadFlags.IsFinalizer;
+			if (thread.IsAlive) flags |= ClrDacThreadFlags.IsAlive;
+			if (clrRuntime.Heap.IsServer && thread.IsGc) flags |= ClrDacThreadFlags.IsGC;
+			foreach (var info in stateFlags) {
+				if (((uint)thread.State & info.state) != 0)
+					flags |= info.flag;
+			}
+#else
 			if (thread.IsFinalizer) flags |= ClrDacThreadFlags.IsFinalizer;
 			if (thread.IsAlive) flags |= ClrDacThreadFlags.IsAlive;
 			if (clrRuntime.ServerGC && thread.IsGC) flags |= ClrDacThreadFlags.IsGC;
@@ -100,8 +113,26 @@ namespace dnSpy.Debugger.DotNet.CorDebug.DAC {
 			if (thread.IsCoInitialized) flags |= ClrDacThreadFlags.IsCoInitialized;
 			if (thread.IsSTA) flags |= ClrDacThreadFlags.IsSTA;
 			if (thread.IsMTA) flags |= ClrDacThreadFlags.IsMTA;
+#endif
 			return new ClrDacThreadInfo(thread.ManagedThreadId, flags);
 		}
+
+#if DNSPY_COMWRAPPERS
+		// Thread::ThreadState (threads.h)
+		static readonly (uint state, ClrDacThreadFlags flag)[] stateFlags = new[] {
+			(0x00000001U, ClrDacThreadFlags.IsAbortRequested),
+			(0x00000002U, ClrDacThreadFlags.IsGCSuspendPending),
+			(0x00000008U, ClrDacThreadFlags.IsDebugSuspended),
+			(0x00000200U, ClrDacThreadFlags.IsBackground),
+			(0x00000400U, ClrDacThreadFlags.IsUnstarted),
+			(0x00002000U, ClrDacThreadFlags.IsCoInitialized),
+			(0x00004000U, ClrDacThreadFlags.IsSTA),
+			(0x00008000U, ClrDacThreadFlags.IsMTA),
+			(0x00800000U, ClrDacThreadFlags.IsAborted),
+			(0x01000000U, ClrDacThreadFlags.IsThreadpoolWorker),
+			(0x08000000U, ClrDacThreadFlags.IsThreadpoolCompletionPort),
+		};
+#endif
 
 		public override bool TryGetSymbolCore(ulong address, out SymbolResolverResult result) {
 			const ulong MIN_ADDR = 0x10000;
@@ -110,7 +141,7 @@ namespace dnSpy.Debugger.DotNet.CorDebug.DAC {
 				return false;
 			}
 
-			string name;
+			string? name;
 
 			name = clrRuntime.GetJitHelperFunctionName(address);
 			if (name is not null) {
@@ -118,17 +149,30 @@ namespace dnSpy.Debugger.DotNet.CorDebug.DAC {
 				return true;
 			}
 
+#if DNSPY_COMWRAPPERS
+			name = clrRuntime.GetTypeByMethodTable(address)?.Name;
+#else
 			name = clrRuntime.GetMethodTableName(address);
+#endif
 			if (name is not null) {
 				result = new SymbolResolverResult(SymbolKind.Data, "methodtable(" + name + ")", address);
 				return true;
 			}
 
+#if DNSPY_COMWRAPPERS
+			var method = clrRuntime.GetMethodByInstructionPointer(address);
+			var reader = clrRuntime.DataTarget.DataReader;
+			if (method is null && (address & ((uint)reader.PointerSize - 1)) == 0) {
+				if (reader.ReadPointer(address, out ulong newAddress) && newAddress >= MIN_ADDR)
+					method = clrRuntime.GetMethodByInstructionPointer(newAddress);
+			}
+#else
 			var method = clrRuntime.GetMethodByAddress(address);
 			if (method is null && (address & ((uint)clrRuntime.PointerSize - 1)) == 0) {
 				if (clrRuntime.ReadPointer(address, out ulong newAddress) && newAddress >= MIN_ADDR)
 					method = clrRuntime.GetMethodByAddress(newAddress);
 			}
+#endif
 			if (method is not null) {
 				result = new SymbolResolverResult(SymbolKind.Function, method.ToString()!, address);
 				return true;

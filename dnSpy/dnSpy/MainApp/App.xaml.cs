@@ -123,6 +123,8 @@ namespace dnSpy.MainApp {
 			// dnSpy.Contracts.DnSpy
 			options.Assemblies.Add(typeof(MetroWindow).Assembly);
 			// dnSpy.Roslyn
+			options.Assemblies.Add(typeof(RoslynClassificationTypesProvider).Assembly);
+			// dnSpy.Roslyn.Core
 			options.Assemblies.Add(typeof(RoslynClassifier).Assembly);
 			// Microsoft.VisualStudio.Text.Logic (needed for the editor option definitions)
 			options.Assemblies.Add(typeof(Microsoft.VisualStudio.Text.Editor.ConvertTabsToSpaces).Assembly);

@@ -20,11 +20,15 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading;
 using dnSpy.Debugger.DotNet.CorDebug.Native;
 
 namespace dnSpy.Debugger.DotNet.CorDebug.Dialogs.AttachToProcess {
 	static class DebuggableProcesses {
+		static readonly bool isWindows = RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
 		static readonly int currentProcessId = Process.GetCurrentProcess().Id;
 		public static IEnumerable<Process> GetProcesses(int[] processIds, Func<Process, bool>? isValidProcess, CancellationToken cancellationToken) {
 			var processes = GetProcesses(processIds);
@@ -40,12 +44,16 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Dialogs.AttachToProcess {
 					}
 					if (pid == currentProcessId)
 						continue;
+					if (!isWindows) {
+						if (!IsDotNetProcess(pid))
+							continue;
+					}
 					// Prevent slow exceptions by filtering out processes we can't access
-					using (var fh = NativeMethods.OpenProcess(NativeMethods.PROCESS_ALL_ACCESS, false, (uint)process.Id)) {
+					else using (var fh = NativeMethods.OpenProcess(NativeMethods.PROCESS_ALL_ACCESS, false, (uint)process.Id)) {
 						if (fh.IsInvalid)
 							continue;
 					}
-					if (Environment.Is64BitOperatingSystem) {
+					if (isWindows && Environment.Is64BitOperatingSystem) {
 						try {
 							if (NativeMethods.IsWow64Process(process.Handle, out bool isWow64Process)) {
 								if ((IntPtr.Size == 4) != isWow64Process)
@@ -68,6 +76,31 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Dialogs.AttachToProcess {
 			finally {
 				foreach (var p in processes)
 					p.Dispose();
+			}
+		}
+
+		// Linux/macOS: dbgshim is slow if it has to check every process, and it can only debug the user's own processes
+		static bool IsDotNetProcess(int pid) {
+			if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux)) {
+				try {
+					// Can't be read if it's another user's process
+					foreach (var line in File.ReadLines($"/proc/{pid}/maps")) {
+						if (line.IndexOf("/libcoreclr.so", StringComparison.Ordinal) >= 0)
+							return true;
+					}
+				}
+				catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) {
+				}
+				return false;
+			}
+
+			// The runtime creates this socket at startup (.NET 5 or later). It's also missing if DOTNET_EnableDiagnostics=0
+			// but then it's not possible to debug it.
+			try {
+				return Directory.EnumerateFileSystemEntries(Path.GetTempPath(), $"dotnet-diagnostic-{pid}-*-socket").Any();
+			}
+			catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) {
+				return false;
 			}
 		}
 

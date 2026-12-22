@@ -131,6 +131,52 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Impl {
 		internal bool CheckCorDebugThread() => debuggerThread.CheckAccess();
 		internal void VerifyCorDebugThread() => debuggerThread.VerifyAccess();
 		internal T InvokeCorDebugThread<T>(Func<T> callback) => debuggerThread.Invoke(callback);
+		public override unsafe bool TryReadMemory(DbgProcess process, ulong address, void* destination, int size) {
+			var dest = (byte*)destination;
+			return AccessMemory(process, corProcess => {
+				var buffer = new byte[Environment.SystemPageSize * 16];
+				for (int offset = 0; offset < size;) {
+					ulong currentAddress = address + (uint)offset;
+					int length = Math.Min(size - offset, buffer.Length);
+					int hr = corProcess.ReadMemory(currentAddress, buffer, 0, length, out int sizeRead);
+					if (hr < 0 || sizeRead <= 0) {
+						// Try again with the rest of the page, and skip the page if it still fails
+						length = Math.Min(size - offset, Environment.SystemPageSize - (int)(currentAddress % (uint)Environment.SystemPageSize));
+						hr = corProcess.ReadMemory(currentAddress, buffer, 0, length, out sizeRead);
+						if (hr < 0 || sizeRead <= 0) {
+							Array.Clear(buffer, 0, length);
+							sizeRead = length;
+						}
+					}
+					Marshal.Copy(buffer, 0, (IntPtr)(dest + offset), sizeRead);
+					offset += sizeRead;
+				}
+			});
+		}
+
+		public override unsafe bool TryWriteMemory(DbgProcess process, ulong address, void* source, int size) {
+			var src = (byte*)source;
+			return AccessMemory(process, corProcess => {
+				for (int offset = 0; offset < size;) {
+					int hr = corProcess.WriteMemory(address + (uint)offset, src + offset, size - offset, out int sizeWritten);
+					if (hr < 0 || sizeWritten <= 0)
+						break;
+					offset += sizeWritten;
+				}
+			});
+		}
+
+		bool AccessMemory(DbgProcess process, Action<CorProcess> action) {
+			bool Access() {
+				var corProcess = dnDebugger?.Processes.FirstOrDefault(a => a.ProcessId == process.Id)?.CorProcess;
+				if (corProcess is null || dnDebugger!.ProcessState == DebuggerProcessState.Terminated)
+					return false;
+				action(corProcess);
+				return true;
+			}
+			return CheckCorDebugThread() ? Access() : InvokeCorDebugThread(Access);
+		}
+
 		internal void CorDebugThread(Action callback) => debuggerThread.BeginInvoke(callback);
 		internal string DebuggeeVersion => dnDebugger.DebuggeeVersion;
 		internal bool IsPaused => dnDebugger.ProcessState == DebuggerProcessState.Paused;
@@ -164,7 +210,8 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Impl {
 				if (!clrDacInitd) {
 					clrDacInitd = true;
 					var p = dnDebugger.Processes.FirstOrDefault();
-					if (p is not null)
+					// See TryCreateClrDac()
+					if (p is not null && RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
 						clrDac = clrDacProvider.Create(p.ProcessId, dnDebugger.CLRPath, this);
 				}
 				break;
@@ -422,6 +469,19 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Impl {
 
 		void DnDebugger_OnAttachComplete(object? sender, EventArgs e) => DetectMainThread();
 
+		// The Linux/macOS DAC crashes (null pointer) if it's used before the runtime has been initialized, so wait until
+		// the program is paused and more than the core library has been loaded.
+		void TryCreateClrDac() {
+			if (clrDacCreated || RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+				return;
+			var process = dnDebugger.Processes.FirstOrDefault();
+			if (process is null || process.Threads.Length == 0 || dnDebugger.Modules.Count() < 2)
+				return;
+			clrDacCreated = true;
+			clrDac = clrDacProvider.Create(process.ProcessId, dnDebugger.CLRPath, this);
+		}
+		bool clrDacCreated;
+
 		void DnDebugger_OnProcessStateChanged(object? sender, DebuggerEventArgs e) {
 			Debug2.Assert(sender is not null && sender == dnDebugger);
 
@@ -436,6 +496,7 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Impl {
 				return;
 			}
 			else if (dnDebugger.ProcessState == DebuggerProcessState.Paused) {
+				TryCreateClrDac();
 				ClrDacPaused?.Invoke(this, EventArgs.Empty);
 				UpdateThreadProperties_CorDebug();
 

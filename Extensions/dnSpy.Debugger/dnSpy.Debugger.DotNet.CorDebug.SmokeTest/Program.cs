@@ -37,6 +37,9 @@ namespace dnSpy.Debugger.DotNet.CorDebug.SmokeTest {
 	//
 	//	dnSpy.Debugger.DotNet.CorDebug.SmokeTest [--dbgshim path]
 	//
+	// DbgSessionTest tests what the debugger windows use: the call stack, stepping, locals, expressions, attaching to a
+	// process in the list of attachable processes, and Mono if DNSPY_TEST_MONO is the path to the mono executable.
+	//
 	// The exit code is 1 if any check failed.
 	static class Program {
 		const int TargetArgument = 42;
@@ -49,6 +52,8 @@ namespace dnSpy.Debugger.DotNet.CorDebug.SmokeTest {
 				return Debuggee();
 			if (args.Length > 0 && args[0] == "-attachee")
 				return Attachee();
+			if (args.Length > 0 && args[0] == "-evaluee")
+				return EvalDebuggee.Main();
 			// Shows exceptions the engine swallows
 			if (Environment.GetEnvironmentVariable("DNSPY_DEBUGGER_TEST_TRACE") == "1")
 				AppDomain.CurrentDomain.FirstChanceException += (s, e) => Console.Error.WriteLine($"FIRSTCHANCE {e.Exception.GetType().Name}: {e.Exception.Message}\n{new System.Diagnostics.StackTrace(1, true).ToString().Split('\n').Take(8).Aggregate((a, b) => a + "\n" + b)}");
@@ -193,6 +198,7 @@ namespace dnSpy.Debugger.DotNet.CorDebug.SmokeTest {
 				dispatcher.RunUntil(() => false, TimeSpan.FromMilliseconds(200));
 
 				new DbgManagerTest(Check, debuggeeFilename, host, TargetToken).Run();
+				new DbgSessionTest(Check, debuggeeFilename, host).Run();
 				RunAttach(debuggeeFilename, host);
 				Console.WriteLine(failures == 0 ? "All checks passed" : $"{failures} check(s) failed");
 				return failures == 0 ? 0 : 1;

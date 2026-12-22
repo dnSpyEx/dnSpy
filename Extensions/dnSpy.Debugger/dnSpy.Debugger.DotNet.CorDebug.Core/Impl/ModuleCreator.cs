@@ -20,6 +20,7 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
 using dndbg.COM.CorDebug;
 using dndbg.COM.MetaData;
 using dndbg.Engine;
@@ -166,9 +167,49 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Impl {
 		static DbgImageLayout CalculateImageLayout(DnModule dnModule) {
 			if (dnModule.IsDynamic)
 				return DbgImageLayout.Unknown;
+			// The runtime doesn't use the OS' loader on Linux/macOS: files with only IL code are mapped (or read) as is,
+			// only files with native code (eg. ReadyToRun) are converted to the memory layout
+			if (!isWindows && TryDetectImageLayout(dnModule) is DbgImageLayout imageLayout)
+				return imageLayout;
 			if (dnModule.IsInMemory)
 				return DbgImageLayout.File;
 			return DbgImageLayout.Memory;
+		}
+		static readonly bool isWindows = RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
+
+		static DbgImageLayout? TryDetectImageLayout(DnModule dnModule) {
+			const int headersSize = 0x1000;
+			var process = dnModule.Process.CorProcess;
+			if (dnModule.Address == 0 || dnModule.Size == 0)
+				return null;
+			var headers = process.ReadMemory(dnModule.Address, (int)Math.Min(dnModule.Size, headersSize));
+			if (headers is null)
+				return null;
+			try {
+				using (var peImage = new PEImage(headers, ImageLayout.File, false)) {
+					var rva = peImage.ImageNTHeaders.OptionalHeader.DataDirectories[14].VirtualAddress;
+					if (rva == 0)
+						return null;
+					// Check the RVA first. The header is usually also at the file offset if it's the memory layout since whole
+					// pages of the file are mapped.
+					if (IsCor20Header(dnModule, (uint)rva))
+						return DbgImageLayout.Memory;
+					if (IsCor20Header(dnModule, (uint)peImage.ToFileOffset(rva)))
+						return DbgImageLayout.File;
+				}
+			}
+			catch (Exception ex) when (ex is IOException || ex is BadImageFormatException) {
+			}
+			return null;
+		}
+
+		static bool IsCor20Header(DnModule dnModule, uint offset) {
+			const uint cor20HeaderSize = 0x48;
+			if ((ulong)offset + cor20HeaderSize > dnModule.Size)
+				return false;
+			var data = dnModule.Process.CorProcess.ReadMemory(dnModule.Address + offset, (int)cor20HeaderSize);
+			// cb and MajorRuntimeVersion
+			return data is not null && BitConverter.ToUInt32(data, 0) == cor20HeaderSize && BitConverter.ToUInt16(data, 4) == 2;
 		}
 
 		static bool? CalculateIsOptimized(DnModule dnModule) {

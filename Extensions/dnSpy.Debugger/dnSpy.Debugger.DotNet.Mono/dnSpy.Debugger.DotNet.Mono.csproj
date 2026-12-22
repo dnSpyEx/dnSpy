@@ -17,34 +17,13 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Include="..\dnSpy.Debugger.DotNet.Core\Metadata\KnownMemberNames.cs" Link="Metadata\KnownMemberNames.cs" />
-    <Compile Include="..\dnSpy.Debugger.Core\Shared\Dispatcher.cs" Link="Shared\Dispatcher.cs" />
-    <Compile Include="..\dnSpy.Debugger.Core\Shared\FileUtilities.cs" Link="Shared\FileUtilities.cs" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Compile Update="Properties\dnSpy.Debugger.DotNet.Mono.Resources.Designer.cs">
-      <AutoGen>True</AutoGen>
-      <DesignTime>True</DesignTime>
-      <DependentUpon>dnSpy.Debugger.DotNet.Mono.Resources.resx</DependentUpon>
-    </Compile>
-  </ItemGroup>
-
-  <ItemGroup>
-    <EmbeddedResource Update="Properties\dnSpy.Debugger.DotNet.Mono.Resources.resx">
-      <Generator>PublicResXFileCodeGenerator</Generator>
-      <LastGenOutput>dnSpy.Debugger.DotNet.Mono.Resources.Designer.cs</LastGenOutput>
-    </EmbeddedResource>
-  </ItemGroup>
-
-  <ItemGroup>
+    <ProjectReference Include="..\dnSpy.Debugger.DotNet.Mono.Core\dnSpy.Debugger.DotNet.Mono.Core.csproj" />
     <ProjectReference Include="..\..\..\dnSpy\dnSpy.Contracts.Debugger.DotNet.Mono\dnSpy.Contracts.Debugger.DotNet.Mono.csproj" />
     <ProjectReference Include="..\..\..\dnSpy\dnSpy.Contracts.Debugger.DotNet\dnSpy.Contracts.Debugger.DotNet.csproj" />
     <ProjectReference Include="..\..\..\dnSpy\dnSpy.Contracts.Debugger\dnSpy.Contracts.Debugger.csproj" />
     <ProjectReference Include="..\..\..\dnSpy\dnSpy.Contracts.DnSpy\dnSpy.Contracts.DnSpy.csproj" />
     <ProjectReference Include="..\..\..\dnSpy\dnSpy.Contracts.Logic\dnSpy.Contracts.Logic.csproj" />
     <ProjectReference Include="..\dnSpy.Debugger.DotNet.Metadata\dnSpy.Debugger.DotNet.Metadata.csproj" />
-    <ProjectReference Include="..\Mono.Debugger.Soft\Mono.Debugger.Soft.csproj" />
   </ItemGroup>
 
 </Project>

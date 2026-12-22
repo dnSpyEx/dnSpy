@@ -94,14 +94,16 @@ namespace dnSpy.Debugger.Attach {
 			DbgArchitecture? arch = default;
 			DbgOperatingSystem? operatingSystem = default;
 
+			bool isWindows = RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
 			var process = processProvider.GetProcess(attachProgramOptions.ProcessId);
 			if (process is not null) {
 				if (attachProgramOptions.CommandLine is null)
-					commandLine = Win32CommandLineProvider.TryGetCommandLine(process.Handle);
+					commandLine = isWindows ? Win32CommandLineProvider.TryGetCommandLine(process.Handle) : UnixCommandLineProvider.TryGetCommandLine(process.Id);
 				if (attachProgramOptions.Title is null)
 					title = process.MainWindowTitle;
 				if (attachProgramOptions.Architecture is null) {
-					int bitness = ProcessUtilities.GetBitness(process.Handle);
+					// Only processes with the same bitness are returned on other OSes
+					int bitness = isWindows ? ProcessUtilities.GetBitness(process.Handle) : IntPtr.Size * 8;
 					var processArchitecture = RuntimeInformation.ProcessArchitecture;
 					switch (processArchitecture) {
 					case System.Runtime.InteropServices.Architecture.X86:

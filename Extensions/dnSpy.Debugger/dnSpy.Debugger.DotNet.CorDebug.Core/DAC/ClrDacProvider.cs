@@ -42,6 +42,20 @@ namespace dnSpy.Debugger.DotNet.CorDebug.DAC {
 			DataTarget? dataTarget = null;
 			bool failed = true;
 			try {
+#if DNSPY_COMWRAPPERS
+				dataTarget = DataTarget.AttachToProcess(pid, suspend: false);
+				var clrInfo = GetClrInfo(dataTarget, clrPath);
+				if (clrInfo is null)
+					return null;
+
+				// Use the runtime's own DAC. The overload without a path could download it.
+				var dacPath = GetDacPath(clrPath);
+				if (!File.Exists(dacPath))
+					return null;
+				// ClrMD can't read the version of libcoreclr ("Mismatched dac [...] expected: 0.0"). It's in the same
+				// directory as the runtime so it's the right one.
+				var clrRuntime = clrInfo.CreateRuntime(dacPath, ignoreMismatch: true);
+#else
 				// The timeout isn't used if Passive is used
 				dataTarget = DataTarget.AttachToProcess(pid, 0, AttachFlag.Passive);
 				var clrInfo = GetClrInfo(dataTarget, clrPath);
@@ -51,6 +65,7 @@ namespace dnSpy.Debugger.DotNet.CorDebug.DAC {
 				// Use this overload to make sure it doesn't try to download the dac file which
 				// will block this thread for several seconds or much longer.
 				var clrRuntime = clrInfo.CreateRuntime(clrInfo.LocalMatchingDac);
+#endif
 
 				var clrDac = new ClrDacImpl(dataTarget, clrRuntime, clrDacDebugger);
 				failed = false;
@@ -65,12 +80,32 @@ namespace dnSpy.Debugger.DotNet.CorDebug.DAC {
 			catch (InvalidOperationException) {
 				return null;
 			}
+#if DNSPY_COMWRAPPERS
+			catch (Exception ex) when (ex is ArgumentException || ex is UnauthorizedAccessException || ex is NotSupportedException || ex is DllNotFoundException) {
+				// The process can't be read (eg. it isn't allowed) or the DAC can't be loaded
+				return null;
+			}
+#endif
 			finally {
 				if (failed)
 					dataTarget?.Dispose();
 			}
 		}
 
+#if DNSPY_COMWRAPPERS
+		static string GetDacPath(string clrPath) {
+			var name = OperatingSystem.IsWindows() ? "mscordaccore.dll" : OperatingSystem.IsMacOS() ? "libmscordaccore.dylib" : "libmscordaccore.so";
+			return Path.Combine(Path.GetDirectoryName(clrPath)!, name);
+		}
+
+		static ClrInfo? GetClrInfo(DataTarget dt, string clrPath) {
+			foreach (var clrInfo in dt.ClrVersions) {
+				if (StringComparer.Ordinal.Equals(Path.GetFileName(clrInfo.ModuleInfo.FileName), Path.GetFileName(clrPath)))
+					return clrInfo;
+			}
+			return null;
+		}
+#else
 		static ClrInfo? GetClrInfo(DataTarget dt, string clrPath) {
 			foreach (var clrInfo in dt.ClrVersions) {
 				if (!StringComparer.OrdinalIgnoreCase.Equals(clrInfo.ModuleInfo.FileName, clrPath))
@@ -82,5 +117,6 @@ namespace dnSpy.Debugger.DotNet.CorDebug.DAC {
 			}
 			return null;
 		}
+#endif
 	}
 }

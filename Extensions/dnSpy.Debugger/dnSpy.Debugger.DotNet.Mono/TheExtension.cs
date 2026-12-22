@@ -19,7 +19,11 @@
 
 using System.Collections.Generic;
 using dnSpy.Contracts.Extension;
+using dnSpy.Debugger.DotNet.Mono.Impl;
 using dnSpy.Debugger.DotNet.Mono.Properties;
+
+// The Mono engine is exported by dnSpy.Debugger.DotNet.Mono.Core so hosts without a UI can use it
+[assembly: ExtensionPartsAssembly(typeof(DbgEngineImpl))]
 
 namespace dnSpy.Debugger.DotNet.Mono {
 	[ExportExtension]

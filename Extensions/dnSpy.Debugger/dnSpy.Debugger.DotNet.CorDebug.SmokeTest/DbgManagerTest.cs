@@ -21,7 +21,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
-using dnSpy.Composition;
 using dnSpy.Contracts.Debugger;
 using dnSpy.Contracts.Debugger.Breakpoints.Code;
 using dnSpy.Contracts.Debugger.DotNet.Code;
@@ -45,18 +44,7 @@ namespace dnSpy.Debugger.DotNet.CorDebug.SmokeTest {
 		}
 
 		public void Run() {
-			var options = new MefHostOptions {
-				LoadExtensions = false,
-				UseCache = false,
-				ReadSettings = false,
-			};
-			options.Assemblies.Add(typeof(dnSpy.Contracts.Documents.IDsDocumentService).Assembly);
-			options.Assemblies.Add(typeof(dnSpy.Decompiler.ILSpy.Core.Properties.dnSpy_Decompiler_ILSpy_Core_Resources).Assembly);
-			options.Assemblies.Add(typeof(dnSpy.Debugger.Properties.dnSpy_Debugger_Resources).Assembly);
-			options.Assemblies.Add(typeof(dnSpy.Debugger.DotNet.Properties.dnSpy_Debugger_DotNet_Resources).Assembly);
-			options.Assemblies.Add(typeof(dndbg.Engine.DnDebugger).Assembly);
-			var mefHost = new MefHost(options);
-			var exportProvider = mefHost.CreateExportProvider();
+			var exportProvider = TestHost.ExportProvider;
 			var dbgManager = exportProvider.GetExportedValue<DbgManager>();
 			check("DbgManager is composed without a UI", dbgManager is not null);
 			if (dbgManager is null)
@@ -103,6 +91,9 @@ namespace dnSpy.Debugger.DotNet.CorDebug.SmokeTest {
 			};
 			// Resume when the breakpoint pauses the process
 			dbgManager.ProcessPaused += (s, e) => {
+				// DbgSessionTest uses the same DbgManager
+				if (exited.IsSet)
+					return;
 				Add("ProcessPaused");
 				dbgManager.RunAll();
 			};
@@ -153,6 +144,7 @@ namespace dnSpy.Debugger.DotNet.CorDebug.SmokeTest {
 				Console.WriteLine($"  {events.Count} message(s): " + string.Join(", ", events.GroupBy(a => a).Select(a => $"{a.Key} x{a.Count()}")));
 			if (dbgManager.IsDebugging)
 				dbgManager.StopDebuggingAll();
+			breakpointsService.Clear();
 		}
 	}
 }

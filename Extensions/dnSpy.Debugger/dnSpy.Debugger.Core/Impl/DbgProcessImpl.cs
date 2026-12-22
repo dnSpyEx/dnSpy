@@ -217,6 +217,11 @@ namespace dnSpy.Debugger.Impl {
 			}
 		}
 
+		DbgEngine? GetEngine() {
+			lock (lockObj)
+				return engineInfos.FirstOrDefault().Engine;
+		}
+
 		internal DbgEngine? TryGetEngine(DbgRuntime? runtime) {
 			lock (lockObj) {
 				foreach (var info in engineInfos) {
@@ -313,6 +318,11 @@ namespace dnSpy.Debugger.Impl {
 				Clear(dest, size);
 				return;
 			}
+			if (!processAccess.CanAccessMemory) {
+				if (GetEngine() is not DbgEngine engine || !engine.TryReadMemory(this, address, destination, size))
+					Clear(dest, size);
+				return;
+			}
 
 			ulong endAddr = Bitness == 32 ? (ulong)uint.MaxValue + 1 : 0UL;
 			uint count = (uint)size;
@@ -360,6 +370,10 @@ namespace dnSpy.Debugger.Impl {
 			var src = (byte*)source;
 			if (processAccess.IsClosed || (Bitness == 32 && address > uint.MaxValue))
 				return;
+			if (!processAccess.CanAccessMemory) {
+				GetEngine()?.TryWriteMemory(this, address, source, size);
+				return;
+			}
 
 			ulong endAddr = Bitness == 32 ? (ulong)uint.MaxValue + 1 : 0UL;
 			uint count = (uint)size;

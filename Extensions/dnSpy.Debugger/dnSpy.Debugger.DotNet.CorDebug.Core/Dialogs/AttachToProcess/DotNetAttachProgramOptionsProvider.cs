@@ -20,6 +20,8 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
+using System.Runtime.InteropServices;
 using dndbg.Engine;
 using dnSpy.Contracts.Debugger;
 using dnSpy.Contracts.Debugger.Attach;
@@ -65,9 +67,18 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Dialogs.AttachToProcess {
 		public DotNetAttachProgramOptions(int pid, string? clrModuleVersion, string? coreCLRFilename) {
 			ProcessId = pid;
 			RuntimeId = new DotNetRuntimeId(clrModuleVersion);
-			RuntimeName = "CoreCLR " + clrModuleVersion;
+			RuntimeName = "CoreCLR " + GetDisplayVersion(clrModuleVersion, coreCLRFilename);
 			this.clrModuleVersion = clrModuleVersion;
 			this.coreCLRFilename = coreCLRFilename;
+		}
+
+		// dbgshim's version string isn't a version number on Linux/macOS so use the name of the runtime's directory,
+		// eg. <dotnet>/shared/Microsoft.NETCore.App/10.0.0/libcoreclr.so
+		static string? GetDisplayVersion(string? clrModuleVersion, string? coreCLRFilename) {
+			if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows) || coreCLRFilename is null)
+				return clrModuleVersion;
+			var dirName = Path.GetFileName(Path.GetDirectoryName(coreCLRFilename));
+			return !string.IsNullOrEmpty(dirName) && char.IsDigit(dirName![0]) ? dirName : null;
 		}
 
 		public override AttachToProgramOptions GetOptions() => new DotNetAttachToProgramOptions {

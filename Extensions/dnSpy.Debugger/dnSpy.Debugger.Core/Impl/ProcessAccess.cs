@@ -25,13 +25,15 @@ using Microsoft.Win32.SafeHandles;
 
 namespace dnSpy.Debugger.Impl {
 	// Reads and writes the debugged process' memory and gets its exit code. Windows uses the process handle,
-	// Linux uses /proc/<pid>/mem (the debugger starts the process so it's allowed to read it). macOS isn't supported
-	// yet, reads return zeroes. Linux/macOS get the exit code with waitid(), it's only known if the debugger
+	// Linux uses /proc/<pid>/mem (the debugger starts the process so it's allowed to read it). The engine is used if the
+	// memory can't be accessed (macOS), see DbgEngine.TryReadMemory(). Linux/macOS get the exit code with waitid(), it's only known if the debugger
 	// started the process (it's a child process).
 	abstract class ProcessAccess : IDisposable {
 		public abstract int Bitness { get; }
 		public abstract bool IsClosed { get; }
 
+		// false if Read() and Write() always fail
+		public abstract bool CanAccessMemory { get; }
 		// Reads or writes len bytes in one page, returns false if it failed
 		public abstract unsafe bool Read(ulong address, byte* destination, int len);
 		public abstract unsafe void Write(ulong address, byte* source, int len);
@@ -54,6 +56,7 @@ namespace dnSpy.Debugger.Impl {
 
 		public override int Bitness { get; }
 		public override bool IsClosed => hProcess.IsClosed;
+		public override bool CanAccessMemory => true;
 
 		public WindowsProcessAccess(int pid) {
 			const int dwDesiredAccess = NativeMethods.PROCESS_VM_OPERATION | NativeMethods.PROCESS_VM_READ |
@@ -92,6 +95,7 @@ namespace dnSpy.Debugger.Impl {
 		// Only processes with the same bitness can be debugged
 		public override int Bitness => IntPtr.Size * 8;
 		public override bool IsClosed => closed;
+		public override bool CanAccessMemory => GetHandle(ref readHandle, System.IO.FileAccess.Read) is not null;
 
 		public UnixProcessAccess(int pid) {
 			this.pid = pid;

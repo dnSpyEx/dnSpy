@@ -45,7 +45,8 @@
 
   <ItemGroup>
     <PackageReference Include="Iced" Version="$(IcedVersion)" />
-    <PackageReference Include="Microsoft.Diagnostics.Runtime" Version="$(MSDiagRuntimeVersion)" />
+    <PackageReference Include="Microsoft.Diagnostics.Runtime" Version="$(MSDiagRuntimeVersion)" Condition=" '$(TargetFramework)' != '$(DnSpyCrossPlatformTfm)' " />
+    <PackageReference Include="Microsoft.Diagnostics.Runtime" Version="$(MSDiagRuntimeVersionCrossPlatform)" Condition=" '$(TargetFramework)' == '$(DnSpyCrossPlatformTfm)' " />
     <PackageReference Include="Microsoft.Diagnostics.DbgShim" Version="$(DbgShimVersion)" />
     <PackageReference Include="System.ComponentModel.Composition" Version="$(DotNetPackageVersion)" />
   </ItemGroup>

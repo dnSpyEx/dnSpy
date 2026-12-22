@@ -19,7 +19,11 @@
 
 using System;
 using System.Runtime.InteropServices;
+#if DNSPY_COMWRAPPERS
+using System.Runtime.InteropServices.Marshalling;
+#else
 using System.Security;
+#endif
 
 #pragma warning disable CS0108 // Member hides inherited member; missing new keyword
 #pragma warning disable CS0649
@@ -40,9 +44,13 @@ namespace dnSpy.Debugger.DotNet.Metadata.Impl.COMD {
 		public IntPtr rOS;
 		public uint ulOS;
 	}
-	[Guid("EE62470B-E94B-424e-9B7C-2F00C9249F93"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown), ComImport]
-	[SuppressUnmanagedCodeSecurity]
-	interface IMetaDataAssemblyImport {
+	[Guid("EE62470B-E94B-424e-9B7C-2F00C9249F93")]
+#if DNSPY_COMWRAPPERS
+	[GeneratedComInterface(StringMarshalling = StringMarshalling.Utf16)]
+#else
+	[InterfaceType(ComInterfaceType.InterfaceIsIUnknown), ComImport, SuppressUnmanagedCodeSecurity]
+#endif
+	partial interface IMetaDataAssemblyImport {
 		[PreserveSig]
 		int GetAssemblyProps(uint mda, IntPtr ppbPublicKey, IntPtr pcbPublicKey, IntPtr pulHashAlgId, IntPtr szName, uint cchName, IntPtr pchName, IntPtr pMetaData, IntPtr pdwAssemblyFlags);
 		[PreserveSig]
@@ -72,9 +80,13 @@ namespace dnSpy.Debugger.DotNet.Metadata.Impl.COMD {
 		[PreserveSig]
 		int FindAssembliesByName([MarshalAs(UnmanagedType.LPWStr)] string szAppBase, [MarshalAs(UnmanagedType.LPWStr)] string szPrivateBin, [MarshalAs(UnmanagedType.LPWStr)] string szAssemblyName, IntPtr ppIUnk, uint cMax, IntPtr pcAssemblies);
 	}
-	[Guid("FCE5EFA0-8BBA-4f8e-A036-8F2022B08466"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown), ComImport]
-	[SuppressUnmanagedCodeSecurity]
-	interface IMetaDataImport2 {
+	[Guid("FCE5EFA0-8BBA-4f8e-A036-8F2022B08466")]
+#if DNSPY_COMWRAPPERS
+	[GeneratedComInterface(StringMarshalling = StringMarshalling.Utf16)]
+#else
+	[InterfaceType(ComInterfaceType.InterfaceIsIUnknown), ComImport, SuppressUnmanagedCodeSecurity]
+#endif
+	partial interface IMetaDataImport2 {
 		[PreserveSig]
 		int CloseEnum(IntPtr hEnum);
 		[PreserveSig]
@@ -85,44 +97,44 @@ namespace dnSpy.Debugger.DotNet.Metadata.Impl.COMD {
 		int EnumTypeDefs(ref IntPtr phEnum, IntPtr rTypeDefs, uint cMax, out uint pcTypeDefs);
 		[PreserveSig]
 		int EnumInterfaceImpls(ref IntPtr phEnum, uint td, IntPtr rImpls, uint cMax, out uint pcImpls);
-		void EnumTypeRefs(ref IntPtr phEnum, uint[] rTypeRefs, uint cMax, ref uint pcTypeRefs);
-		void FindTypeDefByName([In, MarshalAs(UnmanagedType.LPWStr)] string szTypeDef, [In] uint tkEnclosingClass, [Out] out uint ptd);
+		void EnumTypeRefs(ref IntPtr phEnum, [Out, MarshalAs(UnmanagedType.LPArray, SizeParamIndex = 2)] uint[] rTypeRefs, uint cMax, ref uint pcTypeRefs);
+		void FindTypeDefByName([MarshalAs(UnmanagedType.LPWStr)] string szTypeDef, uint tkEnclosingClass, out uint ptd);
 		[PreserveSig]
-		int GetScopeProps([Out] IntPtr szName, [In] uint cchName, IntPtr pchName, IntPtr pmvid);
-		void GetModuleFromScope([Out] out uint pmd);
+		int GetScopeProps(IntPtr szName, uint cchName, IntPtr pchName, IntPtr pmvid);
+		void GetModuleFromScope(out uint pmd);
 		[PreserveSig]
-		int GetTypeDefProps([In] uint td, [In] IntPtr szTypeDef, [In] uint cchTypeDef, IntPtr pchTypeDef, IntPtr pdwTypeDefFlags, IntPtr ptkExtends);
+		int GetTypeDefProps(uint td, IntPtr szTypeDef, uint cchTypeDef, IntPtr pchTypeDef, IntPtr pdwTypeDefFlags, IntPtr ptkExtends);
 		[PreserveSig]
 		int GetInterfaceImplProps(uint iiImpl, IntPtr pClass, IntPtr ptkIface);
 		[PreserveSig]
-		int GetTypeRefProps([In] uint tr, IntPtr ptkResolutionScope, IntPtr szName, uint cchName, IntPtr pchName);
-		void ResolveTypeRef(uint tr, ref Guid riid, [MarshalAs(UnmanagedType.IUnknown)] out object ppIScope, out uint ptd);
-		void EnumMembers([In, Out] ref IntPtr phEnum, [In] uint cl, [Out] uint[] rMembers, [In] uint cMax, [Out] out uint pcTokens);
-		void EnumMembersWithName([In, Out] ref IntPtr phEnum, [In] uint cl, [In] [MarshalAs(UnmanagedType.LPWStr)] string szName, [Out] uint[] rMembers, [In] uint cMax, [Out] out uint pcTokens);
+		int GetTypeRefProps(uint tr, IntPtr ptkResolutionScope, IntPtr szName, uint cchName, IntPtr pchName);
+		void ResolveTypeRef(uint tr, ref Guid riid, out IntPtr ppIScope, out uint ptd);
+		void EnumMembers(ref IntPtr phEnum, uint cl, [Out, MarshalAs(UnmanagedType.LPArray, SizeParamIndex = 3)] uint[] rMembers, uint cMax, out uint pcTokens);
+		void EnumMembersWithName(ref IntPtr phEnum, uint cl, [MarshalAs(UnmanagedType.LPWStr)] string szName, [Out, MarshalAs(UnmanagedType.LPArray, SizeParamIndex = 4)] uint[] rMembers, uint cMax, out uint pcTokens);
 		[PreserveSig]
-		int EnumMethods([In, Out] ref IntPtr phEnum, [In] uint cl, [Out] IntPtr rMethods, [In] uint cMax, [Out] out uint pcTokens);
-		void EnumMethodsWithName([In, Out] ref IntPtr phEnum, [In] uint cl, [In] [MarshalAs(UnmanagedType.LPWStr)] string szName, uint[] rMethods, [In] uint cMax, [Out] out uint pcTokens);
+		int EnumMethods(ref IntPtr phEnum, uint cl, IntPtr rMethods, uint cMax, out uint pcTokens);
+		void EnumMethodsWithName(ref IntPtr phEnum, uint cl, [MarshalAs(UnmanagedType.LPWStr)] string szName, [Out, MarshalAs(UnmanagedType.LPArray, SizeParamIndex = 4)] uint[] rMethods, uint cMax, out uint pcTokens);
 		[PreserveSig]
-		int EnumFields([In, Out] ref IntPtr phEnum, [In] uint cl, [Out] IntPtr rFields, [In] uint cMax, [Out] out uint pcTokens);
-		void EnumFieldsWithName([In, Out] ref IntPtr phEnum, [In] uint cl, [In] [MarshalAs(UnmanagedType.LPWStr)] string szName, [Out] uint[] rFields, [In] uint cMax, [Out] out uint pcTokens);
+		int EnumFields(ref IntPtr phEnum, uint cl, IntPtr rFields, uint cMax, out uint pcTokens);
+		void EnumFieldsWithName(ref IntPtr phEnum, uint cl, [MarshalAs(UnmanagedType.LPWStr)] string szName, [Out, MarshalAs(UnmanagedType.LPArray, SizeParamIndex = 4)] uint[] rFields, uint cMax, out uint pcTokens);
 		[PreserveSig]
-		int EnumParams([In, Out] ref IntPtr phEnum, [In] uint mb, [Out] IntPtr rParams, [In] uint cMax, [Out] out uint pcTokens);
-		void EnumMemberRefs([In, Out] ref IntPtr phEnum, [In] uint tkParent, [Out] uint[] rMemberRefs, [In] uint cMax, [Out] out uint pcTokens);
+		int EnumParams(ref IntPtr phEnum, uint mb, IntPtr rParams, uint cMax, out uint pcTokens);
+		void EnumMemberRefs(ref IntPtr phEnum, uint tkParent, [Out, MarshalAs(UnmanagedType.LPArray, SizeParamIndex = 3)] uint[] rMemberRefs, uint cMax, out uint pcTokens);
 		[PreserveSig]
 		int EnumMethodImpls(ref IntPtr phEnum, uint td, IntPtr rMethodBody, IntPtr rMethodDecl, uint cMax, out uint pcTokens);
 		[PreserveSig]
 		int EnumPermissionSets(ref IntPtr phEnum, uint tk, uint dwActions, IntPtr rPermission, uint cMax, out uint pcTokens);
-		void FindMember([In] uint td, [In] [MarshalAs(UnmanagedType.LPWStr)] string szName, [In] IntPtr pvSigBlob, [In] uint cbSigBlob, [Out] out uint pmb);
+		void FindMember(uint td, [MarshalAs(UnmanagedType.LPWStr)] string szName, IntPtr pvSigBlob, uint cbSigBlob, out uint pmb);
 		[PreserveSig]
-		int FindMethod([In] uint td, [In] [MarshalAs(UnmanagedType.LPWStr)] string szName, [In] IntPtr pvSigBlob, [In] uint cbSigBlob, [Out] out uint pmb);
-		void FindField([In] uint td, [In] [MarshalAs(UnmanagedType.LPWStr)] string szName, [In] IntPtr pvSigBlob, [In] uint cbSigBlob, [Out] out uint pmb);
-		void FindMemberRef([In] uint td, [In] [MarshalAs(UnmanagedType.LPWStr)] string szName, [In] IntPtr pvSigBlob, [In] uint cbSigBlob, [Out] out uint pmr);
+		int FindMethod(uint td, [MarshalAs(UnmanagedType.LPWStr)] string szName, IntPtr pvSigBlob, uint cbSigBlob, out uint pmb);
+		void FindField(uint td, [MarshalAs(UnmanagedType.LPWStr)] string szName, IntPtr pvSigBlob, uint cbSigBlob, out uint pmb);
+		void FindMemberRef(uint td, [MarshalAs(UnmanagedType.LPWStr)] string szName, IntPtr pvSigBlob, uint cbSigBlob, out uint pmr);
 		[PreserveSig]
-		int GetMethodProps(uint mb, IntPtr pClass, [In] IntPtr szMethod, uint cchMethod, IntPtr pchMethod, IntPtr pdwAttr, IntPtr ppvSigBlob, IntPtr pcbSigBlob, IntPtr pulCodeRVA, IntPtr pdwImplFlags);
+		int GetMethodProps(uint mb, IntPtr pClass, IntPtr szMethod, uint cchMethod, IntPtr pchMethod, IntPtr pdwAttr, IntPtr ppvSigBlob, IntPtr pcbSigBlob, IntPtr pulCodeRVA, IntPtr pdwImplFlags);
 		[PreserveSig]
 		int GetMemberRefProps(uint mr, IntPtr ptk, IntPtr szMember, uint cchMember, IntPtr pchMember, IntPtr ppvSigBlob, IntPtr pbSig);
 		[PreserveSig]
-		int EnumProperties([In, Out] ref IntPtr phEnum, [In] uint td, [Out] IntPtr rProperties, [In] uint cMax, [Out] out uint pcProperties);
+		int EnumProperties(ref IntPtr phEnum, uint td, IntPtr rProperties, uint cMax, out uint pcProperties);
 		[PreserveSig]
 		int EnumEvents(ref IntPtr phEnum, uint td, IntPtr rEvents, uint cMax, out uint pcEvents);
 		[PreserveSig]
@@ -130,70 +142,71 @@ namespace dnSpy.Debugger.DotNet.Metadata.Impl.COMD {
 		[PreserveSig]
 		int EnumMethodSemantics(ref IntPtr phEnum, uint mb, IntPtr rEventProp, uint cMax, out uint pcEventProp);
 		[PreserveSig]
-		int GetMethodSemantics([In] uint mb, [In] uint tkEventProp, [Out] out uint pdwSemanticsFlags);
+		int GetMethodSemantics(uint mb, uint tkEventProp, out uint pdwSemanticsFlags);
 		[PreserveSig]
-		int GetClassLayout([In] uint td, IntPtr pdwPackSize, [Out] [MarshalAs(UnmanagedType.LPArray)] COR_FIELD_OFFSET[]? rFieldOffset, [In] int cMax, IntPtr pcFieldOffset, IntPtr pulClassSize);
+		int GetClassLayout(uint td, IntPtr pdwPackSize, [Out, MarshalAs(UnmanagedType.LPArray, SizeParamIndex = 3)] COR_FIELD_OFFSET[]? rFieldOffset, int cMax, IntPtr pcFieldOffset, IntPtr pulClassSize);
 		[PreserveSig]
-		int GetFieldMarshal([In] uint tk, [Out] out IntPtr ppvNativeType, [Out] out uint pcbNativeType);
+		int GetFieldMarshal(uint tk, out IntPtr ppvNativeType, out uint pcbNativeType);
 		[PreserveSig]
 		int GetRVA(uint tk, out uint pulCodeRVA, IntPtr pdwImplFlags);
 		[PreserveSig]
-		int GetPermissionSetProps([In] uint pm, IntPtr pdwAction, IntPtr ppvPermission, IntPtr pcbPermission);
+		int GetPermissionSetProps(uint pm, IntPtr pdwAction, IntPtr ppvPermission, IntPtr pcbPermission);
 		[PreserveSig]
-		int GetSigFromToken([In] uint mdSig, [Out] out IntPtr ppvSig, [Out] out uint pcbSig);
+		int GetSigFromToken(uint mdSig, out IntPtr ppvSig, out uint pcbSig);
 		[PreserveSig]
-		int GetModuleRefProps([In] uint mur, [Out] IntPtr szName, [In] uint cchName, [Out] out uint pchName);
-		void EnumModuleRefs([In, Out] ref IntPtr phEnum, [Out] uint[] rModuleRefs, [In] uint cmax, [Out] out uint pcModuleRefs);
+		int GetModuleRefProps(uint mur, IntPtr szName, uint cchName, out uint pchName);
+		void EnumModuleRefs(ref IntPtr phEnum, [Out, MarshalAs(UnmanagedType.LPArray, SizeParamIndex = 2)] uint[] rModuleRefs, uint cmax, out uint pcModuleRefs);
 		[PreserveSig]
-		int GetTypeSpecFromToken([In] uint typespec, [Out] out IntPtr ppvSig, [Out] out uint pcbSig);
+		int GetTypeSpecFromToken(uint typespec, out IntPtr ppvSig, out uint pcbSig);
 		[PreserveSig]
-		int GetNameFromToken([In] uint tk, [Out] out IntPtr pszUtf8NamePtr);
-		void EnumUnresolvedMethods([In, Out] ref IntPtr phEnum, [Out] uint[] rMethods, [In] uint cMax, [Out] out uint pcTokens);
+		int GetNameFromToken(uint tk, out IntPtr pszUtf8NamePtr);
+		void EnumUnresolvedMethods(ref IntPtr phEnum, [Out, MarshalAs(UnmanagedType.LPArray, SizeParamIndex = 2)] uint[] rMethods, uint cMax, out uint pcTokens);
 		[PreserveSig]
-		int GetUserString([In] uint stk, [Out] IntPtr szString, [In] uint cchString, [Out] out uint pchString);
+		int GetUserString(uint stk, IntPtr szString, uint cchString, out uint pchString);
 		[PreserveSig]
 		int GetPinvokeMap(uint tk, IntPtr pdwMappingFlags, IntPtr szImportName, uint cchImportName, IntPtr pchImportName, IntPtr pmrImportDLL);
-		void EnumSignatures([In, Out] ref IntPtr phEnum, [Out] uint[] rSignatures, [In] uint cmax, [Out] out uint pcSignatures);
-		void EnumTypeSpecs([In, Out] ref IntPtr phEnum, [Out] uint[] rTypeSpecs, [In] uint cmax, [Out] out uint pcTypeSpecs);
-		void EnumUserStrings([In, Out] ref IntPtr phEnum, [Out] uint[] rStrings, [In] uint cmax, [Out] out uint pcStrings);
-		void GetParamForMethodIndex([In] uint md, [In] uint ulParamSeq, [Out] out uint ppd);
+		void EnumSignatures(ref IntPtr phEnum, [Out, MarshalAs(UnmanagedType.LPArray, SizeParamIndex = 2)] uint[] rSignatures, uint cmax, out uint pcSignatures);
+		void EnumTypeSpecs(ref IntPtr phEnum, [Out, MarshalAs(UnmanagedType.LPArray, SizeParamIndex = 2)] uint[] rTypeSpecs, uint cmax, out uint pcTypeSpecs);
+		void EnumUserStrings(ref IntPtr phEnum, [Out, MarshalAs(UnmanagedType.LPArray, SizeParamIndex = 2)] uint[] rStrings, uint cmax, out uint pcStrings);
+		void GetParamForMethodIndex(uint md, uint ulParamSeq, out uint ppd);
 		[PreserveSig]
-		int EnumCustomAttributes([In, Out] ref IntPtr phEnum, [In] uint tk, [In] uint tkType, IntPtr rCustomAttributes, [In] uint cMax, [Out] out uint pcCustomAttributes);
+		int EnumCustomAttributes(ref IntPtr phEnum, uint tk, uint tkType, IntPtr rCustomAttributes, uint cMax, out uint pcCustomAttributes);
 		[PreserveSig]
-		int GetCustomAttributeProps([In] uint cv, [Out] IntPtr ptkObj, [Out] out uint ptkType, [Out] out IntPtr ppBlob, [Out] out uint pcbSize);
-		void FindTypeRef([In] uint tkResolutionScope, [In] [MarshalAs(UnmanagedType.LPWStr)] string szName, [Out] out uint ptr);
-		void GetMemberProps(uint mb, out uint pClass, IntPtr szMember, uint cchMember, out uint pchMember, out uint pdwAttr, [Out] out IntPtr ppvSigBlob, [Out] out uint pcbSigBlob, [Out] out uint pulCodeRVA, [Out] out uint pdwImplFlags, [Out] out uint pdwCPlusTypeFlag, [Out] out IntPtr ppValue, [Out] out uint pcchValue);
+		int GetCustomAttributeProps(uint cv, IntPtr ptkObj, out uint ptkType, out IntPtr ppBlob, out uint pcbSize);
+		void FindTypeRef(uint tkResolutionScope, [MarshalAs(UnmanagedType.LPWStr)] string szName, out uint ptr);
+		void GetMemberProps(uint mb, out uint pClass, IntPtr szMember, uint cchMember, out uint pchMember, out uint pdwAttr, out IntPtr ppvSigBlob, out uint pcbSigBlob, out uint pulCodeRVA, out uint pdwImplFlags, out uint pdwCPlusTypeFlag, out IntPtr ppValue, out uint pcchValue);
 		[PreserveSig]
-		int GetFieldProps(uint mb, IntPtr pClass, IntPtr szField, uint cchField, IntPtr pchField, IntPtr pdwAttr, [Out] IntPtr ppvSigBlob, [Out] IntPtr pcbSigBlob, [Out] IntPtr pdwCPlusTypeFlag, [Out] IntPtr ppValue, [Out] IntPtr pcchValue);
+		int GetFieldProps(uint mb, IntPtr pClass, IntPtr szField, uint cchField, IntPtr pchField, IntPtr pdwAttr, IntPtr ppvSigBlob, IntPtr pcbSigBlob, IntPtr pdwCPlusTypeFlag, IntPtr ppValue, IntPtr pcchValue);
 		[PreserveSig]
 		int GetPropertyProps(uint prop, IntPtr pClass, IntPtr szProperty, uint cchProperty, IntPtr pchProperty, IntPtr pdwPropFlags, IntPtr ppvSig, IntPtr pbSig, IntPtr pdwCPlusTypeFlag, IntPtr ppDefaultValue, IntPtr pcchDefaultValue, IntPtr pmdSetter, IntPtr pmdGetter, IntPtr rmdOtherMethod, uint cMax, IntPtr pcOtherMethod);
 		[PreserveSig]
-		int GetParamProps([In] uint tk, IntPtr pmd, IntPtr pulSequence, IntPtr szName, uint cchName, IntPtr pchName, IntPtr pdwAttr, IntPtr pdwCPlusTypeFlag, IntPtr ppValue, IntPtr pcchValue);
+		int GetParamProps(uint tk, IntPtr pmd, IntPtr pulSequence, IntPtr szName, uint cchName, IntPtr pchName, IntPtr pdwAttr, IntPtr pdwCPlusTypeFlag, IntPtr ppValue, IntPtr pcchValue);
 		[PreserveSig]
-		int GetCustomAttributeByName([In] uint tkObj, [In] [MarshalAs(UnmanagedType.LPWStr)] string szName, IntPtr ppData, IntPtr pcbData);
+		int GetCustomAttributeByName(uint tkObj, [MarshalAs(UnmanagedType.LPWStr)] string szName, IntPtr ppData, IntPtr pcbData);
 		[PreserveSig]
-		bool IsValidToken([In] uint tk);
+		[return: MarshalAs(UnmanagedType.Bool)]
+		bool IsValidToken(uint tk);
 		[PreserveSig]
-		int GetNestedClassProps([In] uint tdNestedClass, out uint ptdEnclosingClass);
-		void GetNativeCallConvFromSig([In] IntPtr pvSig, [In] uint cbSig, [Out] out uint pCallConv);
+		int GetNestedClassProps(uint tdNestedClass, out uint ptdEnclosingClass);
+		void GetNativeCallConvFromSig(IntPtr pvSig, uint cbSig, out uint pCallConv);
 		[PreserveSig]
-		int IsGlobal([In] uint pd, [Out] out int pbGlobal);
+		int IsGlobal(uint pd, out int pbGlobal);
 
 		[PreserveSig]
-		int EnumGenericParams([In] [Out] ref IntPtr phEnum, [In] uint tk, [Out] IntPtr rGenericParams, [In] uint cMax, out uint pcGenericParams);
+		int EnumGenericParams(ref IntPtr phEnum, uint tk, IntPtr rGenericParams, uint cMax, out uint pcGenericParams);
 		[PreserveSig]
-		int GetGenericParamProps([In] uint gp, IntPtr pulParamSeq, IntPtr pdwParamFlags, IntPtr ptOwner, IntPtr reserved, IntPtr wzname, uint cchName, IntPtr pchName);
+		int GetGenericParamProps(uint gp, IntPtr pulParamSeq, IntPtr pdwParamFlags, IntPtr ptOwner, IntPtr reserved, IntPtr wzname, uint cchName, IntPtr pchName);
 		[PreserveSig]
-		int GetMethodSpecProps([In] uint mi, out uint tkParent, out IntPtr ppvSigBlob, out uint pcbSigBlob);
+		int GetMethodSpecProps(uint mi, out uint tkParent, out IntPtr ppvSigBlob, out uint pcbSigBlob);
 		[PreserveSig]
-		int EnumGenericParamConstraints([In] [Out] ref IntPtr phEnum, [In] uint tk, [Out] IntPtr rGenericParamConstraints, [In] uint cMax, out uint pcGenericParamConstraints);
+		int EnumGenericParamConstraints(ref IntPtr phEnum, uint tk, IntPtr rGenericParamConstraints, uint cMax, out uint pcGenericParamConstraints);
 		[PreserveSig]
-		int GetGenericParamConstraintProps([In] uint gpc, IntPtr ptGenericParam, IntPtr ptkConstraintType);
+		int GetGenericParamConstraintProps(uint gpc, IntPtr ptGenericParam, IntPtr ptkConstraintType);
 		[PreserveSig]
 		int GetPEKind(out uint pdwPEKind, out uint pdwMachine);
 		[PreserveSig]
-		int GetVersionString([Out] IntPtr pwzBuf, [In] uint ccBufSize, out uint pccBufSize);
-		void EnumMethodSpecs([In] [Out] ref IntPtr phEnum, [In] uint tk, [Out] IntPtr rMethodSpecs, [In] uint cMax, out uint pcMethodSpecs);
+		int GetVersionString(IntPtr pwzBuf, uint ccBufSize, out uint pccBufSize);
+		void EnumMethodSpecs(ref IntPtr phEnum, uint tk, IntPtr rMethodSpecs, uint cMax, out uint pcMethodSpecs);
 	}
 }
 #pragma warning restore CS0649

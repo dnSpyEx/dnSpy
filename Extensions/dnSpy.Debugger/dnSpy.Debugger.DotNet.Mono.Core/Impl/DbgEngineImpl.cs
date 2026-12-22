@@ -92,6 +92,8 @@ namespace dnSpy.Debugger.DotNet.Mono.Impl {
 		bool isUnhandledException;
 		DbgObjectFactory? objectFactory;
 		SafeHandle? hProcess_debuggee;
+		// Linux/macOS: only the exit code of a child process can be read
+		Process? startedProcess;
 		volatile int suspendCount;
 		readonly List<PendingMessage> pendingMessages;
 		// The thrown exception. The mono debugger agent keeps it alive until Resume() is called,
@@ -304,16 +306,13 @@ namespace dnSpy.Debugger.DotNet.Mono.Impl {
 						WorkingDirectory = startMonoOptions.WorkingDirectory ?? string.Empty,
 						UseShellExecute = false,
 					};
-					if (debuggerSettings.RedirectGuiConsoleOutput && PortableExecutableFileHelpers.IsGuiApp(startMonoOptions.Filename)) {
+					if (ShouldRedirectConsoleOutput(startMonoOptions.Filename)) {
 						psi.RedirectStandardOutput = true;
 						psi.RedirectStandardError = true;
 					}
 					foreach (var kv in startMonoOptions.Environment.Environment)
 						psi.Environment[kv.Key] = kv.Value;
-					using (var process = Process.Start(psi)!) {
-						expectedPid = process.Id;
-						ReadConsoleOutput(psi, process);
-					}
+					expectedPid = StartProcess(psi);
 
 					if (startMonoOptions.BreakKind == PredefinedBreakKinds.EntryPoint)
 						breakOnEntryPointData = new BreakOnEntryPointData { Filename = Path.GetFullPath(startMonoOptions.Filename) };
@@ -339,7 +338,7 @@ namespace dnSpy.Debugger.DotNet.Mono.Impl {
 						WorkingDirectory = startUnityOptions.WorkingDirectory ?? string.Empty,
 						UseShellExecute = false,
 					};
-					if (debuggerSettings.RedirectGuiConsoleOutput && PortableExecutableFileHelpers.IsGuiApp(startUnityOptions.Filename)) {
+					if (ShouldRedirectConsoleOutput(startUnityOptions.Filename)) {
 						psi.RedirectStandardOutput = true;
 						psi.RedirectStandardError = true;
 					}
@@ -364,10 +363,7 @@ namespace dnSpy.Debugger.DotNet.Mono.Impl {
 						envVarValue += ",no-hide-debugger";
 					psi.Environment[ENV_VAR_NAME_V1] = envVarValue;
 
-					using (var process = Process.Start(psi)!) {
-						expectedPid = process.Id;
-						ReadConsoleOutput(psi, process);
-					}
+					expectedPid = StartProcess(psi);
 
 					defaultCouldNotConnectMessage = GetCouldNotConnectErrorMessage(connectionAddress, connectionPort, filename) + "\r\n\r\n" +
 						dnSpy_Debugger_DotNet_Mono_Resources.CouldNotConnectToUnityGame_MakeSureMonoDllFileIsPatched;
@@ -437,12 +433,15 @@ namespace dnSpy.Debugger.DotNet.Mono.Impl {
 
 				var ep = (IPEndPoint)vm.EndPoint;
 				var pid = NetUtils.GetProcessIdOfListener(ep.Address.MapToIPv4().GetAddressBytes(), (ushort)ep.Port);
+				if (pid is null && expectedPid != -1 && !IsWindows)
+					pid = expectedPid;
 				Debug.Assert(expectedPid == -1 || expectedPid == pid);
 				if (pid is null)
 					throw new StartException(dnSpy_Debugger_DotNet_Mono_Resources.Error_CouldNotFindDebuggedProcess);
 				vmPid = pid.Value;
 
-				hProcess_debuggee = NativeMethods.OpenProcess(NativeMethods.PROCESS_QUERY_LIMITED_INFORMATION, false, (uint)vmPid);
+				if (IsWindows)
+					hProcess_debuggee = NativeMethods.OpenProcess(NativeMethods.PROCESS_QUERY_LIMITED_INFORMATION, false, (uint)vmPid);
 
 				dbgManager.WriteMessage(string.Format(dnSpy_Debugger_DotNet_Mono_Resources.MonoDebuggerConnectionMessage, ep, vm.Version.VMVersion, $"{vm.Version.MajorVersion}.{vm.Version.MinorVersion}"));
 
@@ -502,6 +501,23 @@ namespace dnSpy.Debugger.DotNet.Mono.Impl {
 			}
 
 			public void Dispose() => streamReader.Dispose();
+		}
+
+		static bool IsWindows => RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
+
+		// Windows shows console programs in a console window. There isn't one on Linux/macOS so their output is redirected too.
+		bool ShouldRedirectConsoleOutput(string? filename) =>
+			!IsWindows || (debuggerSettings.RedirectGuiConsoleOutput && PortableExecutableFileHelpers.IsGuiApp(filename));
+
+		int StartProcess(ProcessStartInfo psi) {
+			var process = Process.Start(psi)!;
+			int pid = process.Id;
+			ReadConsoleOutput(psi, process);
+			if (IsWindows)
+				process.Dispose();
+			else
+				startedProcess = process;
+			return pid;
 		}
 
 		void ReadConsoleOutput(ProcessStartInfo psi, Process process) {
@@ -1001,7 +1017,17 @@ namespace dnSpy.Debugger.DotNet.Mono.Impl {
 		}
 
 		bool TryGetProcessExitCode(out int exitCode) {
-			if (!hProcess_debuggee!.IsClosed && !hProcess_debuggee.IsInvalid) {
+			if (startedProcess is not null) {
+				try {
+					if (startedProcess.WaitForExit(1000)) {
+						exitCode = startedProcess.ExitCode;
+						return true;
+					}
+				}
+				catch (InvalidOperationException) {
+				}
+			}
+			if (hProcess_debuggee is not null && !hProcess_debuggee.IsClosed && !hProcess_debuggee.IsInvalid) {
 				if (NativeMethods.GetExitCodeProcess(hProcess_debuggee.DangerousGetHandle(), out exitCode))
 					return true;
 			}
@@ -1490,6 +1516,7 @@ namespace dnSpy.Debugger.DotNet.Mono.Impl {
 			catch {
 			}
 			hProcess_debuggee?.Close();
+			startedProcess?.Dispose();
 			foreach (var kv in toStepper)
 				kv.Value.OnStep(new StepCompleteEventArgs(kv.Key, true, false));
 			toStepper.Clear();

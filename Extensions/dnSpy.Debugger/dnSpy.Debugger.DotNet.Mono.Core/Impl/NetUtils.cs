@@ -20,6 +20,8 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Net;
+using System.Net.Sockets;
 using System.Runtime.InteropServices;
 
 namespace dnSpy.Debugger.DotNet.Mono.Impl {
@@ -82,9 +84,24 @@ namespace dnSpy.Debugger.DotNet.Mono.Impl {
 			}
 		}
 
-		public static int GetConnectionPort() => GetConnectionPort(1024, 65535);
+		static bool IsWindows => RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
 
-		public static int GetConnectionPort(ushort min, ushort max) {
+		public static int GetConnectionPort() {
+			if (!IsWindows) {
+				// Let the OS pick a free port
+				var listener = new TcpListener(IPAddress.Loopback, 0);
+				listener.Start();
+				try {
+					return ((IPEndPoint)listener.LocalEndpoint).Port;
+				}
+				finally {
+					listener.Stop();
+				}
+			}
+			return GetConnectionPort(1024, 65535);
+		}
+
+		static int GetConnectionPort(ushort min, ushort max) {
 			int count = max - min + 1;
 			var portInUse = new HashSet<uint>();
 			foreach (var row in GetTcpRows())
@@ -101,6 +118,8 @@ namespace dnSpy.Debugger.DotNet.Mono.Impl {
 		public static int? GetProcessIdOfListener(byte[] address, ushort port) {
 			if (address.Length != 4)
 				return null;
+			if (!IsWindows)
+				return UnixNetUtils.GetProcessIdOfListener(port);
 			uint addr = ((uint)address[3] << 24) | ((uint)address[2] << 16) | ((uint)address[1] << 8) | address[0];
 			port = (ushort)((port >> 8) | (port << 8));
 			var rows = GetTcpRows();
@@ -121,6 +140,8 @@ namespace dnSpy.Debugger.DotNet.Mono.Impl {
 		public static int? GetProcessIdOfListenerLocalAddress(byte[] address, ushort port) {
 			if (address.Length != 4)
 				return null;
+			if (!IsWindows)
+				return UnixNetUtils.GetProcessIdOfListener(port);
 			uint addr = ((uint)address[3] << 24) | ((uint)address[2] << 16) | ((uint)address[1] << 8) | address[0];
 			port = (ushort)((port >> 8) | (port << 8));
 			var rows = GetTcpRows();

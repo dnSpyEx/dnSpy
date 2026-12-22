@@ -25,7 +25,6 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Classification;
 using Microsoft.CodeAnalysis.Options;
 using Microsoft.CodeAnalysis.Text;
-using Microsoft.VisualStudio.Text;
 
 namespace dnSpy.Roslyn.Text.Classification {
 	/// <summary>
@@ -35,7 +34,7 @@ namespace dnSpy.Roslyn.Text.Classification {
 		/// <summary>
 		/// Span
 		/// </summary>
-		public readonly Span Span;
+		public readonly TextSpan Span;
 
 		/// <summary>
 		/// Color
@@ -47,7 +46,7 @@ namespace dnSpy.Roslyn.Text.Classification {
 		/// </summary>
 		/// <param name="span">Span</param>
 		/// <param name="color">Color</param>
-		public ClassifierResult(Span span, object color) {
+		public ClassifierResult(TextSpan span, object color) {
 			Span = span;
 			Color = color;
 		}
@@ -95,7 +94,7 @@ namespace dnSpy.Roslyn.Text.Classification {
 					continue;
 				var color = GetClassificationType(cspan) ?? defaultColor;
 				if (color is not null)
-					yield return new ClassifierResult(Span.FromBounds(cspan.TextSpan.Start, cspan.TextSpan.End), color);
+					yield return new ClassifierResult(cspan.TextSpan, color);
 			}
 			#pragma warning restore CS0618
 		}

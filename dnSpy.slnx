@@ -35,6 +35,7 @@
   </Folder>
   <Folder Name="/dnSpy/Roslyn/">
     <Project Path="dnSpy/Roslyn/dnSpy.Roslyn.CSharp.EditorFeatures/dnSpy.Roslyn.CSharp.EditorFeatures.csproj" />
+    <Project Path="dnSpy/Roslyn/dnSpy.Roslyn.Core/dnSpy.Roslyn.Core.csproj" />
     <Project Path="dnSpy/Roslyn/dnSpy.Roslyn.CSharp.Internal/dnSpy.Roslyn.CSharp.Internal.csproj" />
     <Project Path="dnSpy/Roslyn/dnSpy.Roslyn.EditorFeatures/dnSpy.Roslyn.EditorFeatures.csproj" />
     <Project Path="dnSpy/Roslyn/dnSpy.Roslyn.Internal/dnSpy.Roslyn.Internal.csproj" />
@@ -67,6 +68,7 @@
     <Project Path="Extensions/dnSpy.Debugger/dnSpy.Debugger.DotNet.Core/dnSpy.Debugger.DotNet.Core.csproj" />
     <Project Path="Extensions/dnSpy.Debugger/dnSpy.Debugger.DotNet.Interpreter/dnSpy.Debugger.DotNet.Interpreter.csproj" />
     <Project Path="Extensions/dnSpy.Debugger/dnSpy.Debugger.DotNet.Metadata/dnSpy.Debugger.DotNet.Metadata.csproj" />
+    <Project Path="Extensions/dnSpy.Debugger/dnSpy.Debugger.DotNet.Mono.Core/dnSpy.Debugger.DotNet.Mono.Core.csproj" />
     <Project Path="Extensions/dnSpy.Debugger/dnSpy.Debugger.DotNet.Mono/dnSpy.Debugger.DotNet.Mono.csproj" />
     <Project Path="Extensions/dnSpy.Debugger/dnSpy.Debugger.DotNet/dnSpy.Debugger.DotNet.csproj" />
     <Project Path="Extensions/dnSpy.Debugger/dnSpy.Debugger/dnSpy.Debugger.csproj" />

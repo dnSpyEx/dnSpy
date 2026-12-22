@@ -14,6 +14,11 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
+  <!-- Same as dnSpy.Debugger.DotNet.CorDebug.Core: built-in COM interop only exists on Windows -->
+  <PropertyGroup Condition=" '$(TargetFramework)' == '$(DnSpyCrossPlatformTfm)' ">
+    <DefineConstants>$(DefineConstants);DNSPY_COMWRAPPERS</DefineConstants>
+  </PropertyGroup>
+
   <ItemGroup>
     <Compile Remove="Impl\ReflectionTests.cs" />
     <None Include="Impl\ReflectionTests.cs" />

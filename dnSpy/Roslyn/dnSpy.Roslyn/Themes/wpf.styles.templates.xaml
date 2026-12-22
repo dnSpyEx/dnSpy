@@ -1,7 +1,7 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:cssettings="clr-namespace:dnSpy.Roslyn.Compiler.CSharp"
                     xmlns:vbsettings="clr-namespace:dnSpy.Roslyn.Compiler.VisualBasic"
-                    xmlns:p="clr-namespace:dnSpy.Roslyn.Properties;assembly=dnSpy.Roslyn"
+                    xmlns:p="clr-namespace:dnSpy.Roslyn.Properties;assembly=dnSpy.Roslyn.Core"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <DataTemplate DataType="{x:Type cssettings:CSharpCompilerSettingsPage}">

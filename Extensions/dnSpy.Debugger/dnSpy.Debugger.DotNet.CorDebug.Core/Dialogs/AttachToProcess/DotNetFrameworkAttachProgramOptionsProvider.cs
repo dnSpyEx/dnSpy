@@ -19,6 +19,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using dnSpy.Contracts.Debugger;
 using dnSpy.Contracts.Debugger.Attach;
 using dnSpy.Debugger.DotNet.CorDebug.Impl;
@@ -33,6 +34,9 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Dialogs.AttachToProcess {
 
 	sealed class DotNetFrameworkAttachProgramOptionsProvider : AttachProgramOptionsProvider {
 		public override IEnumerable<AttachProgramOptions> Create(AttachProgramOptionsProviderContext context) {
+			// .NET Framework is Windows only
+			if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+				yield break;
 			var clsid = new Guid("9280188D-0E8E-4867-B30C-7FA83884E8DE");
 			var mh = dndbg.Engine.ComHelpers.CLRCreateInstance<DEMH.ICLRMetaHost>(clsid);
 			foreach (var process in DebuggableProcesses.GetProcesses(context.ProcessIds, context.IsValidProcess, context.CancellationToken)) {

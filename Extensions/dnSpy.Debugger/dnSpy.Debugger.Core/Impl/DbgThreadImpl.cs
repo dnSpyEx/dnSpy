@@ -18,11 +18,11 @@
 */
 
 using System;
-using System.Runtime.InteropServices;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
+using System.Runtime.InteropServices;
 using dnSpy.Contracts.Debugger;
 using dnSpy.Contracts.Debugger.CallStack;
 using dnSpy.Contracts.Debugger.Code;
@@ -209,6 +209,9 @@ namespace dnSpy.Debugger.Impl {
 		}
 
 		internal int GetExitCode() {
+			// Threads don't have an exit code on Linux/macOS. 0 is what a thread returns if nothing else sets it (Windows).
+			if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+				return 0;
 			if (hThread is not null && NativeMethods.GetExitCodeThread(hThread.DangerousGetHandle(), out int threadExitCode))
 				return threadExitCode;
 			return -1;

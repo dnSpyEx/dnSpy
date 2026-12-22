@@ -28,7 +28,6 @@ using dnSpy.Contracts.Debugger;
 using dnSpy.Contracts.Debugger.Breakpoints.Code.FilterExpressionEvaluator;
 using dnSpy.Contracts.Debugger.Text;
 using dnSpy.Contracts.Debugger.Text.DnSpy;
-using dnSpy.Contracts.Text.Classification;
 using dnSpy.Roslyn.Properties;
 using dnSpy.Roslyn.Text;
 using dnSpy.Roslyn.Text.Classification;
@@ -66,7 +65,7 @@ namespace dnSpy.Roslyn.Debugger.FilterExpressionEvaluator {
 		}
 
 		[ImportingConstructor]
-		DbgFilterExpressionEvaluatorImpl(Lazy<IThemeClassificationTypeService> themeClassificationTypeService) {
+		DbgFilterExpressionEvaluatorImpl() {
 			lockObj = new object();
 			toCompiledExpr = CreateCompiledExprDict();
 		}

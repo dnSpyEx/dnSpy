@@ -100,6 +100,15 @@ namespace dnSpy.Debugger.DotNet.Mono.Impl {
 				if (!StringComparer.OrdinalIgnoreCase.Equals(progFilesX86, progFiles) && Directory.Exists(progFilesX86))
 					yield return Path.Combine(progFilesX86, MONO_PROGRAM_FILES_DIR, MONO_PROGRAM_FILES_DIR_BIN);
 			}
+			else {
+				// GUI programs don't inherit the shell's PATH on macOS
+				if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX)) {
+					yield return "/Library/Frameworks/Mono.framework/Versions/Current/Commands";
+					yield return "/opt/homebrew/bin";
+				}
+				yield return "/usr/local/bin";
+				yield return "/usr/bin";
+			}
 		}
 	}
 }

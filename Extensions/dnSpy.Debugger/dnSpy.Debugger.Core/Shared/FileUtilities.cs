@@ -87,9 +87,36 @@ namespace dnSpy.Debugger.Shared {
 		public static int GetNativeFileBitness(string file) {
 			if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
 				return GetPeFileBitness(file);
+			return GetElfOrMachOFileBitness(file);
+		}
 
-			Debug.Fail("Unsupported OS");
-			throw new InvalidOperationException("Unsupported OS");
+		static int GetElfOrMachOFileBitness(string file) {
+			using (var f = File.OpenRead(file)) {
+				var header = new byte[5];
+				int read = 0;
+				while (read < header.Length) {
+					int count = f.Read(header, read, header.Length - read);
+					if (count == 0)
+						return -1;
+					read += count;
+				}
+				switch (((uint)header[0] << 24) | ((uint)header[1] << 16) | ((uint)header[2] << 8) | header[3]) {
+				case 0x7F454C46:// ELF, EI_CLASS
+					return header[4] == 1 ? 32 : header[4] == 2 ? 64 : -1;
+				case 0xCEFAEDFE:// Mach-O, little endian
+				case 0xFEEDFACE:
+					return 32;
+				case 0xCFFAEDFE:
+				case 0xFEEDFACF:
+				case 0xCAFEBABE:// Universal binary, macOS runs the 64-bit image
+				case 0xCAFEBABF:
+					return 64;
+				}
+				// It could be a shell script that starts the real executable (eg. /usr/bin/mono on some Linux distros)
+				if (header[0] == '#' && header[1] == '!')
+					return IntPtr.Size * 8;
+				return -1;
+			}
 		}
 
 		static int GetPeFileBitness(string file) {

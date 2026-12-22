@@ -177,6 +177,28 @@ namespace dnSpy.Contracts.Debugger.Engine {
 		/// <param name="location">New location</param>
 		/// <returns></returns>
 		public abstract bool CanSetIP(DbgThread thread, DbgCodeLocation location);
+
+		/// <summary>
+		/// Reads the debugged process' memory. It's only called if the OS doesn't let the debugger access the process'
+		/// memory (macOS). It can be called on any thread. Memory that couldn't be read must be cleared.
+		/// </summary>
+		/// <param name="process">Process</param>
+		/// <param name="address">Address in the debugged process</param>
+		/// <param name="destination">Destination address</param>
+		/// <param name="size">Number of bytes to read</param>
+		/// <returns>false if it's not supported</returns>
+		public virtual unsafe bool TryReadMemory(DbgProcess process, ulong address, void* destination, int size) => false;
+
+		/// <summary>
+		/// Writes to the debugged process' memory. It's only called if the OS doesn't let the debugger access the process'
+		/// memory (macOS). It can be called on any thread.
+		/// </summary>
+		/// <param name="process">Process</param>
+		/// <param name="address">Address in the debugged process</param>
+		/// <param name="source">Source address</param>
+		/// <param name="size">Number of bytes to write</param>
+		/// <returns>false if it's not supported</returns>
+		public virtual unsafe bool TryWriteMemory(DbgProcess process, ulong address, void* source, int size) => false;
 	}
 
 	/// <summary>

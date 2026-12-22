@@ -42,7 +42,7 @@ namespace dnSpy.Roslyn.Text.Tagging {
 				throw new ArgumentNullException(nameof(themeClassificationTypeService));
 			this.textBuffer = textBuffer ?? throw new ArgumentNullException(nameof(textBuffer));
 			defaultClassificationType = themeClassificationTypeService.GetClassificationType(TextColor.Error);
-			roslynClassificationTypes = RoslynClassificationTypes.GetClassificationTypeInstance(themeClassificationTypeService);
+			roslynClassificationTypes = RoslynClassificationTypesProvider.GetClassificationTypeInstance(themeClassificationTypeService);
 			this.roslynDocumentChangedService = roslynDocumentChangedService ?? throw new ArgumentNullException(nameof(roslynDocumentChangedService));
 			roslynDocumentChangedService.DocumentChanged += RoslynDocumentChangedService_DocumentChanged;
 		}
@@ -67,7 +67,7 @@ namespace dnSpy.Roslyn.Text.Tagging {
 			var classifier = new RoslynClassifier(asyncState.SyntaxRoot, asyncState.SemanticModel, asyncState.Workspace, roslynClassificationTypes, defaultClassificationType, cancellationToken);
 			foreach (var span in spans) {
 				foreach (var info in classifier.GetColors(span.Span.ToTextSpan()))
-					yield return new TagSpan<IClassificationTag>(new SnapshotSpan(snapshot, info.Span), new ClassificationTag((IClassificationType)info.Color));
+					yield return new TagSpan<IClassificationTag>(new SnapshotSpan(snapshot, info.Span.Start, info.Span.Length), new ClassificationTag((IClassificationType)info.Color));
 			}
 		}
 
@@ -86,7 +86,7 @@ namespace dnSpy.Roslyn.Text.Tagging {
 			state.UserAsyncState.TagsList.Clear();
 			foreach (var span in spans) {
 				foreach (var info in classifier.GetColors(span.Span.ToTextSpan()))
-					state.UserAsyncState.TagsList.Add(new TagSpan<IClassificationTag>(new SnapshotSpan(snapshot, info.Span), new ClassificationTag((IClassificationType)info.Color)));
+					state.UserAsyncState.TagsList.Add(new TagSpan<IClassificationTag>(new SnapshotSpan(snapshot, info.Span.Start, info.Span.Length), new ClassificationTag((IClassificationType)info.Color)));
 				if (state.UserAsyncState.TagsList.Count != 0) {
 					state.AddResult(new TagsResult(span, state.UserAsyncState.TagsList.ToArray()));
 					state.UserAsyncState.TagsList.Clear();

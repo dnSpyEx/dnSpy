@@ -14,6 +14,8 @@
     <AssemblyOriginatorKeyFile>..\..\..\dnSpy.snk</AssemblyOriginatorKeyFile>
     <Nullable>enable</Nullable>
     <OutputType>Exe</OutputType>
+    <!-- EvalDebuggee also has a Main() -->
+    <StartupObject>dnSpy.Debugger.DotNet.CorDebug.SmokeTest.Program</StartupObject>
     <IsPackable>false</IsPackable>
     <!-- The debuggee method that has a breakpoint must exist in the IL -->
     <Optimize>false</Optimize>
@@ -24,8 +26,15 @@
     <!-- The engine composed with the headless MEF host like the GUI does -->
     <ProjectReference Include="..\dnSpy.Debugger.Core\dnSpy.Debugger.Core.csproj" />
     <ProjectReference Include="..\dnSpy.Debugger.DotNet.Core\dnSpy.Debugger.DotNet.Core.csproj" />
+    <ProjectReference Include="..\dnSpy.Debugger.DotNet.Mono.Core\dnSpy.Debugger.DotNet.Mono.Core.csproj" />
+    <ProjectReference Include="..\..\..\dnSpy\Roslyn\dnSpy.Roslyn.Core\dnSpy.Roslyn.Core.csproj" />
     <ProjectReference Include="..\..\..\dnSpy\dnSpy.Core\dnSpy.Core.csproj" />
     <ProjectReference Include="..\..\ILSpy.Decompiler\dnSpy.Decompiler.ILSpy.Core\dnSpy.Decompiler.ILSpy.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Compiled by the test and debugged with Mono -->
+    <EmbeddedResource Include="EvalDebuggee.cs" LogicalName="EvalDebuggee.cs" />
   </ItemGroup>
 
 </Project>
