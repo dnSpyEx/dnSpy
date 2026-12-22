@@ -46,6 +46,18 @@ namespace dnSpy.Avalonia.SmokeTest {
 			Screenshot("74-hex-method");
 			Check("F12 shows the method", window.GoToCode(panel) && WaitFor(() => window.CurrentNode?.Reference == method && code.Text.Contains("GetHashCode")));
 
+			// Write a new body
+			var isNull = module.Find("dnlib.DotNet.UTF8String", false).Methods.First(a => a.Name == "IsNull");
+			var isNullOffset = (long)module.Metadata.PEImage.ToFileOffset(isNull.RVA);
+			window.OpenHexEditor(module.Location);
+			editor.MoveCaret(isNullOffset);
+			Check("a method body can be overwritten", !panel.WriteMethodBody(null) && panel.WriteMethodBody(true) && panel.Document.Read(isNullOffset, 3).SequenceEqual(new byte[] { 0x0A, 0x17, 0x2A }));
+			var patched = ModuleDefMD.Load(panel.Document.Read(0, (int)panel.Document.Length));
+			var instrs = ((MethodDef)patched.ResolveToken(isNull.MDToken)).Body.Instructions;
+			Check("the new body returns true", instrs.Count == 2 && instrs[0].OpCode.Code == dnlib.DotNet.Emit.Code.Ldc_I4_1 && instrs[1].OpCode.Code == dnlib.DotNet.Emit.Code.Ret);
+			editor.Undo();
+			Check("it can be undone", !panel.Document.IsModified);
+
 			// Metadata table row
 			window.OpenHexEditor(module.Location);
 			var rowOffset = structure.FromToken(method.MDToken.Raw)!.Value;

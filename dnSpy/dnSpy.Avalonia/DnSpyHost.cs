@@ -120,10 +120,20 @@ namespace dnSpy.Avalonia {
 			return documents.OrderBy(a => Array.IndexOf(order, a)).Where(a => !a.IsAutoLoaded).Select(a => a.SerializedDocument).OfType<DsDocumentInfo>().ToArray();
 		}
 
+		// false if the saved files weren't loaded. They're not replaced with the ones that are open now.
+		public bool SaveDocuments { get; set; } = true;
+
 		public void UpdateCurrentAssemblyList() => AssemblyLists.Lists[AssemblyLists.CurrentName] = GetDocumentInfos().ToList();
 
 		public void SaveSettings() {
 			AppSettings.Save();
+			if (SaveDocuments)
+				SaveDocumentList();
+			Debugger.BreakpointsPersistence.Save();
+			MefHost.SaveSettings(exportProvider);
+		}
+
+		void SaveDocumentList() {
 			UpdateCurrentAssemblyList();
 			AssemblyLists.Save();
 			var section = SettingsService.RecreateSection(SETTINGS_GUID);
@@ -132,8 +142,6 @@ namespace dnSpy.Avalonia {
 				docSection.Attribute(DOCUMENT_NAME_ATTR, info.Name);
 				docSection.Attribute(DOCUMENT_TYPE_ATTR, info.Type);
 			}
-			Debugger.BreakpointsPersistence.Save();
-			MefHost.SaveSettings(exportProvider);
 		}
 	}
 }

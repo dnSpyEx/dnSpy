@@ -19,6 +19,7 @@
 
 using System;
 using System.Globalization;
+using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -109,6 +110,18 @@ namespace dnSpy.Avalonia.Hex {
 			menuItems.Add(CreateMenuItem("Go to RVA...", null, () => _ = GoToAsync("RVA", text => TryParseOffset(text, out long rva) && rva >= 0 && rva <= uint.MaxValue ? Structure?.FromRva((uint)rva) : null)));
 			menuItems.Add(CreateMenuItem("Go to Metadata Table Row...", null, () => _ = GoToAsync("Token", text => TryParseOffset(text, out long token) && token >= 0 && token <= uint.MaxValue ? Structure?.FromToken((uint)token) : null)));
 
+			var writeBody = new MenuItem { Header = "_Write Method Body" };
+			writeBody.Items.Add(CreateMenuItem("return _true;", null, () => WriteMethodBody(true)));
+			writeBody.Items.Add(CreateMenuItem("return _false;", null, () => WriteMethodBody(false)));
+			writeBody.Items.Add(CreateMenuItem("_Empty", null, () => WriteMethodBody(null)));
+			menuItems.Add(writeBody);
+			Editor.ContextMenu.Opening += (s, e) => {
+				var canWrite = new[] { true, false, (bool?)null }.Select(a => Structure?.CreateMethodBody(Editor.CaretOffset, a) is not null).ToArray();
+				for (int i = 0; i < canWrite.Length; i++)
+					((MenuItem)writeBody.Items[i]!).IsEnabled = canWrite[i];
+				writeBody.IsEnabled = canWrite.Contains(true);
+			};
+
 			Editor.CaretMoved += (s, e) => UpdateStatus();
 			document.Changed += (s, e) => UpdateStatus();
 			UpdateStatus();
@@ -159,6 +172,15 @@ namespace dnSpy.Avalonia.Hex {
 			if (Structure?.FindStructure(Editor.CaretOffset)?.Target is not long target)
 				return false;
 			Editor.MoveCaret(target);
+			return true;
+		}
+
+		// Overwrites the body of the method at the caret
+		internal bool WriteMethodBody(bool? returnValue) {
+			if (Structure?.CreateMethodBody(Editor.CaretOffset, returnValue) is not { } info)
+				return false;
+			Document.Write(info.offset, info.body);
+			Editor.Select(info.offset, info.body.Length);
 			return true;
 		}
 

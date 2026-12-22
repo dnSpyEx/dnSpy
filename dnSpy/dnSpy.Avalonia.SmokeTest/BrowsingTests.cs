@@ -25,6 +25,8 @@ using Avalonia.Input;
 using Avalonia.VisualTree;
 using dnlib.DotNet;
 using dnSpy.Avalonia.Dialogs;
+using dnSpy.Avalonia.TreeNodes;
+using dnSpy.Avalonia.UI;
 using dnSpy.Contracts.Decompiler;
 
 namespace dnSpy.Avalonia.SmokeTest {
@@ -58,6 +60,25 @@ namespace dnSpy.Avalonia.SmokeTest {
 			Settle();
 			Check("a .NET type has a documentation page", MainWindow.GetDocsUrl(module.CorLibTypes.String.TypeDefOrRef) == "https://learn.microsoft.com/dotnet/api/system.string");
 			Check("other types don't", MainWindow.GetDocsUrl(utf8) is null);
+
+			// Base and derived types
+			var moduleDef = module.Find("dnlib.DotNet.ModuleDef", false);
+			window.SelectReference(moduleDef);
+			var typeNode = (TreeNode)treeView.SelectedItem!;
+			typeNode.IsExpanded = true;
+			var folders = typeNode.GetChildren().OfType<TypeHierarchyFolderNode>().ToArray();
+			Check("a class has base types and derived types", folders.Length == 2 && folders[0].GetChildren().Any(a => a.ToString() == "IModule") &&
+				folders[1].GetChildren().Any(a => a.ToString() == "ModuleDefMD2"));
+			folders[0].IsExpanded = folders[1].IsExpanded = true;
+			Settle();
+			Screenshot("702-base-types");
+			folders[0].IsExpanded = folders[1].IsExpanded = typeNode.IsExpanded = false;
+
+			// Command line
+			Check("a member can be selected with its doc ID", window.SelectMember("T:dnlib.DotNet.UTF8String") && WaitFor(() => window.CurrentNode?.Reference == utf8) && !window.SelectMember("T:Missing"));
+			var args = new CommandLineArgs(new[] { "a.dll", "--select", "0x06000001", "--theme", "dark", "-p", "123", "--", "--b.dll" });
+			Check("the command line is parsed", args.Error is null && args.Filenames.SequenceEqual(new[] { "a.dll", "--b.dll" }) && args.SelectMember == "0x06000001" && args.Theme == "Dark" && args.ProcessId == 123);
+			Check("invalid options are errors", new CommandLineArgs(new[] { "--xyz" }).Error is not null && new CommandLineArgs(new[] { "--pid" }).Error is not null);
 
 			// Options
 			var csharp = window.Host.DecompilerService.AllDecompilers.First(a => a.GenericGuid == DecompilerConstants.LANGUAGE_CSHARP);

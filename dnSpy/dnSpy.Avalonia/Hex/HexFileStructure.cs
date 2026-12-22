@@ -134,6 +134,20 @@ namespace dnSpy.Avalonia.Hex {
 			return null;
 		}
 
+		// Creates a new body for the method at the offset: it returns true, false or, if it's null, nothing.
+		// Returns null if there's no method, it has another return type or its body is too small.
+		public (long offset, byte[] body)? CreateMethodBody(long offset, bool? returnValue) {
+			if (FindMethod(offset) is not { } info)
+				return null;
+			var elementType = info.method.MethodSig.RetType.RemovePinnedAndModifiers().GetElementType();
+			if (elementType != (returnValue is null ? ElementType.Void : ElementType.Boolean))
+				return null;
+			// Tiny header, ldc.i4.1 or ldc.i4.0, ret
+			var body = returnValue is bool b ? new byte[] { 0x0A, (byte)(b ? 0x17 : 0x16), 0x2A } : new byte[] { 0x06, 0x2A };
+			var (start, end, _) = bodies.First(a => a.method == info.method);
+			return end - start < body.Length ? null : (start, body);
+		}
+
 		// The token of the table row or the method at the offset, or 0
 		public uint FindToken(long offset) {
 			if (FindMethod(offset) is { } info)

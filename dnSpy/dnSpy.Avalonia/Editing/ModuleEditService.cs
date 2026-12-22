@@ -121,6 +121,8 @@ namespace dnSpy.Avalonia.Editing {
 
 		void AddModified(ModuleEdit edit, int count) {
 			foreach (var module in edit.Modules) {
+				// It can have a partially enumerated list of types, which throws if the types have been changed
+				module.ResetTypeDefFindCache();
 				modifiedCounts.TryGetValue(module, out int old);
 				modifiedCounts[module] = old + count;
 			}

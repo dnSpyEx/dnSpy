@@ -46,6 +46,7 @@ namespace dnSpy.Avalonia {
 
 		public MainWindow(DnSpyHost host, string[] args) {
 			this.host = host;
+			var parsedArgs = new UI.CommandLineArgs(args);
 			InitializeComponent();
 
 			var context = new TreeNodeContext(host.DocumentService, () => host.DecompilerService.Decompiler);
@@ -69,16 +70,19 @@ namespace dnSpy.Avalonia {
 			AddHandler(KeyDownEvent, Window_NavigationKeyDown, RoutingStrategies.Tunnel);
 
 			InitializeBrowsing();
-			LoadDocuments(host.GetSavedDocuments());
-			if (appSettings.RestoreTabs) {
+			host.SaveDocuments = parsedArgs.LoadFiles;
+			if (parsedArgs.LoadFiles)
+				LoadDocuments(host.GetSavedDocuments());
+			if (appSettings.RestoreTabs && parsedArgs.LoadFiles) {
 				RestoreTabs(appSettings.Tabs);
 				// Show the files in a new tab
-				if (args.Length != 0 && activeTab.Node is not null)
+				if ((parsedArgs.Filenames.Count != 0 || parsedArgs.NewTab) && activeTab.Node is not null)
 					ActivateTab(AddDocumentTab());
 			}
-			OpenFiles(args, select: true);
+			OpenFiles(parsedArgs.Filenames, select: true);
 			UpdateTitle();
 			InitializeExtensions();
+			ApplyCommandLineArgs(parsedArgs);
 		}
 
 		void UpdateTitle() {

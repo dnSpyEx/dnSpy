@@ -67,12 +67,13 @@ namespace dnSpy.Avalonia.TreeNodes {
 
 		public override object? Reference => TypeDef;
 		protected override string ImageName => DotNetImageNames.GetName(TypeDef);
-		protected override bool HasChildren =>
-			TypeDef.Methods.Count > 0 || TypeDef.Fields.Count > 0 || TypeDef.Properties.Count > 0 ||
-			TypeDef.Events.Count > 0 || TypeDef.NestedTypes.Count > 0;
+		protected override bool HasChildren => true;
 
-		// Same order as the WPF tree view: methods, properties, events, fields, nested types
+		// Same order as the WPF tree view: base types, derived types, methods, properties, events, fields, nested types
 		protected override IEnumerable<TreeNode> CreateChildren() {
+			yield return new TypeHierarchyFolderNode(Context, TypeDef, isDerived: false);
+			if (TypeHierarchyNode.CanHaveDerivedTypes(TypeDef))
+				yield return new TypeHierarchyFolderNode(Context, TypeDef, isDerived: true);
 			var accessors = TypeDef.GetPropertyAndEventMethods();
 			foreach (var m in TypeDef.Methods.Where(a => !accessors.Contains(a)).OrderBy(a => a, MethodDefComparer.Instance))
 				yield return new MethodNode(Context, m);

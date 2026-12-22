@@ -23,7 +23,19 @@ using Avalonia;
 namespace dnSpy.Avalonia {
 	static class Program {
 		[STAThread]
-		public static int Main(string[] args) => BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+		public static int Main(string[] args) {
+			var parsedArgs = new UI.CommandLineArgs(args);
+			if (parsedArgs.Error is not null) {
+				Console.Error.WriteLine(parsedArgs.Error);
+				Console.Error.WriteLine(UI.CommandLineArgs.Help);
+				return 1;
+			}
+			if (parsedArgs.ShowHelp) {
+				Console.WriteLine(UI.CommandLineArgs.Help);
+				return 0;
+			}
+			return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+		}
 
 		// Also used by the XAML previewer
 		public static AppBuilder BuildAvaloniaApp() =>

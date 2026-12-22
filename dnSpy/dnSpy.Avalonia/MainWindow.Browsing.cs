@@ -37,6 +37,7 @@ using dnSpy.Avalonia.Debugger;
 using dnSpy.Avalonia.Dialogs;
 using dnSpy.Avalonia.TreeNodes;
 using dnSpy.Avalonia.UI;
+using dnSpy.Contracts.Decompiler.XmlDoc;
 using dnSpy.Contracts.Documents;
 using dnSpy.Contracts.Utilities;
 
@@ -73,6 +74,51 @@ namespace dnSpy.Avalonia {
 			AddHandler(PointerWheelChangedEvent, Window_PointerWheelChanged, RoutingStrategies.Tunnel);
 			Closed += (s, e) => SaveWindowState();
 			host.GetOrderedDocuments = () => treeModel.Roots.Select(a => a.Document).ToArray();
+		}
+
+		void ApplyCommandLineArgs(CommandLineArgs args) {
+			if (args.Theme is not null) {
+				appSettings.Theme = args.Theme;
+				appSettings.OnChanged();
+			}
+			if (args.Language is string language &&
+				host.DecompilerService.AllDecompilers.FirstOrDefault(a => StringComparer.OrdinalIgnoreCase.Equals(a.UniqueNameUI, language) || Guid.TryParse(language, out var guid) && (a.UniqueGuid == guid || a.GenericGuid == guid)) is { } decompiler)
+				host.DecompilerService.Decompiler = decompiler;
+			if (args.SelectMember is not null)
+				SelectMember(args.SelectMember);
+			if (args.SearchText is not null) {
+				ShowSearch();
+				SearchPanel.SearchText = args.SearchText;
+			}
+			if (args.FullScreen)
+				Opened += (s, e) => ToggleFullScreen();
+			if (args.ProcessId is int pid)
+				Opened += (s, e) => _ = AttachToProcessAsync(pid);
+		}
+
+		// A token in the selected module or an XML doc ID in any module
+		internal bool SelectMember(string text) {
+			if (text.Length > 0 && char.IsDigit(text[0]))
+				return GetSelectedModules().FirstOrDefault() is ModuleDef module && GoToToken(module, text);
+			foreach (var module in GetSelectedModules().Concat(host.DocumentService.GetDocuments().Select(a => a.ModuleDef).OfType<ModuleDef>()).Distinct()) {
+				if (text.StartsWith("N:", StringComparison.Ordinal)) {
+					if ((treeModel.FindNode(module) as ModuleDocumentNode)?.FindNamespace(text.Substring(2)) is TreeNode node) {
+						ShowNode(node, newTab: false, moveCaret: null);
+						return true;
+					}
+				}
+				else if (XmlDocKeyProvider.FindMemberByKey(module, text) is IMemberRef member)
+					return GoToDefinition(member);
+			}
+			return false;
+		}
+
+		async Task AttachToProcessAsync(int pid) {
+			var processes = await debugger.AttachableProcesses.GetAttachableProcessesAsync(null, new[] { pid }, null, default);
+			if (processes.Length != 0)
+				processes[0].Attach();
+			else
+				await MessageBox.ShowAsync(this, $"Can't attach to process {pid}. It isn't running or it isn't a .NET program.", "dnSpy");
 		}
 
 		void ApplyAppSettings() {
@@ -218,8 +264,10 @@ namespace dnSpy.Avalonia {
 				return;
 			if (!await ConfirmCloseModifiedAsync(host.DocumentService.GetDocuments()))
 				return;
-			host.UpdateCurrentAssemblyList();
+			if (host.SaveDocuments)
+				host.UpdateCurrentAssemblyList();
 			host.AssemblyLists.CurrentName = name;
+			host.SaveDocuments = true;
 			ReplaceDocuments(host.AssemblyLists.Lists[name].ToArray());
 		}
 
@@ -466,6 +514,8 @@ namespace dnSpy.Avalonia {
 				appSettings.WindowHeight = Height;
 			}
 			appSettings.IsMaximized = (WindowState == WindowState.FullScreen ? stateBeforeFullScreen : WindowState) == WindowState.Maximized;
+			if (!host.SaveDocuments)
+				return;
 			appSettings.Tabs.Clear();
 			appSettings.Tabs.AddRange(GetSavedTabs());
 		}
