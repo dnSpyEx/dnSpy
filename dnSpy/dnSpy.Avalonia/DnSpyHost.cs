@@ -47,6 +47,7 @@ namespace dnSpy.Avalonia {
 		public RawModuleBytesProvider RawModuleBytesProvider { get; }
 		public ContentCustomDataService ContentCustomDataService { get; }
 		public Debugger.DebuggerServices Debugger { get; }
+		public Bookmarks.BookmarkServices Bookmarks { get; }
 
 		// useUserFiles is false in the smoke test: it doesn't read the settings file or read/write the MEF cache.
 		// Settings are only written by SaveSettings().
@@ -84,6 +85,7 @@ namespace dnSpy.Avalonia {
 			global::dnSpy.AsmEditor.MethodBody.BodyUtils.Initialize(exportProvider.GetExportedValues<ISimpleILPrinter>());
 			DocumentService.SetDispatcher(a => Dispatcher.UIThread.Post(a, DispatcherPriority.Background));
 			Debugger = exportProvider.GetExportedValue<Debugger.DebuggerServices>();
+			Bookmarks = exportProvider.GetExportedValue<Bookmarks.BookmarkServices>();
 			InitializeExtensions(mefHost);
 		}
 

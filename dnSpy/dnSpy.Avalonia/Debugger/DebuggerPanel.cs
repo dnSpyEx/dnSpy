@@ -32,7 +32,9 @@ namespace dnSpy.Avalonia.Debugger {
 		Processes		= 8,
 		Breakpoints		= 0x10,
 		Exceptions		= 0x20,
-		All				= Frames | Threads | Modules | Processes | Breakpoints | Exceptions,
+		ModuleBreakpoints = 0x40,
+		Bookmarks		= 0x80,
+		All				= Frames | Threads | Modules | Processes | Breakpoints | Exceptions | ModuleBreakpoints | Bookmarks,
 	}
 
 	// A debugger tool panel. It's only refreshed when it's visible.

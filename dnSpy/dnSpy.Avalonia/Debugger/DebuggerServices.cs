@@ -24,12 +24,15 @@ using System.Linq;
 using dnSpy.Contracts.Debugger;
 using dnSpy.Contracts.Debugger.Attach;
 using dnSpy.Contracts.Debugger.Breakpoints.Code;
+using dnSpy.Contracts.Debugger.Breakpoints.Modules;
 using dnSpy.Contracts.Debugger.CallStack;
+using dnSpy.Contracts.Debugger.Disassembly;
 using dnSpy.Contracts.Debugger.DotNet.Code;
 using dnSpy.Contracts.Debugger.DotNet.Metadata;
 using dnSpy.Contracts.Debugger.Evaluation;
 using dnSpy.Contracts.Debugger.Exceptions;
 using dnSpy.Contracts.Debugger.StartDebugging;
+using dnSpy.Contracts.Disassembly.Viewer;
 using dnSpy.Contracts.Metadata;
 using dnSpy.Debugger.Breakpoints.Code;
 using dnSpy.Debugger.Exceptions;
@@ -56,6 +59,11 @@ namespace dnSpy.Avalonia.Debugger {
 		readonly Lazy<DbgExceptionSettingsService> exceptionSettings;
 		readonly Lazy<DbgExceptionFormatterService> exceptionFormatter;
 		readonly Lazy<AttachableProcessesService> attachableProcesses;
+		readonly Lazy<DbgObjectIdService> objectIds;
+		readonly Lazy<DbgModuleBreakpointsService> moduleBreakpoints;
+		readonly Lazy<DbgNativeCodeProvider> nativeCode;
+		readonly Lazy<DisassemblyContentSettings> disassemblySettings;
+		readonly Lazy<DisassemblyContentProviderFactory> disassemblyFactory;
 
 		public DebuggerWindowContext WindowContext { get; }
 		public DebuggerSettings Settings { get; }
@@ -74,9 +82,14 @@ namespace dnSpy.Avalonia.Debugger {
 		public DbgExceptionSettingsService ExceptionSettings => exceptionSettings.Value;
 		public DbgExceptionFormatterService ExceptionFormatter => exceptionFormatter.Value;
 		public AttachableProcessesService AttachableProcesses => attachableProcesses.Value;
+		public DbgObjectIdService ObjectIds => objectIds.Value;
+		public DbgModuleBreakpointsService ModuleBreakpoints => moduleBreakpoints.Value;
+		public DbgNativeCodeProvider NativeCode => nativeCode.Value;
+		public DisassemblyContentSettings DisassemblySettings => disassemblySettings.Value;
+		public DisassemblyContentProviderFactory DisassemblyFactory => disassemblyFactory.Value;
 
 		[ImportingConstructor]
-		DebuggerServices(DebuggerWindowContext windowContext, DebuggerSettings settings, CodeBreakpointsPersistence breakpointsPersistence, IModuleIdProvider moduleIdProvider, Lazy<DbgManager> dbgManager, Lazy<DbgCodeBreakpointsService> breakpoints, Lazy<DbgCodeBreakpointHitCountService> hitCounts, Lazy<DbgBreakpointLocationFormatterService> locationFormatters, Lazy<DbgCallStackService> callStack, Lazy<DbgLanguageService> languages, Lazy<DbgMetadataService> metadata, Lazy<DbgDotNetCodeLocationFactory> codeLocationFactory, Lazy<DbgExceptionSettingsService> exceptionSettings, Lazy<DbgExceptionFormatterService> exceptionFormatter, Lazy<AttachableProcessesService> attachableProcesses, [ImportMany] IEnumerable<Lazy<GenericDebugEngineGuidProvider, IGenericDebugEngineGuidProviderMetadata>> engineGuidProviders) {
+		DebuggerServices(DebuggerWindowContext windowContext, DebuggerSettings settings, CodeBreakpointsPersistence breakpointsPersistence, IModuleIdProvider moduleIdProvider, Lazy<DbgManager> dbgManager, Lazy<DbgCodeBreakpointsService> breakpoints, Lazy<DbgCodeBreakpointHitCountService> hitCounts, Lazy<DbgBreakpointLocationFormatterService> locationFormatters, Lazy<DbgCallStackService> callStack, Lazy<DbgLanguageService> languages, Lazy<DbgMetadataService> metadata, Lazy<DbgDotNetCodeLocationFactory> codeLocationFactory, Lazy<DbgExceptionSettingsService> exceptionSettings, Lazy<DbgExceptionFormatterService> exceptionFormatter, Lazy<AttachableProcessesService> attachableProcesses, Lazy<DbgObjectIdService> objectIds, Lazy<DbgModuleBreakpointsService> moduleBreakpoints, Lazy<DbgNativeCodeProvider> nativeCode, Lazy<DisassemblyContentSettings> disassemblySettings, Lazy<DisassemblyContentProviderFactory> disassemblyFactory, [ImportMany] IEnumerable<Lazy<GenericDebugEngineGuidProvider, IGenericDebugEngineGuidProviderMetadata>> engineGuidProviders) {
 			WindowContext = windowContext;
 			Settings = settings;
 			BreakpointsPersistence = breakpointsPersistence;
@@ -92,6 +105,11 @@ namespace dnSpy.Avalonia.Debugger {
 			this.exceptionSettings = exceptionSettings;
 			this.exceptionFormatter = exceptionFormatter;
 			this.attachableProcesses = attachableProcesses;
+			this.objectIds = objectIds;
+			this.moduleBreakpoints = moduleBreakpoints;
+			this.nativeCode = nativeCode;
+			this.disassemblySettings = disassemblySettings;
+			this.disassemblyFactory = disassemblyFactory;
 			EngineGuidProviders = engineGuidProviders.OrderBy(a => a.Metadata.Order).ToArray();
 		}
 	}

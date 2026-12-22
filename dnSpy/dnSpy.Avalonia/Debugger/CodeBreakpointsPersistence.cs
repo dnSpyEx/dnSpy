@@ -31,13 +31,15 @@ namespace dnSpy.Avalonia.Debugger {
 	sealed class CodeBreakpointsPersistence : IDbgCodeBreakpointsServiceListener {
 		readonly DbgDispatcherProvider dispatcherProvider;
 		readonly ISettingsService settingsService;
+		readonly ISettingsServiceFactory settingsServiceFactory;
 		readonly DbgCodeLocationSerializerService codeLocationSerializerService;
 		DbgCodeBreakpointsService? breakpointsService;
 
 		[ImportingConstructor]
-		CodeBreakpointsPersistence(DbgDispatcherProvider dispatcherProvider, ISettingsService settingsService, DbgCodeLocationSerializerService codeLocationSerializerService) {
+		CodeBreakpointsPersistence(DbgDispatcherProvider dispatcherProvider, ISettingsService settingsService, ISettingsServiceFactory settingsServiceFactory, DbgCodeLocationSerializerService codeLocationSerializerService) {
 			this.dispatcherProvider = dispatcherProvider;
 			this.settingsService = settingsService;
+			this.settingsServiceFactory = settingsServiceFactory;
 			this.codeLocationSerializerService = codeLocationSerializerService;
 		}
 
@@ -51,6 +53,20 @@ namespace dnSpy.Avalonia.Debugger {
 
 		// Reads the saved breakpoints, they aren't added
 		internal DbgCodeBreakpointInfo[] Load() => new BreakpointsSerializer(settingsService, codeLocationSerializerService).Load();
+
+		// Throws if the file can't be written
+		public void Export(string filename, DbgCodeBreakpoint[] breakpoints) {
+			var exportSettings = settingsServiceFactory.Create();
+			new BreakpointsSerializer(exportSettings, codeLocationSerializerService).Save(breakpoints);
+			exportSettings.Save(filename);
+		}
+
+		// Throws if the file can't be read
+		public DbgCodeBreakpointInfo[] ReadExportedFile(string filename) {
+			var importSettings = settingsServiceFactory.Create();
+			importSettings.Open(filename);
+			return new BreakpointsSerializer(importSettings, codeLocationSerializerService).Load();
+		}
 
 		public void Save() {
 			if (breakpointsService is null)

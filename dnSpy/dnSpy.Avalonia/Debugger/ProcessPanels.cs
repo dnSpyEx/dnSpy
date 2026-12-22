@@ -25,6 +25,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using dnSpy.Avalonia.Controls;
 using dnSpy.Contracts.Debugger;
+using dnSpy.Contracts.Debugger.Breakpoints.Modules;
 using dnSpy.Contracts.Debugger.CallStack;
 using dnSpy.Contracts.Debugger.DotNet;
 using dnSpy.Contracts.Debugger.DotNet.Code;
@@ -88,9 +89,13 @@ namespace dnSpy.Avalonia.Debugger {
 			var menu = new ContextMenu();
 			var goTo = Table.AddMenuItem(menu.Items, "_Go to Code", () => ActivateSelected(false), "GoToSourceCode", new KeyGesture(Key.Enter));
 			var goToNewTab = Table.AddMenuItem(menu.Items, "Go to Code (New _Tab)", () => ActivateSelected(true));
+			var disassembly = Table.AddMenuItem(menu.Items, "Go to _Disassembly", () => Window.ShowDisassembly((table.List.SelectedItem as Row)?.Frame), "DisassemblyWindow");
 			menu.Items.Add(new Separator());
 			var copy = Table.AddMenuItem(menu.Items, "_Copy", Copy, "Copy", CopyGesture);
-			menu.Opening += (s, e) => goTo.IsEnabled = goToNewTab.IsEnabled = copy.IsEnabled = table.List.SelectedItem is Row;
+			menu.Opening += (s, e) => {
+				goTo.IsEnabled = goToNewTab.IsEnabled = copy.IsEnabled = table.List.SelectedItem is Row;
+				disassembly.IsEnabled = Window.CanShowDisassembly((table.List.SelectedItem as Row)?.Frame);
+			};
 			table.List.ContextMenu = menu;
 			table.List.KeyDown += (s, e) => {
 				if (CopyGesture.Matches(e)) {
@@ -287,13 +292,22 @@ namespace dnSpy.Avalonia.Debugger {
 			var menu = new ContextMenu();
 			var open = Table.AddMenuItem(menu.Items, "_Open Module", () => Open(fromMemory: false), "ModulePublic", new KeyGesture(Key.Enter));
 			var openMemory = Table.AddMenuItem(menu.Items, "Open Module from _Memory", () => Open(fromMemory: true));
+			var showMemory = Table.AddMenuItem(menu.Items, "_Show in Memory Window", () => {
+				if (table.List.SelectedItem is DbgModule module && module.HasAddress)
+					Window.ShowMemory(module.Process, module.Address, module.Size);
+			}, "MemoryWindow");
+			var addBreakpoint = Table.AddMenuItem(menu.Items, "Add Module _Breakpoint", () => {
+				Services.ModuleBreakpoints.Add(table.GetSelectedItems<DbgModule>().Select(a => new DbgModuleBreakpointSettings { IsEnabled = true, ModuleName = a.Name, IsLoaded = true }).ToArray());
+				Window.ShowDebuggerPanel(Window.ModuleBreakpointsPanel);
+			}, "BreakpointEnabled");
 			menu.Items.Add(new Separator());
 			var copyName = Table.AddMenuItem(menu.Items, "_Copy Filename", () => CopyToClipboard(string.Join(Environment.NewLine, table.GetSelectedItems<DbgModule>().Select(a => a.Filename))), "Copy", CopyGesture);
 			menu.Opening += (s, e) => {
 				var modules = table.GetSelectedItems<DbgModule>();
 				open.IsEnabled = modules.Length == 1;
 				openMemory.IsEnabled = modules.Length == 1 && !modules[0].IsDynamic;
-				copyName.IsEnabled = modules.Length != 0;
+				showMemory.IsEnabled = modules.Length == 1 && modules[0].HasAddress;
+				addBreakpoint.IsEnabled = copyName.IsEnabled = modules.Length != 0;
 			};
 			table.List.ContextMenu = menu;
 			filter = new TextBox { PlaceholderText = "Filter", FontSize = 12, MinHeight = 24, Padding = new global::Avalonia.Thickness(4, 2) };

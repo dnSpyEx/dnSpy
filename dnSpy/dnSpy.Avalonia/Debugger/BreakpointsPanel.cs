@@ -92,6 +92,7 @@ namespace dnSpy.Avalonia.Debugger {
 			var menu = new ContextMenu();
 			var goTo = Table.AddMenuItem(menu.Items, "_Go to Code", () => GoToSelected(false), "GoToSourceCode", new KeyGesture(Key.Enter));
 			var goToNewTab = Table.AddMenuItem(menu.Items, "Go to Code (New _Tab)", () => GoToSelected(true));
+			var disassembly = Table.AddMenuItem(menu.Items, "Go to D_isassembly", () => Window.ShowDisassembly(GetBoundBreakpoint()), "DisassemblyWindow");
 			menu.Items.Add(new Separator());
 			var settings = Table.AddMenuItem(menu.Items, "_Settings...", () => Window.EditBreakpointSettings(GetSelected()), "Settings");
 			var toggle = Table.AddMenuItem(menu.Items, "Toggle _Enabled", ToggleEnabled, "ToggleAllBreakpoints", new KeyGesture(Key.Space));
@@ -99,12 +100,14 @@ namespace dnSpy.Avalonia.Debugger {
 				Services.HitCounts.Reset(GetSelected());
 				Window.OnDebuggerChanged(DebuggerChange.Breakpoints);
 			});
+			var export = Table.AddMenuItem(menu.Items, "E_xport Selected...", () => Window.ExportBreakpoints(GetSelected()), "Save");
 			menu.Items.Add(new Separator());
 			var delete = Table.AddMenuItem(menu.Items, "_Delete", () => Services.Breakpoints.Remove(GetSelected()), "DeleteBreakpoint", new KeyGesture(Key.Delete));
 			menu.Opening += (s, e) => {
 				int count = GetSelected().Length;
 				goTo.IsEnabled = goToNewTab.IsEnabled = count == 1;
-				settings.IsEnabled = toggle.IsEnabled = resetHitCount.IsEnabled = delete.IsEnabled = count != 0;
+				disassembly.IsEnabled = Window.CanShowDisassembly(GetBoundBreakpoint());
+				export.IsEnabled = settings.IsEnabled = toggle.IsEnabled = resetHitCount.IsEnabled = delete.IsEnabled = count != 0;
 			};
 			table.List.ContextMenu = menu;
 
@@ -116,6 +119,8 @@ namespace dnSpy.Avalonia.Debugger {
 					Table.CreateButton("EnableAllBreakpoints", "Enable all breakpoints", () => Window.EnableAllBreakpoints(true)),
 					Table.CreateButton("DisableAllBreakpoints", "Disable all breakpoints", () => Window.EnableAllBreakpoints(false)),
 					Table.CreateButton("Settings", "Settings", () => Window.EditBreakpointSettings(GetSelected())),
+					Table.CreateButton("Save", "Export all breakpoints", () => Window.ExportBreakpoints(Services.Breakpoints.VisibleBreakpoints.ToArray())),
+					Table.CreateButton("Import", "Import breakpoints", () => Window.ImportBreakpoints()),
 				},
 			};
 			DockPanel.SetDock(toolBar, Dock.Top);
@@ -145,6 +150,8 @@ namespace dnSpy.Avalonia.Debugger {
 		}
 
 		DbgCodeBreakpoint[] GetSelected() => table.GetSelectedItems<Row>().Select(a => a.Breakpoint).Where(a => !a.IsClosed).ToArray();
+
+		DbgBoundCodeBreakpoint? GetBoundBreakpoint() => GetSelected() is { Length: 1 } breakpoints ? breakpoints[0].BoundBreakpoints.FirstOrDefault() : null;
 
 		void ToggleEnabled() => Window.ToggleBreakpointsEnabled(GetSelected());
 

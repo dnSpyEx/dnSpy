@@ -22,9 +22,8 @@ using System.Collections.Generic;
 using System.IO;
 
 namespace dnSpy.Avalonia.Hex {
-	// The bytes shown by a hex editor. Bytes can only be overwritten, the length never changes,
-	// same as the WPF hex editor.
-	sealed class HexDocument {
+	// The bytes of a file. Bytes can only be overwritten, the length never changes, same as the WPF hex editor.
+	sealed class HexDocument : HexBuffer {
 		readonly byte[] data;
 		byte[] savedData;
 		readonly List<Change> undoList = new List<Change>();
@@ -72,13 +71,10 @@ namespace dnSpy.Avalonia.Hex {
 
 		public string? Filename { get; private set; }
 		public string Name { get; }
-		public long Length => data.Length;
+		public override long Length => data.Length;
 		public bool IsModified => version != savedVersion;
 		public bool CanUndo => undoList.Count > 0;
 		public bool CanRedo => redoList.Count > 0;
-
-		// Raised when bytes were changed and when the document was saved
-		public event EventHandler? Changed;
 
 		public HexDocument(string name, string? filename, byte[] data) {
 			Name = name;
@@ -90,12 +86,12 @@ namespace dnSpy.Avalonia.Hex {
 		public static HexDocument Load(string filename) =>
 			new HexDocument(Path.GetFileName(filename), filename, File.ReadAllBytes(filename));
 
-		public byte this[long offset] => data[offset];
+		public override byte this[long offset] => data[offset];
 
 		// Bytes that are different from the bytes on disk
-		public bool IsByteModified(long offset) => data[offset] != savedData[offset];
+		public override bool IsByteModified(long offset) => data[offset] != savedData[offset];
 
-		public byte[] Read(long offset, int count) {
+		public override byte[] Read(long offset, int count) {
 			if (offset < 0 || offset > data.Length)
 				throw new ArgumentOutOfRangeException(nameof(offset));
 			count = (int)Math.Min(count, data.Length - offset);
@@ -104,9 +100,7 @@ namespace dnSpy.Avalonia.Hex {
 			return result;
 		}
 
-		// Overwrites bytes. Bytes after the end are ignored. If merge is true and the bytes are next to the
-		// previous write, it's undone together with it.
-		public void Write(long offset, byte[] bytes, bool merge = false) {
+		public override void Write(long offset, byte[] bytes, bool merge = false) {
 			if (offset < 0 || offset >= data.Length)
 				return;
 			int count = (int)Math.Min(bytes.Length, data.Length - offset);
@@ -121,11 +115,10 @@ namespace dnSpy.Avalonia.Hex {
 				undoList.Add(last = new Change(offset, oldData, newData));
 			last.Version = version = ++lastVersionNumber;
 			mergeableChange = last;
-			Changed?.Invoke(this, EventArgs.Empty);
+			OnChanged();
 		}
 
-		// Returns the offset of the undone change or null if there was nothing to undo
-		public long? Undo() {
+		public override long? Undo() {
 			if (undoList.Count == 0)
 				return null;
 			var change = undoList[undoList.Count - 1];
@@ -134,11 +127,11 @@ namespace dnSpy.Avalonia.Hex {
 			Array.Copy(change.OldData, 0, data, change.Offset, change.OldData.Length);
 			redoList.Add(change);
 			version = undoList.Count == 0 ? 0 : undoList[undoList.Count - 1].Version;
-			Changed?.Invoke(this, EventArgs.Empty);
+			OnChanged();
 			return change.Offset;
 		}
 
-		public long? Redo() {
+		public override long? Redo() {
 			if (redoList.Count == 0)
 				return null;
 			var change = redoList[redoList.Count - 1];
@@ -147,7 +140,7 @@ namespace dnSpy.Avalonia.Hex {
 			Array.Copy(change.NewData, 0, data, change.Offset, change.NewData.Length);
 			undoList.Add(change);
 			version = change.Version;
-			Changed?.Invoke(this, EventArgs.Empty);
+			OnChanged();
 			return change.Offset;
 		}
 
@@ -160,7 +153,7 @@ namespace dnSpy.Avalonia.Hex {
 			savedData = (byte[])data.Clone();
 			savedVersion = version;
 			mergeableChange = null;
-			Changed?.Invoke(this, EventArgs.Empty);
+			OnChanged();
 		}
 	}
 }

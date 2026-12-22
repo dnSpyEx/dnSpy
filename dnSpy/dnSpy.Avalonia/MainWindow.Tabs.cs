@@ -178,7 +178,11 @@ namespace dnSpy.Avalonia {
 		}
 
 		void CloseActiveTab() {
-			// Ctrl+W closes the hex editor tab if it's active
+			// Ctrl+W closes the hex editor or disassembly tab if it's active
+			if (GetActiveDisassemblyTab() is DisassemblyTab disassemblyTab) {
+				CloseDisassemblyTab(disassemblyTab);
+				return;
+			}
 			var hexPanel = GetActiveHexPanel();
 			if (hexPanel is not null) {
 				var hexTab = hexTabs.First(a => a.panel == hexPanel).tab;
@@ -189,6 +193,8 @@ namespace dnSpy.Avalonia {
 		}
 
 		void CloseAllTabs() {
+			foreach (var tab in disassemblyTabs.ToArray())
+				CloseDisassemblyTab(tab);
 			foreach (var tab in documentTabs.ToArray())
 				CloseDocumentTab(tab);
 		}

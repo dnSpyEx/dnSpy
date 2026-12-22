@@ -55,6 +55,7 @@
           <MenuItem Header="Close _All Tabs" Click="CloseAllTabs_Click" />
           <Separator />
           <MenuItem Header="A_nalyzer" Click="ShowAnalyzer_Click" />
+          <MenuItem x:Name="bookmarksMenu" Header="Book_marks" />
           <Separator />
           <MenuItem Header="_Back" InputGesture="Alt+Left" Click="Back_Click" />
           <MenuItem Header="_Forward" InputGesture="Alt+Right" Click="Forward_Click" />

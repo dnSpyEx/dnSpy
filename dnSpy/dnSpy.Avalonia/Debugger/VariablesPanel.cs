@@ -26,6 +26,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using dnSpy.Avalonia.AsmEditor;
 using dnSpy.Avalonia.Controls;
 using dnSpy.Avalonia.Dialogs;
 using dnSpy.Avalonia.Images;
@@ -33,6 +34,7 @@ using dnSpy.Avalonia.Themes;
 using dnSpy.Contracts.Debugger;
 using dnSpy.Contracts.Debugger.CallStack;
 using dnSpy.Contracts.Debugger.Evaluation;
+using dnSpy.Contracts.MVVM;
 using dnSpy.Contracts.Settings;
 using dnSpy.Contracts.Text;
 using dnSpy.Debugger.Evaluation;
@@ -49,6 +51,8 @@ namespace dnSpy.Avalonia.Debugger {
 		public string? ImageName { get; set; }
 		public ColoredText Name { get; set; } = new ColoredText();
 		public ColoredText Value { get; set; } = new ColoredText();
+		// The value without the object id
+		public string ValueText { get; set; } = string.Empty;
 		public ColoredText Type { get; set; } = new ColoredText();
 		public bool ValueChanged { get; set; }
 		public bool CanExpand { get; set; }
@@ -107,6 +111,10 @@ namespace dnSpy.Avalonia.Debugger {
 				foreach (var expression in GetExpressions())
 					Window.AddWatch(expression);
 			}, "Watch");
+			var makeObjectId = Table.AddMenuItem(menu.Items, "_Make Object ID", () => MakeObjectIds(Table.GetSelectedItems<VariableRow>()));
+			var deleteObjectId = Table.AddMenuItem(menu.Items, "Delete _Object ID", () => DeleteObjectIds(Table.GetSelectedItems<VariableRow>()));
+			var showMemory = Table.AddMenuItem(menu.Items, "Show in Memor_y Window", () => ShowInMemoryWindow(SelectedRow), "MemoryWindow");
+			var save = Table.AddMenuItem(menu.Items, "_Save...", () => SaveValue(SelectedRow), "Save");
 			AddMenuItems(menu.Items);
 			menu.Items.Add(new Separator());
 			var hexadecimal = Table.AddMenuItem(menu.Items, "_Hexadecimal Display", () => {
@@ -122,6 +130,10 @@ namespace dnSpy.Avalonia.Debugger {
 				edit.IsEnabled = CanEditValue(row);
 				copy.IsEnabled = copyValue.IsEnabled = row is not null;
 				copyExpression.IsEnabled = addWatch.IsEnabled = GetExpressions().Any();
+				var values = GetValues(Table.GetSelectedItems<VariableRow>());
+				makeObjectId.IsVisible = values.Any(a => Services.ObjectIds.CanCreateObjectId(a));
+				deleteObjectId.IsVisible = values.Any(a => Services.ObjectIds.GetObjectId(a) is not null);
+				showMemory.IsEnabled = save.IsEnabled = GetRawAddress(row) is not null;
 				hexadecimal.IsChecked = Services.Settings.UseHexadecimal;
 			};
 			Table.List.ContextMenu = menu;
@@ -135,6 +147,39 @@ namespace dnSpy.Avalonia.Debugger {
 		string[] GetExpressions() => Table.GetSelectedItems<VariableRow>().Where(a => a.Node?.CanEvaluateExpression == true).Select(a => a.Node!.Expression).ToArray();
 
 		void Copy() => CopyToClipboard(string.Join(Environment.NewLine, Table.GetSelectedItems<VariableRow>().OrderBy(a => Rows.IndexOf(a)).Select(a => $"{a.Name}\t{a.Value}\t{a.Type}")));
+
+		DbgValue[] GetValues(IEnumerable<VariableRow> rows) =>
+			evalInfo is null || evalInfo.Frame.IsClosed ? Array.Empty<DbgValue>() : rows.Select(a => a.Node is DbgValueNode node && !node.IsClosed ? node.Value : null).OfType<DbgValue>().ToArray();
+
+		internal void MakeObjectIds(IEnumerable<VariableRow> rows) {
+			var values = GetValues(rows).Where(a => Services.ObjectIds.CanCreateObjectId(a)).ToArray();
+			if (values.Length != 0)
+				Services.ObjectIds.CreateObjectIds(values);
+		}
+
+		internal void DeleteObjectIds(IEnumerable<VariableRow> rows) {
+			var ids = GetValues(rows).Select(a => Services.ObjectIds.GetObjectId(a)).OfType<DbgObjectId>().ToArray();
+			if (ids.Length != 0)
+				Services.ObjectIds.Remove(ids);
+		}
+
+		// The address of the value's data, eg. a string's characters
+		DbgRawAddressValue? GetRawAddress(VariableRow? row) =>
+			row is not null && GetValues(new[] { row }) is { Length: 1 } values && values[0].GetRawAddressValue(onlyDataAddress: true) is DbgRawAddressValue address && address.Length != 0 ? address : null;
+
+		internal void ShowInMemoryWindow(VariableRow? row) {
+			if (GetRawAddress(row) is DbgRawAddressValue address)
+				Window.ShowMemory(evalInfo!.Runtime.Process, address.Address, address.Length);
+		}
+
+		void SaveValue(VariableRow? row) {
+			if (GetRawAddress(row) is not DbgRawAddressValue address)
+				return;
+			// Read it before the dialog is shown, the process could be continued
+			var data = evalInfo!.Runtime.Process.ReadMemory(address.Address, (int)Math.Min(address.Length, int.MaxValue / 2));
+			if (DialogUtils.PickSaveFilename(Window, null, "bin", PickFilenameConstants.AnyFilenameFilter) is string filename)
+				Window.ShowErrorIfFailed(() => System.IO.File.WriteAllBytes(filename, data));
+		}
 
 		static string GetImageName(DbgValueNode node) {
 			var name = node.ImageName ?? string.Empty;
@@ -347,6 +392,13 @@ namespace dnSpy.Avalonia.Debugger {
 					value.Text.Write(TextColor.Error, PredefinedEvaluationErrorMessagesHelper.GetErrorMessage(error));
 				else
 					node.FormatValue(evalInfo, value, options, null);
+				row.ValueText = value.Text.ToString();
+				if (node.Value is DbgValue dbgValue && Services.ObjectIds.GetObjectId(dbgValue) is DbgObjectId objectId) {
+					value.Text.Write(TextColor.Text, " ");
+					value.Text.Write(TextColor.Punctuation, "{");
+					evalInfo.Context.Language.Formatter.FormatObjectIdName(evalInfo.Context, value, objectId.Id);
+					value.Text.Write(TextColor.Punctuation, "}");
+				}
 				node.FormatExpectedType(evalInfo, expectedType, typeOptions, options, null);
 				node.FormatActualType(evalInfo, actualType, typeOptions, options, null);
 				var type = expectedType.Text;
@@ -367,8 +419,8 @@ namespace dnSpy.Avalonia.Debugger {
 			for (int i = 2; !usedKeys.Add(uniqueKey); i++)
 				uniqueKey = $"{key}#{i}";
 			row.Key = uniqueKey;
-			currentValues[row.Key] = row.Value.ToString();
-			row.ValueChanged = Services.Settings.HighlightChangedVariables && oldValues.TryGetValue(row.Key, out var oldValue) && oldValue != row.Value.ToString();
+			currentValues[row.Key] = row.ValueText;
+			row.ValueChanged = Services.Settings.HighlightChangedVariables && oldValues.TryGetValue(row.Key, out var oldValue) && oldValue != row.ValueText;
 		}
 
 		internal void ToggleExpanded(VariableRow row) {
@@ -483,6 +535,9 @@ namespace dnSpy.Avalonia.Debugger {
 			nodes.AddRange(language.ExceptionsProvider.GetNodes(evalInfo, options));
 			if (settings.ShowReturnValues)
 				nodes.AddRange(language.ReturnValuesProvider.GetNodes(evalInfo, options));
+			var objectIds = Services.ObjectIds.GetObjectIds(evalInfo.Runtime).OrderBy(a => a.Id).ToArray();
+			if (objectIds.Length != 0)
+				nodes.AddRange(language.ValueNodeFactory.Create(evalInfo, objectIds, options));
 			var locals = language.LocalsProvider.GetNodes(evalInfo, options, localsOptions);
 			if (settings.SortParameters || settings.SortLocals) {
 				bool together = settings.GroupParametersAndLocalsTogether;
@@ -519,14 +574,17 @@ namespace dnSpy.Avalonia.Debugger {
 	}
 
 	sealed class WatchPanel : VariablesPanel {
-		// It's the same section as Watch 1 in the WPF app
+		public const int Count = 4;
+		// The WPF app uses the same section and indexes
 		static readonly Guid SETTINGS_GUID = new Guid("4052EF89-2381-4CD0-B296-A5497C204B98");
 		readonly ISettingsService settingsService;
+		readonly int index;
 		readonly List<WatchExpression> expressions = new List<WatchExpression>();
 
 		internal IReadOnlyList<WatchExpression> Expressions => expressions;
 
-		public WatchPanel(MainWindow window, DebuggerServices services, ISettingsService settingsService) : base(window, services, "Watch") {
+		public WatchPanel(MainWindow window, DebuggerServices services, ISettingsService settingsService, int index) : base(window, services, $"Watch {index + 1}") {
+			this.index = index;
 			this.settingsService = settingsService;
 			if (GetSection() is ISettingsSection section) {
 				foreach (var exprSection in section.SectionsWithName("Expression")) {
@@ -537,14 +595,14 @@ namespace dnSpy.Avalonia.Debugger {
 		}
 
 		ISettingsSection? GetSection() =>
-			settingsService.GetOrCreateSection(SETTINGS_GUID).SectionsWithName("Watch").FirstOrDefault(a => a.Attribute<int?>("Index") == 0);
+			settingsService.GetOrCreateSection(SETTINGS_GUID).SectionsWithName("Watch").FirstOrDefault(a => a.Attribute<int?>("Index") == index);
 
 		void Save() {
 			var parent = settingsService.GetOrCreateSection(SETTINGS_GUID);
 			if (GetSection() is ISettingsSection oldSection)
 				parent.RemoveSection(oldSection);
 			var section = parent.CreateSection("Watch");
-			section.Attribute("Index", 0);
+			section.Attribute("Index", index);
 			foreach (var expression in expressions)
 				section.CreateSection("Expression").Attribute("Value", expression.Expression);
 		}

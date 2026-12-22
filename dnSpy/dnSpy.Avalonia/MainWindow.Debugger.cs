@@ -32,6 +32,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using dnlib.DotNet;
+using dnSpy.Avalonia.AsmEditor;
 using dnSpy.Avalonia.Controls;
 using dnSpy.Avalonia.Debugger;
 using dnSpy.Avalonia.Dialogs;
@@ -49,6 +50,7 @@ using dnSpy.Contracts.Debugger.Steppers;
 using dnSpy.Contracts.Decompiler;
 using dnSpy.Contracts.Documents.Tabs.DocViewer;
 using dnSpy.Contracts.Metadata;
+using dnSpy.Contracts.MVVM;
 using dnSpy.Debugger.DotNet.Metadata;
 using dnSpy.Debugger.Properties;
 using dnSpy.Decompiler.Utils;
@@ -71,7 +73,10 @@ namespace dnSpy.Avalonia {
 		internal OutputPanel DebuggerOutput { get; private set; } = null!;
 		internal LocalsPanel LocalsPanel { get; private set; } = null!;
 		internal AutosPanel AutosPanel { get; private set; } = null!;
-		internal WatchPanel WatchPanel { get; private set; } = null!;
+		internal WatchPanel[] WatchPanels { get; private set; } = Array.Empty<WatchPanel>();
+		internal WatchPanel WatchPanel => WatchPanels[0];
+		internal MemoryPanel[] MemoryPanels { get; private set; } = Array.Empty<MemoryPanel>();
+		internal ModuleBreakpointsPanel ModuleBreakpointsPanel { get; private set; } = null!;
 		internal CallStackPanel CallStackPanel { get; private set; } = null!;
 		internal ThreadsPanel ThreadsPanel { get; private set; } = null!;
 		internal ModulesPanel ModulesPanel { get; private set; } = null!;
@@ -94,13 +99,15 @@ namespace dnSpy.Avalonia {
 			DebuggerOutput = Add(new OutputPanel(this, debugger));
 			LocalsPanel = Add(new LocalsPanel(this, debugger));
 			AutosPanel = Add(new AutosPanel(this, debugger));
-			WatchPanel = Add(new WatchPanel(this, debugger, host.SettingsService));
+			WatchPanels = Enumerable.Range(0, WatchPanel.Count).Select(a => Add(new WatchPanel(this, debugger, host.SettingsService, a))).ToArray();
 			Add(new StaticFieldsPanel(this, debugger));
 			CallStackPanel = Add(new CallStackPanel(this, debugger));
 			ThreadsPanel = Add(new ThreadsPanel(this, debugger));
 			ModulesPanel = Add(new ModulesPanel(this, debugger));
 			Add(new ProcessesPanel(this, debugger));
 			BreakpointsPanel = Add(new BreakpointsPanel(this, debugger));
+			ModuleBreakpointsPanel = Add(new ModuleBreakpointsPanel(this, debugger));
+			MemoryPanels = Enumerable.Range(0, MemoryPanel.Count).Select(a => Add(new MemoryPanel(this, debugger, a))).ToArray();
 			ExceptionSettingsPanel = Add(new ExceptionSettingsPanel(this, debugger));
 			toolTabControl.SelectionChanged += (s, e) => {
 				if (e.Source == toolTabControl)
@@ -108,6 +115,7 @@ namespace dnSpy.Avalonia {
 			};
 			CreateDebugMenu();
 			CreateDebugToolBar();
+			InitializeBookmarks();
 			AddHandler(KeyDownEvent, Window_DebuggerKeyDown, RoutingStrategies.Tunnel);
 
 			DbgManager.Dispatcher.BeginInvoke(InitializeDebuggerEvents);
@@ -120,6 +128,9 @@ namespace dnSpy.Avalonia {
 			debugger.Breakpoints.BreakpointsModified += (s, e) => OnDebuggerChanged(DebuggerChange.Breakpoints);
 			debugger.Breakpoints.BoundBreakpointsMessageChanged += (s, e) => OnDebuggerChanged(DebuggerChange.Breakpoints);
 			debugger.HitCounts.HitCountChanged += (s, e) => OnDebuggerChanged(DebuggerChange.Breakpoints);
+			debugger.ModuleBreakpoints.BreakpointsChanged += (s, e) => OnDebuggerChanged(DebuggerChange.ModuleBreakpoints);
+			debugger.ModuleBreakpoints.BreakpointsModified += (s, e) => OnDebuggerChanged(DebuggerChange.ModuleBreakpoints);
+			debugger.ObjectIds.ObjectIdsChanged += (s, e) => OnDebuggerChanged(DebuggerChange.Frames);
 			debugger.CallStack.FramesChanged += (s, e) => OnDebuggerChanged(DebuggerChange.Frames);
 			debugger.Languages.LanguageChanged += (s, e) => OnDebuggerChanged(DebuggerChange.Frames);
 			manager.IsDebuggingChanged += (s, e) => OnDebuggerChanged(DebuggerChange.All & ~DebuggerChange.Exceptions);
@@ -139,7 +150,7 @@ namespace dnSpy.Avalonia {
 			debugger.ExceptionSettings.ExceptionsChanged += (s, e) => OnDebuggerChanged(DebuggerChange.Exceptions);
 			debugger.ExceptionSettings.ExceptionSettingsModified += (s, e) => OnDebuggerChanged(DebuggerChange.Exceptions);
 			// They could've been loaded before the event handlers were added
-			OnDebuggerChanged(DebuggerChange.Breakpoints);
+			OnDebuggerChanged(DebuggerChange.Breakpoints | DebuggerChange.ModuleBreakpoints);
 		}
 
 		// Updates the tool panels and the code viewers. Can be called on any thread.
@@ -157,7 +168,7 @@ namespace dnSpy.Avalonia {
 					pendingDebuggerChanges = DebuggerChange.None;
 				}
 				UpdateDebuggerState();
-				if ((allChanges & (DebuggerChange.Breakpoints | DebuggerChange.Frames)) != 0) {
+				if ((allChanges & (DebuggerChange.Breakpoints | DebuggerChange.Bookmarks | DebuggerChange.Frames)) != 0) {
 					foreach (var tab in documentTabs)
 						UpdateCodeMarkers(tab.Viewer);
 				}
@@ -200,6 +211,13 @@ namespace dnSpy.Avalonia {
 			WatchPanel.Add(expression);
 		}
 
+		// Uses the first visible memory window, or the first one
+		internal void ShowMemory(DbgProcess process, ulong address, ulong length) {
+			var panel = MemoryPanels.FirstOrDefault(a => a.IsActive) ?? MemoryPanels[0];
+			ShowDebuggerPanel(panel);
+			panel.Show(process, address, length);
+		}
+
 		// Menu, toolbar and keyboard shortcuts
 
 		readonly struct DebugCommand {
@@ -226,8 +244,19 @@ namespace dnSpy.Avalonia {
 			}
 
 			var windows = new MenuItem { Header = "_Windows" };
-			foreach (var panel in debuggerPanels)
-				Table.AddMenuItem(windows.Items, panel.Title, () => ShowDebuggerPanel(panel), GetPanelImageName(panel));
+			MenuItem? group = null;
+			foreach (var panel in debuggerPanels) {
+				var panelItems = windows.Items;
+				// There's more than one Watch and Memory window
+				if (panel is WatchPanel || panel is MemoryPanel) {
+					var header = panel is WatchPanel ? "Watch" : "Memory";
+					if (group?.Header as string != header)
+						windows.Items.Add(group = new MenuItem { Header = header, Icon = Table.Image(GetPanelImageName(panel)) });
+					panelItems = group!.Items;
+				}
+				Table.AddMenuItem(panelItems, panel.Title, () => ShowDebuggerPanel(panel), GetPanelImageName(panel));
+			}
+			Add(windows.Items, "_Disassembly", "DisassemblyWindow", "Ctrl+Alt+D", () => CanShowDisassembly(debugger.CallStack.ActiveFrame), () => ShowDisassembly(debugger.CallStack.ActiveFrame));
 			items.Add(windows);
 			items.Add(new Separator());
 			var start = Add(items, "_Start Debugging...", "Run", "F5", () => !DbgManager.IsDebugging || IsPaused, ContinueOrStartDebugging);
@@ -249,6 +278,8 @@ namespace dnSpy.Avalonia {
 			Add(items, "Enable/Disable Breakpoint", null, "Ctrl+F9", () => GetBreakpoints(CodeViewer, CodeViewer.CaretOffset).Length != 0, () => ToggleBreakpointsEnabled(GetBreakpoints(CodeViewer, CodeViewer.CaretOffset)));
 			Add(items, "Breakpoint Settings...", "Settings", null, () => GetBreakpoints(CodeViewer, CodeViewer.CaretOffset).Length != 0, () => EditBreakpointSettings(GetBreakpoints(CodeViewer, CodeViewer.CaretOffset)));
 			Add(items, "Delete A_ll Breakpoints", "ClearBreakpointGroup", "Ctrl+Shift+F9", () => debugger.Breakpoints.VisibleBreakpoints.Any(), DeleteAllBreakpoints);
+			Add(items, "Export Breakpoints...", "Save", null, () => debugger.Breakpoints.VisibleBreakpoints.Any(), () => ExportBreakpoints(debugger.Breakpoints.VisibleBreakpoints.ToArray()));
+			Add(items, "Import Breakpoints...", "Import", null, () => true, ImportBreakpoints);
 			Add(items, "Enable All Breakpoints", "EnableAllBreakpoints", null, () => debugger.Breakpoints.VisibleBreakpoints.Any(a => !a.IsEnabled), () => EnableAllBreakpoints(true));
 			Add(items, "Disable All Breakpoints", "DisableAllBreakpoints", null, () => debugger.Breakpoints.VisibleBreakpoints.Any(a => a.IsEnabled), () => EnableAllBreakpoints(false));
 			items.Add(new Separator());
@@ -274,6 +305,8 @@ namespace dnSpy.Avalonia {
 			ModulesPanel _ => "ModulesWindow",
 			ProcessesPanel => "Process",
 			BreakpointsPanel _ => "BreakpointsWindow",
+			ModuleBreakpointsPanel _ => "ModulePublic",
+			MemoryPanel => "MemoryWindow",
 			_ => "ExceptionSettings",
 		};
 
@@ -322,7 +355,12 @@ namespace dnSpy.Avalonia {
 			var settings = Table.AddMenuItem(items, "Breakpoint Settings...", () => EditBreakpointSettings(GetBreakpoints(CodeViewer, CodeViewer.CaretOffset)), "Settings");
 			var showNext = Table.AddMenuItem(items, "Show Next Statement", () => ShowNextStatement(), "GoToNext");
 			var setNext = Table.AddMenuItem(items, "Set Next Statement", SetNextStatement, "GoToNextInList", new KeyGesture(Key.F10, KeyModifiers.Control | KeyModifiers.Shift));
+			var disassembly = Table.AddMenuItem(items, "Go to Disassembly", ShowDisassemblyAtCaret, "DisassemblyWindow");
+			var bookmark = Table.AddMenuItem(items, "Toggle Bookmark", ToggleBookmark, "Bookmark");
 			return () => {
+				bookmark.IsEnabled = CreateBookmarkTarget(CodeViewer) is not null;
+				disassembly.IsVisible = DbgManager.IsDebugging;
+				disassembly.IsEnabled = CanShowDisassemblyAtCaret();
 				toggle.IsEnabled = GetToggleBreakpointLocations(CodeViewer, CodeViewer.CaretOffset).Length != 0;
 				settings.IsVisible = GetBreakpoints(CodeViewer, CodeViewer.CaretOffset).Length != 0;
 				showNext.IsVisible = setNext.IsVisible = DbgManager.IsDebugging;
@@ -764,11 +802,13 @@ namespace dnSpy.Avalonia {
 
 		void UpdateCodeMarkers(CodeViewer viewer) {
 			// It's called by the constructor
-			if (debugger is null)
+			if (debugger is null || bookmarkServices is null)
 				return;
 			var service = GetMethodDebugService(viewer);
 			var markers = new List<CodeMarker>();
 			if (service is not null) {
+				// The others are drawn on top of the bookmarks
+				AddBookmarkMarkers(viewer, service, markers);
 				foreach (var breakpoint in debugger.Breakpoints.VisibleBreakpoints) {
 					if (!breakpoint.IsClosed && breakpoint.Location is IDbgDotNetCodeLocation location && FindStatement(service, location) is SourceStatement statement)
 						markers.Add(CodeMarker.Create(statement.TextSpan, breakpoint));
@@ -841,6 +881,19 @@ namespace dnSpy.Avalonia {
 			if (debugger.Breakpoints.VisibleBreakpoints.Any() && await MessageBox.ShowAsync(this, dnSpy_Debugger_Resources.AskDeleteAllBreakpoints, "dnSpy", MessageBoxButtons.YesNo) == MessageBoxResult.Yes)
 				debugger.Breakpoints.Clear();
 		}
+
+		internal void ExportBreakpoints(DbgCodeBreakpoint[] breakpoints) {
+			if (breakpoints.Length != 0 && DialogUtils.PickSaveFilename(this, "breakpoints.xml", "xml", PickFilenameConstants.XmlFilenameFilter) is string filename)
+				ShowErrorIfFailed(() => debugger.BreakpointsPersistence.Export(filename, breakpoints));
+		}
+
+		internal void ImportBreakpoints() {
+			if (DialogUtils.PickOpenFilename(this, PickFilenameConstants.XmlFilenameFilter) is string filename)
+				ImportBreakpoints(filename);
+		}
+
+		internal bool ImportBreakpoints(string filename) =>
+			ShowErrorIfFailed(() => debugger.Breakpoints.Add(debugger.BreakpointsPersistence.ReadExportedFile(filename)));
 
 		internal void EditBreakpointSettings(DbgCodeBreakpoint[] breakpoints) {
 			if (breakpoints.Length == 0)

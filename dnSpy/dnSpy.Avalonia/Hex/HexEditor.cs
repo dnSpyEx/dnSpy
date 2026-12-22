@@ -33,17 +33,17 @@ namespace dnSpy.Avalonia.Hex {
 		Ascii,
 	}
 
-	// Shows a HexDocument as offset, hex values and ASCII columns, 16 bytes per line. Bytes are
+	// Shows a HexBuffer as offset, hex values and ASCII columns, 16 bytes per line. Bytes are
 	// overwritten by typing hex digits in the values column or characters in the ASCII column.
 	// Only the visible lines are rendered so big files are fine. The owner shows a scroll bar
-	// (see TopLine, LineCount, VisibleLineCount and ScrollChanged).
+	// (see HexScrollBar).
 	sealed class HexEditor : Control {
 		public const int BytesPerLine = 16;
 		// Values column: "XX XX XX XX XX XX XX XX  XX XX XX XX XX XX XX XX"
 		const int ValuesColumnChars = BytesPerLine * 3;
 		const double TextPadding = 4;
 
-		HexDocument? document;
+		HexBuffer? document;
 		long caretOffset;
 		// 0 = high nibble, 1 = low nibble. Only used in the values column.
 		int caretNibble;
@@ -67,7 +67,7 @@ namespace dnSpy.Avalonia.Hex {
 			UpdateFontMetrics();
 		}
 
-		public HexDocument? Document {
+		public HexBuffer? Document {
 			get => document;
 			set {
 				if (document == value)

@@ -88,6 +88,10 @@ namespace dnSpy.Avalonia.SmokeTest {
 				return;
 			try {
 				Debugger.Settings.UseHexadecimal = false;
+				TestBookmarks();
+				TestModuleBreakpoints();
+				if (!SelectDebuggeeMethod(nameof(Debuggee.Calculate)))
+					return;
 				TestBreakpoints();
 				TestDebugSession();
 				TestAttach();
@@ -95,6 +99,8 @@ namespace dnSpy.Avalonia.SmokeTest {
 			}
 			finally {
 				Debugger.Breakpoints.Clear();
+				Debugger.ModuleBreakpoints.Clear();
+				window.BookmarkServices.Bookmarks.Clear();
 				if (Debugger.DbgManager.IsDebugging) {
 					Debugger.DbgManager.TerminateAll();
 					WaitFor(() => !Debugger.DbgManager.IsDebugging);
@@ -154,6 +160,158 @@ namespace dnSpy.Avalonia.SmokeTest {
 			Debugger.BreakpointsPersistence.Save();
 			var saved = Debugger.BreakpointsPersistence.Load();
 			Check("the breakpoint is saved in the settings", saved.Length == 1 && saved[0].Settings.Condition?.Condition == "sum == 6" && saved[0].Location.Equals(Debugger.Breakpoints.Breakpoints[0].Location));
+
+			var filename = Path.GetTempFileName();
+			try {
+				Debugger.BreakpointsPersistence.Export(filename, Debugger.Breakpoints.Breakpoints);
+				Debugger.Breakpoints.Clear();
+				WaitFor(() => Debugger.Breakpoints.Breakpoints.Length == 0);
+				Check("exported breakpoints can be imported", window.ImportBreakpoints(filename) &&
+					WaitFor(() => Debugger.Breakpoints.Breakpoints.FirstOrDefault()?.Condition?.Condition == "sum == 6" && code.Markers.Length == 1));
+				File.WriteAllText(filename, "not XML");
+				bool ok = window.ImportBreakpoints(filename);
+				Check("importing an invalid file shows an error", !ok && WaitFor(() => window.OwnedWindows.Count == 1) && Debugger.Breakpoints.Breakpoints.Length == 1);
+				foreach (var messageBox in window.OwnedWindows.ToArray())
+					messageBox.Close();
+				Settle();
+			}
+			finally {
+				File.Delete(filename);
+			}
+		}
+
+		void TestBookmarks() {
+			var bookmarks = window.BookmarkServices.Bookmarks;
+			void PressCtrlK(Key key, PhysicalKey physicalKey) {
+				code.Focus();
+				PressKey(Key.K, RawInputModifiers.Control, PhysicalKey.K);
+				PressKey(key, RawInputModifiers.Control, physicalKey);
+			}
+			bool IsAtStatement(string text) => code.Text.Substring(code.CaretOffset).StartsWith(text, StringComparison.Ordinal);
+
+			code.CaretOffset = code.Text.IndexOf("numbers.Add(", StringComparison.Ordinal) + 1;
+			PressCtrlK(Key.K, PhysicalKey.K);
+			Check("Ctrl+K, Ctrl+K adds a bookmark", WaitFor(() => bookmarks.Bookmarks.Length == 1 && code.Markers.Length == 1 && code.Markers[0].ImageName == "Bookmark"));
+			PressCtrlK(Key.K, PhysicalKey.K);
+			Check("Ctrl+K, Ctrl+K deletes the bookmark", WaitFor(() => bookmarks.Bookmarks.Length == 0 && code.Markers.Length == 0));
+			PressCtrlK(Key.K, PhysicalKey.K);
+			WaitFor(() => bookmarks.Bookmarks.Length == 1);
+			// The definition, it's not in the method body
+			code.CaretOffset = code.Text.IndexOf(" Calculate(", StringComparison.Ordinal) + 1;
+			window.ToggleBookmark();
+			Check("a definition can have a bookmark", WaitFor(() => bookmarks.Bookmarks.Length == 2 && code.Markers.Length == 2));
+			window.ShowDebuggerPanel(window.BookmarksPanel);
+			Check("the bookmarks are shown", WaitFor(() => window.BookmarksPanel.Rows.Count == 2 && window.BookmarksPanel.Rows.All(a => a.Location.ToString().Contains("Debuggee.Calculate") && a.Module.ToString().Contains("SmokeTest"))));
+			Screenshot("59-bookmarks");
+
+			SelectDebuggeeMethod(nameof(Debuggee.Add));
+			PressCtrlK(Key.N, PhysicalKey.N);
+			Check("Ctrl+K, Ctrl+N goes to the next bookmark", WaitFor(() => IsAtStatement("numbers.Add(")));
+			PressCtrlK(Key.P, PhysicalKey.P);
+			Check("Ctrl+K, Ctrl+P goes to the previous bookmark", WaitFor(() => IsAtStatement("Calculate(")));
+
+			bookmarks.Bookmarks[0].Name = "New name";
+			Check("a bookmark can be renamed", WaitFor(() => bookmarks.Bookmarks[0].Name == "New name" && window.BookmarksPanel.Rows.Any(a => a.Bookmark.Name == "New name")));
+			var filename = Path.GetTempFileName();
+			try {
+				window.BookmarkServices.Export(filename, bookmarks.Bookmarks);
+				bookmarks.Clear();
+				WaitFor(() => bookmarks.Bookmarks.Length == 0);
+				window.BookmarkServices.Import(filename);
+				Check("exported bookmarks can be imported", WaitFor(() => bookmarks.Bookmarks.Length == 2 && bookmarks.Bookmarks.Any(a => a.Name == "New name") && code.Markers.Length == 2));
+			}
+			finally {
+				File.Delete(filename);
+			}
+			bookmarks.Clear();
+			Check("all bookmarks are deleted", WaitFor(() => bookmarks.Bookmarks.Length == 0 && code.Markers.Length == 0));
+		}
+
+		void TestModuleBreakpoints() {
+			window.ShowDebuggerPanel(window.ModuleBreakpointsPanel);
+			RunDialog(() => window.ModuleBreakpointsPanel.Add(), dialog => {
+				dialog.GetVisualDescendants().OfType<TextBox>().First(a => a.PlaceholderText?.StartsWith("Wildcards") == true).Text = "System.Linq*";
+				Settle();
+				Screenshot(dialog, "57-module-breakpoint");
+				ClickOK(dialog);
+			});
+			Check("a module breakpoint can be added", WaitFor(() => window.ModuleBreakpointsPanel.Rows.Count == 1 && window.ModuleBreakpointsPanel.Rows[0].Breakpoint.ModuleName == "System.Linq*"));
+			window.StartDebugging(CreateStartInfo("-debuggee"));
+			Check("it breaks when the module is loaded", WaitFor(() => Debugger.DbgManager.IsDebugging && Debugger.DbgManager.IsRunning == false &&
+				Debugger.DbgManager.CurrentRuntime.Break?.BreakInfos.Any(a => a.Data is DbgMessageModuleLoadedEventArgs e && e.Module.Name.StartsWith("System.Linq", StringComparison.Ordinal)) == true));
+			Settle();
+			Screenshot("58-module-breakpoints");
+			Debugger.ModuleBreakpoints.Clear();
+			Debugger.DbgManager.TerminateAll();
+			Check("the program can be terminated", WaitFor(() => !Debugger.DbgManager.IsDebugging));
+			Check("the module breakpoint is deleted", WaitFor(() => window.ModuleBreakpointsPanel.Rows.Count == 0));
+		}
+
+		void TestObjectIds() {
+			window.ShowDebuggerPanel(window.LocalsPanel);
+			WaitFor(() => FindLocal("person") is not null);
+			window.LocalsPanel.MakeObjectIds(new[] { FindLocal("person")! });
+			Check("an object id can be created", WaitFor(() => FindLocal("$1") is not null && FindLocal("person")?.Value.ToString().EndsWith(" {$1}", StringComparison.Ordinal) == true));
+			Check("the value isn't shown as changed", FindLocal("person")?.ValueChanged == false);
+			window.ShowDebuggerPanel(window.WatchPanels[1]);
+			window.WatchPanels[1].Add("$1.Name");
+			Check("an object id can be used in the second Watch window", WaitFor(() => window.WatchPanels[1].Rows.Count == 1 && window.WatchPanels[1].Rows[0].Value.ToString() == "\"dnSpy\""));
+			Check("the Watch windows have their own expressions", window.WatchPanels[0].Expressions.Count == 2);
+			window.ShowDebuggerPanel(window.LocalsPanel);
+			WaitFor(() => FindLocal("$1") is not null);
+			Settle();
+			Screenshot("641-object-id");
+			window.LocalsPanel.DeleteObjectIds(new[] { FindLocal("person")! });
+			Check("the object id can be deleted", WaitFor(() => FindLocal("$1") is null && FindLocal("person")?.Value.ToString().Contains("$1") == false));
+		}
+
+		void TestMemory() {
+			var person = FindLocal("person")!;
+			if (!person.IsExpanded)
+				window.LocalsPanel.ToggleExpanded(person);
+			window.LocalsPanel.ShowInMemoryWindow(FindLocal("Name"));
+			var panel = window.MemoryPanels[0];
+			var editor = panel.Editor;
+			bool ok = panel.IsActive && editor.Selection is { } selection && selection.end - selection.start == 10 && editor.GetSelectedText() == "64006E00530070007900";
+			Settle();
+			Screenshot("642-memory");
+			if (!Check("a string is shown in the memory window", ok))
+				return;
+			long address = editor.Selection!.Value.start;
+			panel.Buffer!.Write(address, new[] { (byte)'D' });
+			window.ShowDebuggerPanel(window.LocalsPanel);
+			Check("the memory can be changed", WaitFor(() => FindLocal("Name")?.Value.ToString() == "\"DnSpy\""));
+			window.ShowDebuggerPanel(panel);
+			panel.Buffer!.Write(address, new[] { (byte)'d' });
+			Check("an address can be entered", panel.GoToAddress($"0x{address + 2:X}") && editor.CaretOffset == address + 2 && panel.Buffer[address + 2] == (byte)'n');
+			Check("an invalid address is ignored", !panel.GoToAddress("xyz") && editor.CaretOffset == address + 2);
+			window.ShowDebuggerPanel(window.LocalsPanel);
+			Check("the string is restored", WaitFor(() => FindLocal("Name")?.Value.ToString() == "\"dnSpy\""));
+		}
+
+		void TestDisassembly() {
+			code.Focus();
+			PressKey(Key.D, RawInputModifiers.Control | RawInputModifiers.Alt, PhysicalKey.D);
+			if (!Check("Ctrl+Alt+D shows the disassembly", WaitFor(() => window.DisassemblyTabs.Count == 1)))
+				return;
+			var viewer = window.DisassemblyTabs[0].Viewer;
+			Check("the method is disassembled", viewer.Text.Contains("Calculate") && viewer.Text.Contains("ret") && viewer.Text.Contains("call"));
+			Settle();
+			Screenshot("643-disassembly");
+			var settings = Debugger.DisassemblySettings;
+			var oldDisassembler = settings.X86Disassembler;
+			var oldText = viewer.Text;
+			settings.X86Disassembler = dnSpy.Contracts.Disassembly.Viewer.X86Disassembler.Gas;
+			Check("the text is updated when the options are changed", WaitFor(() => viewer.Text != oldText && viewer.Text.Contains("%r")));
+			settings.X86Disassembler = oldDisassembler;
+			WaitFor(() => viewer.Text == oldText);
+			PressKey(Key.W, RawInputModifiers.Control, PhysicalKey.W);
+			Check("Ctrl+W closes the disassembly", WaitFor(() => window.DisassemblyTabs.Count == 0) && window.DocumentTabs.Count == 1);
+			code.CaretOffset = code.Text.IndexOf("Add(", StringComparison.Ordinal) + 1;
+			window.ShowDisassemblyAtCaret();
+			Check("the method at the caret can be disassembled", WaitFor(() => window.DisassemblyTabs.Count == 1 && window.DisassemblyTabs[0].Viewer.Text.Contains("Calculate")));
+			foreach (var tab in window.DisassemblyTabs.ToArray())
+				window.CloseDisassemblyTab(tab);
 		}
 
 		void TestDebugSession() {
@@ -197,6 +355,9 @@ namespace dnSpy.Avalonia.SmokeTest {
 			foreach (var row in window.WatchPanel.Rows)
 				Console.WriteLine($"  {row.Name} = {row.Value} ({row.Type})");
 			Screenshot("64-watch");
+			TestObjectIds();
+			TestMemory();
+			TestDisassembly();
 
 			window.ShowDebuggerPanel(window.CallStackPanel);
 			Check("the call stack is shown", WaitFor(() => window.CallStackPanel.Rows.Count >= 2 && window.CallStackPanel.Rows[0].Text.ToString().Contains("Calculate") && window.CallStackPanel.Rows[1].Text.ToString().Contains("Run")));

@@ -21,7 +21,6 @@ using System;
 using System.Globalization;
 using System.Threading.Tasks;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Platform.Storage;
@@ -30,9 +29,7 @@ using dnSpy.Avalonia.Dialogs;
 namespace dnSpy.Avalonia.Hex {
 	// A hex editor tab's content: a toolbar, the hex editor, its scroll bar and a status line
 	sealed class HexEditorPanel : DockPanel {
-		readonly ScrollBar scrollBar;
 		readonly TextBlock statusText;
-		bool updatingScrollBar;
 
 		public HexEditor Editor { get; }
 		public HexDocument Document { get; }
@@ -67,14 +64,12 @@ namespace dnSpy.Avalonia.Hex {
 			SetDock(statusText, Dock.Bottom);
 			Children.Add(statusText);
 
-			scrollBar = new ScrollBar { Orientation = Orientation.Vertical, AllowAutoHide = false, SmallChange = 1 };
-			scrollBar.ValueChanged += ScrollBar_ValueChanged;
+			var scrollBar = new HexScrollBar(Editor);
 			SetDock(scrollBar, Dock.Right);
 			Children.Add(scrollBar);
 
 			Children.Add(Editor);
 
-			Editor.ScrollChanged += (s, e) => UpdateScrollBar();
 			Editor.CaretMoved += (s, e) => UpdateStatus();
 			document.Changed += (s, e) => UpdateStatus();
 			UpdateStatus();
@@ -82,25 +77,6 @@ namespace dnSpy.Avalonia.Hex {
 
 		public string Title => (Document.IsModified ? "*" : string.Empty) + Document.Name + " (hex)";
 		public event EventHandler? TitleChanged;
-
-		void UpdateScrollBar() {
-			updatingScrollBar = true;
-			try {
-				// The scroll bar uses doubles, the line count is small enough (file size / 16)
-				scrollBar.Maximum = Editor.MaxTopLine;
-				scrollBar.ViewportSize = Editor.VisibleLineCount;
-				scrollBar.LargeChange = Math.Max(1, Editor.VisibleLineCount - 1);
-				scrollBar.Value = Editor.TopLine;
-			}
-			finally {
-				updatingScrollBar = false;
-			}
-		}
-
-		void ScrollBar_ValueChanged(object? sender, RangeBaseValueChangedEventArgs e) {
-			if (!updatingScrollBar)
-				Editor.TopLine = (long)Math.Round(e.NewValue);
-		}
 
 		void UpdateStatus() {
 			var text = $"Offset: 0x{Editor.CaretOffset:X8}   Length: 0x{Document.Length:X} ({Document.Length} bytes)";

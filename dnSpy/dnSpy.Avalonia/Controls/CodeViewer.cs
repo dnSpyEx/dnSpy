@@ -19,6 +19,7 @@
 
 using System;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
@@ -58,6 +59,10 @@ namespace dnSpy.Avalonia.Controls {
 		public DocumentViewerContent? Content => content;
 		// Raised after the text was changed
 		public event EventHandler? ContentChanged;
+		// true if clicking a local reference (eg. a label) moves the caret to its definition
+		public bool FollowLocalReferences { get; set; }
+		// Returns the tooltip of a reference or null
+		public Func<object, string?>? GetReferenceToolTip { get; set; }
 		public GlyphMargin GlyphMargin { get; } = new GlyphMargin();
 
 		// Breakpoints and the current statement. They're cleared when the text is changed. The last ones are on top.
@@ -192,12 +197,22 @@ namespace dnSpy.Avalonia.Controls {
 			var delta = e.GetPosition(this) - pressedPosition.Value;
 			if (Math.Abs(delta.X) > 4 || Math.Abs(delta.Y) > 4)
 				return;
-			if (GetReferenceAt(e) is SpanData<ReferenceInfo> spanData && CanFollow(spanData.Data))
+			if (GetReferenceAt(e) is not SpanData<ReferenceInfo> spanData)
+				return;
+			if (FollowLocalReferences && spanData.Data.IsLocal && !spanData.Data.IsDefinition) {
+				MoveCaretToDefinition(spanData.Data.Reference);
+				return;
+			}
+			if (CanFollow(spanData.Data))
 				ReferenceClicked?.Invoke(this, new ReferenceClickedEventArgs(spanData.Data, pointerPressedButton == MouseButton.Middle || (e.KeyModifiers & KeyModifiers.Control) != 0));
 		}
 
-		void TextArea_PointerMoved(object? sender, PointerEventArgs e) =>
-			TextArea.TextView.Cursor = GetReferenceAt(e) is SpanData<ReferenceInfo> spanData && CanFollow(spanData.Data) ? new Cursor(StandardCursorType.Hand) : null;
+		void TextArea_PointerMoved(object? sender, PointerEventArgs e) {
+			var reference = GetReferenceAt(e);
+			TextArea.TextView.Cursor = reference is not null && CanFollow(reference.Value.Data) ? new Cursor(StandardCursorType.Hand) : null;
+			if (GetReferenceToolTip is not null)
+				ToolTip.SetTip(TextArea.TextView, reference?.Data.Reference is object value ? GetReferenceToolTip(value) : null);
+		}
 
 		// Locals and definitions are only highlighted
 		static bool CanFollow(in ReferenceInfo info) => !info.IsLocal && !info.IsDefinition && !info.NoFollow;
@@ -259,7 +274,7 @@ namespace dnSpy.Avalonia.Controls {
 				foreach (var marker in Markers) {
 					int start = Math.Max(lineStart, marker.Span.Start);
 					int end = Math.Min(lineEnd, marker.Span.End);
-					if (start < end && theme.GetByName(marker.TextColorName).Foreground is IBrush foreground)
+					if (start < end && marker.TextColorName is not null && theme.GetByName(marker.TextColorName).Foreground is IBrush foreground)
 						ChangeLinePart(start, end, element => element.TextRunProperties.SetForegroundBrush(foreground));
 				}
 

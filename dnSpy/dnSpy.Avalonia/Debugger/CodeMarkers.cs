@@ -34,17 +34,17 @@ using dnSpy.Contracts.Decompiler;
 using dnSpy.Contracts.Text;
 
 namespace dnSpy.Avalonia.Debugger {
-	// A breakpoint, the current statement or the active stack frame's statement in a code viewer
+	// A breakpoint, a bookmark, the current statement or the active stack frame's statement in a code viewer
 	sealed class CodeMarker {
 		public TextSpan Span { get; }
 		public string ImageName { get; }
-		// Theme color names
-		public string TextColorName { get; }
-		public string MarkerColorName { get; }
+		// Theme color names, null if the text isn't highlighted
+		public string? TextColorName { get; }
+		public string? MarkerColorName { get; }
 		// Null if it's not a breakpoint
 		public DbgCodeBreakpoint? Breakpoint { get; }
 
-		public CodeMarker(TextSpan span, string imageName, string textColorName, string markerColorName, DbgCodeBreakpoint? breakpoint) {
+		public CodeMarker(TextSpan span, string imageName, string? textColorName, string? markerColorName, DbgCodeBreakpoint? breakpoint) {
 			Span = span;
 			ImageName = imageName;
 			TextColorName = textColorName;
@@ -90,6 +90,8 @@ namespace dnSpy.Avalonia.Debugger {
 				return;
 			var theme = TextColorTheme.Current;
 			foreach (var marker in Markers) {
+				if (marker.MarkerColorName is null)
+					continue;
 				var style = theme.GetByName(marker.MarkerColorName);
 				if (style.Background is null && style.Foreground is null)
 					continue;
