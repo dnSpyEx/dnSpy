@@ -118,11 +118,13 @@ namespace dnSpy.BamlDecompiler.Xaml {
 			var declType = ResolvedMemberDeclaringType;
 			var t = type.ResolvedType;
 			var comparer = new SigComparer();
-			do {
+			for (int i = 0; i < 100; i++) {
+				if (t is null)
+					break;
 				if (comparer.Equals(t, declType))
 					return false;
 				t = GetInstantiatedBaseType(t);
-			} while (t is not null);
+			}
 			return true;
 		}
 
