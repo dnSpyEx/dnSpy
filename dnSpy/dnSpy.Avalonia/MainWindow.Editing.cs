@@ -102,7 +102,13 @@ namespace dnSpy.Avalonia {
 			var updateNavigationItems = InsertNavigationMenuItems(menu.Items, fromCodeViewer);
 			menu.Items.Add(new Separator());
 			var updateCreateDeleteItems = AddCreateDeleteMenuItems(menu.Items, fromCodeViewer);
+			System.Action? updateDebuggerItems = null;
+			if (fromCodeViewer) {
+				menu.Items.Add(new Separator());
+				updateDebuggerItems = AddDebuggerMenuItems(menu.Items);
+			}
 			menu.Opening += (s, e) => {
+				updateDebuggerItems?.Invoke();
 				updateNavigationItems();
 				updateSaveResourceItems();
 				updateCreateDeleteItems();
@@ -443,6 +449,10 @@ namespace dnSpy.Avalonia {
 		}
 
 		async void MainWindow_Closing(object? sender, WindowClosingEventArgs e) {
+			if (ConfirmCloseWhileDebugging()) {
+				e.Cancel = true;
+				return;
+			}
 			if (closeConfirmed || !HasUnsavedChanges)
 				return;
 			e.Cancel = true;

@@ -46,6 +46,7 @@ namespace dnSpy.Avalonia {
 		public IMethodAnnotations MethodAnnotations { get; }
 		public RawModuleBytesProvider RawModuleBytesProvider { get; }
 		public ContentCustomDataService ContentCustomDataService { get; }
+		public Debugger.DebuggerServices Debugger { get; }
 
 		// useUserFiles is false in the smoke test: it doesn't read the settings file or read/write the MEF cache.
 		// Settings are only written by SaveSettings().
@@ -61,6 +62,14 @@ namespace dnSpy.Avalonia {
 			options.Assemblies.Add(typeof(BamlDecompiler.BamlSettings).Assembly);
 			// The code editor's module importer
 			options.Assemblies.Add(typeof(RawModuleBytesProvider).Assembly);
+			// The debugger
+			options.Assemblies.Add(typeof(Roslyn.Properties.dnSpy_Roslyn_Resources).Assembly);
+			options.Assemblies.Add(typeof(global::dnSpy.Debugger.Properties.dnSpy_Debugger_Resources).Assembly);
+			options.Assemblies.Add(typeof(global::dnSpy.Debugger.DotNet.Properties.dnSpy_Debugger_DotNet_Resources).Assembly);
+			options.Assemblies.Add(typeof(dndbg.Engine.DnDebugger).Assembly);
+			options.Assemblies.Add(typeof(global::dnSpy.Debugger.DotNet.Mono.Properties.dnSpy_Debugger_DotNet_Mono_Resources).Assembly);
+			// The debugger UI, see the Debugger folder
+			options.Assemblies.Add(typeof(DnSpyHost).Assembly);
 			AddExtensionOptions(options, useUserFiles);
 			var mefHost = new MefHost(options);
 			exportProvider = mefHost.CreateExportProvider();
@@ -74,6 +83,7 @@ namespace dnSpy.Avalonia {
 			// The method body editor writes IL operands with it. WPF initializes it with an IAutoLoaded part.
 			global::dnSpy.AsmEditor.MethodBody.BodyUtils.Initialize(exportProvider.GetExportedValues<ISimpleILPrinter>());
 			DocumentService.SetDispatcher(a => Dispatcher.UIThread.Post(a, DispatcherPriority.Background));
+			Debugger = exportProvider.GetExportedValue<Debugger.DebuggerServices>();
 			InitializeExtensions(mefHost);
 		}
 
@@ -96,6 +106,7 @@ namespace dnSpy.Avalonia {
 				docSection.Attribute(DOCUMENT_NAME_ATTR, info.Value.Name);
 				docSection.Attribute(DOCUMENT_TYPE_ATTR, info.Value.Type);
 			}
+			Debugger.BreakpointsPersistence.Save();
 			MefHost.SaveSettings(exportProvider);
 		}
 	}

@@ -87,6 +87,16 @@
     <ProjectReference Include="..\..\Extensions\dnSpy.AsmEditor.Core\dnSpy.AsmEditor.Core.csproj" />
     <ProjectReference Include="..\..\Extensions\dnSpy.BamlDecompiler.Core\dnSpy.BamlDecompiler.Core.csproj" />
     <ProjectReference Include="..\..\Extensions\ILSpy.Decompiler\dnSpy.Decompiler.ILSpy.Core\dnSpy.Decompiler.ILSpy.Core.csproj" />
+    <!-- The debugger -->
+    <ProjectReference Include="..\dnSpy.Contracts.Debugger\dnSpy.Contracts.Debugger.csproj" />
+    <ProjectReference Include="..\dnSpy.Contracts.Debugger.DotNet\dnSpy.Contracts.Debugger.DotNet.csproj" />
+    <ProjectReference Include="..\dnSpy.Contracts.Debugger.DotNet.CorDebug\dnSpy.Contracts.Debugger.DotNet.CorDebug.csproj" />
+    <ProjectReference Include="..\dnSpy.Contracts.Debugger.DotNet.Mono\dnSpy.Contracts.Debugger.DotNet.Mono.csproj" />
+    <ProjectReference Include="..\Roslyn\dnSpy.Roslyn.Core\dnSpy.Roslyn.Core.csproj" />
+    <ProjectReference Include="..\..\Extensions\dnSpy.Debugger\dnSpy.Debugger.Core\dnSpy.Debugger.Core.csproj" />
+    <ProjectReference Include="..\..\Extensions\dnSpy.Debugger\dnSpy.Debugger.DotNet.Core\dnSpy.Debugger.DotNet.Core.csproj" />
+    <ProjectReference Include="..\..\Extensions\dnSpy.Debugger\dnSpy.Debugger.DotNet.CorDebug.Core\dnSpy.Debugger.DotNet.CorDebug.Core.csproj" />
+    <ProjectReference Include="..\..\Extensions\dnSpy.Debugger\dnSpy.Debugger.DotNet.Mono.Core\dnSpy.Debugger.DotNet.Mono.Core.csproj" />
   </ItemGroup>
 
 </Project>

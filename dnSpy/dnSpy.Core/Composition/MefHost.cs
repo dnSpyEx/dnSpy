@@ -172,6 +172,7 @@ namespace dnSpy.Composition {
 			var parts = discovery.CreatePartsAsync(mefAssemblies).Result;
 			int extensionErrors = 0;
 			foreach (var error in parts.DiscoveryErrors) {
+				Trace.WriteLine($"MEF error: {error.Message}");
 				var asm = error.ScannedType?.Assembly ?? extensionAssemblies.FirstOrDefault(a => StringComparer.OrdinalIgnoreCase.Equals(a.Location, error.AssemblyPath));
 				if (asm is not null && extensionAssemblies.Contains(asm)) {
 					failedExtensions.Add(new FailedExtension(asm.Location, error.Message));
@@ -187,6 +188,7 @@ namespace dnSpy.Composition {
 			foreach (var diagnostics in config.CompositionErrors) {
 				foreach (var diagnostic in diagnostics) {
 					compositionErrors++;
+					Trace.WriteLine($"MEF error: {diagnostic.Message}");
 					var asm = diagnostic.Parts.Select(a => a.Definition.Type.Assembly).FirstOrDefault(a => extensionAssemblies.Contains(a));
 					if (asm is not null) {
 						failedExtensions.Add(new FailedExtension(asm.Location, diagnostic.Message));

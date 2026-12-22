@@ -75,6 +75,7 @@ namespace dnSpy.Avalonia {
 		DocumentTab AddDocumentTab() {
 			var tab = new DocumentTab();
 			tab.Viewer.ReferenceClicked += CodeViewer_ReferenceClicked;
+			InitializeCodeViewerDebugger(tab.Viewer);
 			tab.CloseButton.Click += (s, e) => CloseDocumentTab(tab);
 			tab.TabItem.ContextMenu = CreateTabContextMenu(tab);
 			tab.TabItem.AddHandler(PointerReleasedEvent, (s, e) => {

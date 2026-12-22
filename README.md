@@ -71,7 +71,7 @@ To work in JetBrains Rider, open `dnSpy.slnx` and use the shared `dnSpy.Console 
 
 ### Cross-platform GUI (preview)
 
-`dnSpy.Avalonia` is an early [Avalonia](https://avaloniaui.net/) port of the GUI that runs on Windows, Linux and macOS. Open assemblies (File menu, command line or drag and drop), browse the assembly tree and read the decompiled code in any of the decompiler languages, in several tabs. Click a reference to go to its definition, `Alt+Left` / `Alt+Right` go back and forward. It has search, the analyzer, the hex editor, extensions and most of the editing features: edit code with C#/VB, the assembly/type/member and IL dialogs, and resources, including images, serialized `System.Drawing.Bitmap`/`Icon` and `ImageListStreamer` resources. Save Module and Save All have the WPF GUI's options dialogs, and resources can be saved to files. There's no debugger UI yet (see [Cross-platform debugger engine](#cross-platform-debugger-engine-preview)). It remembers the open assemblies in the same settings file as the WPF GUI.
+`dnSpy.Avalonia` is an early [Avalonia](https://avaloniaui.net/) port of the GUI that runs on Windows, Linux and macOS. Open assemblies (File menu, command line or drag and drop), browse the assembly tree and read the decompiled code in any of the decompiler languages, in several tabs. Click a reference to go to its definition, `Alt+Left` / `Alt+Right` go back and forward. It has search, the analyzer, the hex editor, extensions and most of the editing features: edit code with C#/VB, the assembly/type/member and IL dialogs, and resources, including images, serialized `System.Drawing.Bitmap`/`Icon` and `ImageListStreamer` resources. Save Module and Save All have the WPF GUI's options dialogs, and resources can be saved to files. It can debug .NET and Mono programs, see [Cross-platform debugger](#cross-platform-debugger-preview). It remembers the open assemblies in the same settings file as the WPF GUI.
 
 ```sh
 ./build.sh avalonia
@@ -81,15 +81,19 @@ dnSpy/dnSpy/bin/Release/net10.0/dnSpy.Avalonia MyApp.dll
 
 `dnSpy.Avalonia` loads its own extensions, not the WPF ones (`*.x.dll`). An extension is a `net10.0` class library whose filename ends in `.ax.dll` (eg. `<AssemblyName>MyExtension.ax</AssemblyName>`) that doesn't reference WPF or `dnSpy.Contracts.DnSpy`. Put it (and its dependencies that aren't in the app dir) in the app dir's `Extensions` dir or a subdir of it, or in the user's `Extensions` dir (eg. `~/.config/dnSpy/Extensions` on Linux). It can export the UI-independent MEF parts from `dnSpy.Contracts.DnSpy.Core` / `dnSpy.Contracts.Logic` (eg. `IDecompilerCreator`, `IDsDocumentProvider`, `IExtension`, `IAutoLoaded`, settings) and add commands to the main menu and the tree view / code viewer context menus with `[ExportMenuCommand]` and `IMenuCommand` from `dnSpy.Contracts.Avalonia`. Extensions that fail to load are listed in a message box and on stderr. See [Example3.Avalonia.Extension](Extensions/Examples/Example3.Avalonia.Extension); `./build.sh avalonia` builds it into `dnSpy/dnSpy/bin/Release/net10.0/Extensions`.
 
-### Cross-platform debugger engine (preview)
+### Cross-platform debugger (preview)
 
-The debugger engine is split from the WPF UI into `dnSpy.Debugger.Core`, `dnSpy.Debugger.DotNet.Core` and `dnSpy.Debugger.DotNet.CorDebug.Core`, which also target `net10.0`. On `net10.0` the CorDebug COM interfaces use source generated COM (`[GeneratedComInterface]`) instead of `[ComImport]`, and .NET programs are launched on Linux and macOS through dbgshim. There's no debugger UI outside Windows yet (`dnSpy.Avalonia` doesn't have one), but the engine (`DbgManager`) runs headlessly:
+`dnSpy.Avalonia` can debug .NET programs, and Mono programs if Mono is installed. Select the program's assembly and press `F5` to start it, or use Debug > Attach to Process to debug a running .NET program. The keyboard shortcuts are the same as in the WPF GUI: `F9` toggles a breakpoint (or click the margin to the left of the code), `F10` / `F11` / `Shift+F11` step and `Ctrl+Shift+F10` sets the next statement. The Debug > Windows menu has the breakpoints, locals, watch, call stack, threads, modules, processes, exception settings and output windows. C# and VB expressions can be used in the Watch window and in breakpoint conditions, and modules that only exist in memory can be decompiled. The Memory, Disassembly and Module Breakpoints windows haven't been ported.
+
+It has been tested on Linux x64. macOS and Unity games haven't been tested, see [TODO.md](TODO.md) for the current status. If you can't attach to a program on Linux, check `/proc/sys/kernel/yama/ptrace_scope`: you can only debug programs started by the same user, and some distributions also only allow it for child processes.
+
+The engine is split from the WPF UI into the `dnSpy.Debugger*.Core` projects and `dnSpy.Roslyn.Core`, which also target `net10.0`. On `net10.0` the CorDebug COM interfaces use source generated COM (`[GeneratedComInterface]`) instead of `[ComImport]`, and .NET programs are launched on Linux and macOS through dbgshim. The engine (`DbgManager`) also runs without a UI:
 
 ```sh
 ./build.sh debugger-test
 ```
 
-This launches a .NET program under the debugger, hits a breakpoint, reads an argument and runs it to the end, and attaches to a running program on Linux; CI runs it too. Attaching through `DbgManager` and on macOS, Mono/Unity debugging, the ClrMD (DAC) features and reading the debuggee's memory on macOS don't work yet. See [TODO.md](TODO.md) for the current status.
+This launches .NET programs under the debugger, attaches to a running program, hits breakpoints, steps and evaluates C# expressions. Set `DNSPY_TEST_MONO` to the path of a `mono` executable to also test the Mono engine. CI runs it too, without Mono.
 
 ### Running the GUI with Wine
 

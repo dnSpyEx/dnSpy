@@ -37,6 +37,7 @@ namespace dnSpy.Debugger.Attach {
 		readonly DbgManager dbgManager;
 		readonly AttachProgramOptions attachProgramOptions;
 		readonly AttachableProcessInfo attachableProcessInfo;
+		internal string CommandLine => attachableProcessInfo.CommandLine;
 
 		public AttachableProcessImpl(DbgManager dbgManager, AttachProgramOptions attachProgramOptions, AttachableProcessInfo attachableProcessInfo) {
 			this.dbgManager = dbgManager ?? throw new ArgumentNullException(nameof(dbgManager));

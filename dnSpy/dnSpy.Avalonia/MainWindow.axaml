@@ -48,6 +48,7 @@
           <MenuItem x:Name="openHexEditorMenuItem" Header="Open _Hex Editor" Click="OpenHexEditor_Click" />
           <MenuItem x:Name="showInHexEditorMenuItem" Header="_Show in Hex Editor" Click="ShowInHexEditor_Click" />
         </MenuItem>
+        <MenuItem x:Name="debugMenu" Header="_Debug" />
         <MenuItem Header="_View">
           <MenuItem Header="_New Tab" InputGesture="Ctrl+T" Click="NewTab_Click" />
           <MenuItem Header="_Close Tab" InputGesture="Ctrl+W" Click="CloseTab_Click" />
@@ -67,6 +68,8 @@
           </MenuItem>
         </MenuItem>
       </Menu>
+      <!-- Created by MainWindow.Debugger.cs -->
+      <StackPanel x:Name="debugToolBar" DockPanel.Dock="Left" Orientation="Horizontal" Margin="8,0" VerticalAlignment="Center" />
       <ComboBox x:Name="decompilerComboBox" DockPanel.Dock="Right" Margin="4,2" MinWidth="180"
                 SelectionChanged="DecompilerComboBox_SelectionChanged">
         <ComboBox.ItemTemplate>
@@ -76,6 +79,11 @@
         </ComboBox.ItemTemplate>
       </ComboBox>
     </DockPanel>
+
+    <!-- Only visible when something is being debugged -->
+    <Border x:Name="debuggerStatusBar" DockPanel.Dock="Bottom" IsVisible="False" Background="#CA5100" Padding="8,2">
+      <TextBlock x:Name="debuggerStatusText" Foreground="White" FontSize="12" TextTrimming="CharacterEllipsis" />
+    </Border>
 
     <Grid ColumnDefinitions="320,4,*">
       <TreeView x:Name="treeView" Grid.Column="0" SelectionChanged="TreeView_SelectionChanged" KeyDown="TreeView_KeyDown">

@@ -61,6 +61,7 @@ namespace dnSpy.Avalonia {
 			InitializeEditing();
 			InitializeAnalyzer();
 			InitializeSearch();
+			InitializeDebugger();
 			AddHandler(DragDrop.DropEvent, Window_Drop);
 			AddHandler(DragDrop.DragOverEvent, Window_DragOver);
 			AddHandler(PointerPressedEvent, Window_PointerPressed, RoutingStrategies.Tunnel);
@@ -80,6 +81,8 @@ namespace dnSpy.Avalonia {
 			var version = typeof(MainWindow).Assembly.GetName().Version;
 			var name = $"dnSpy {version?.ToString(3)} (Avalonia preview)";
 			Title = CurrentNode is null ? name : $"{CurrentNode} - {name}";
+			if (debugger is not null && debugger.DbgManager.IsDebugging)
+				Title += " (Debugging)";
 			// Edited modules that haven't been saved
 			if (editService is not null && editService.ModifiedModules.Any())
 				Title = "*" + Title;

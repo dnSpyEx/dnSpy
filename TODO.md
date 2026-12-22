@@ -34,18 +34,18 @@ Work to make dnSpy run on Linux and macOS: the cross-platform `dnSpy.Console`, t
 
 ## Avalonia GUI
 
-- [ ] Debugger: CoreCLR launch/attach in the GUI, then Mono/Unity
-  - [x] COM wrappers: the `dndbg/COM` interfaces compile with `[GeneratedComInterface]` when `DNSPY_COMWRAPPERS` is defined (`dnSpy.Debugger.DotNet.CorDebug.Core`, net10.0) and with `[ComImport]` in the WPF debugger. Linux/macOS launch via dbgshim's `CreateProcessForLaunch`/`RegisterForRuntimeStartup`. `./build.sh debugger-test` launches a .NET program, hits a breakpoint and reads an argument.
-  - [x] Attach on Linux (dbgshim needed the libmscordbi path), console output redirection when launching. `./build.sh debugger-test` attaches, hits a breakpoint, detaches and checks the exit code.
-  - [ ] Attach through `DbgManager` (only tested at the dndbg level), listing attachable processes on Linux/macOS, testing attach on macOS
-  - [x] `[ComImport]` redeclarations in `CorDebug.cs` now match their base declarations (`[PreserveSig] int`), so both modes behave the same
-  - [x] Engine split from the UI: `dnSpy.Debugger.Core`, `dnSpy.Debugger.DotNet.Core` and `dnSpy.Debugger.DotNet.CorDebug.Core` (net48, net10.0-windows, net10.0) have the engine, the WPF projects only have the UI and export the engine with `ExtensionPartsAssembly`. The debugger contracts, `dnSpy.Debugger.DotNet.Metadata` and `.Interpreter` also target net10.0. `./build.sh debugger-test` composes `DbgManager` with the headless MEF host, launches a program, hits a code breakpoint and runs it to the end.
-  - [ ] The Avalonia GUI needs its own debugger windows and commands (start/attach dialogs, breakpoints, call stack, locals/watch, threads, modules) on top of `DbgManager`. Evaluating C#/VB expressions needs the Roslyn expression compiler (`dnSpy.Roslyn` is a WPF project).
-  - [ ] Linux/macOS: thread exit codes are -1 (launched processes now report their exit code, attached ones -1; macOS untested), ClrMD's DAC (`ClrDacProviderImpl`) fails with "Mismatched dac" so the DAC features are off, macOS can't read the debuggee's memory (`ProcessAccess`, Linux uses `/proc/<pid>/mem`)
-  - [ ] In-memory and dynamic modules need `DbgInMemoryModuleService`, which only the WPF GUI implements (it adds them to the document tree)
-  - [ ] `dnSpy.Debugger.DotNet.Mono` is still a WPF project
-  - [ ] Run the WPF debugger on Windows after the COM declaration changes (`StringBuilder` -> `char*`, `IUnknown` objects -> `IntPtr`, `ComHelpers`) and the engine split (MEF parts moved to the `*.Core` assemblies, string resources moved to the `*.Core` assemblies, `"res:"` strings use `ResourceManagerProvider`)
+- [x] Debugger: launch/attach, breakpoints, stepping and evaluation in `dnSpy.Avalonia` (see its `Debugger` folder)
+  - [x] COM wrappers: the `dndbg/COM` interfaces compile with `[GeneratedComInterface]` when `DNSPY_COMWRAPPERS` is defined (`dnSpy.Debugger.DotNet.CorDebug.Core`, net10.0) and with `[ComImport]` in the WPF debugger. Linux/macOS launch via dbgshim's `CreateProcessForLaunch`/`RegisterForRuntimeStartup`.
+  - [x] Engine split from the UI: `dnSpy.Debugger.Core`, `dnSpy.Debugger.DotNet.Core`, `dnSpy.Debugger.DotNet.CorDebug.Core`, `dnSpy.Debugger.DotNet.Mono.Core` and `dnSpy.Roslyn.Core` (net48, net10.0-windows, net10.0) have the engines and the C#/VB evaluators, the WPF projects only have the UI and export the engine with `ExtensionPartsAssembly`
+  - [x] `./build.sh debugger-test` runs the engine without a UI: launch, attach, detach, breakpoints, stepping, call stack, locals and C# expressions. It also debugs a Mono program if `DNSPY_TEST_MONO` is the path of a `mono` executable (it's skipped in the CI).
+  - [x] GUI: start and attach dialogs, breakpoints (conditions, hit counts, filters, tracepoints), Locals, Autos, Watch, Static Fields, Call Stack, Threads, Modules, Processes, Exception Settings, Output and the debugger options. `./build.sh avalonia-test` debugs a .NET program with the real window.
+  - [x] In-memory and dynamic modules are added to the document tree (`DbgInMemoryModuleServiceImpl`)
+  - [x] ClrMD 3 (the DAC features work on Linux) and reading the debuggee's memory through the debug engine when the OS doesn't allow it (macOS)
+- [ ] Debugger windows that only the WPF GUI has: Module Breakpoints, Memory, Disassembly, breakpoint import/export, object ids, several Watch windows and bookmarks
+- [ ] Test the debugger on macOS (it has only been run on Linux x64). Unity games use the Mono engine, starting and connecting to one has not been tested outside Windows.
+- [ ] Linux/macOS: the exit code of threads is always 0 and the exit code of an attached process is -1, the runtime doesn't report them
+- [ ] Run the WPF debugger on Windows after the COM declaration changes (`StringBuilder` -> `char*`, `IUnknown` objects -> `IntPtr`, `ComHelpers`) and the engine split (MEF parts and string resources moved to the `*.Core` assemblies, `"res:"` strings use `ResourceManagerProvider`)
 
 ## Console and CI
 
-- [ ] Check that the macOS and Windows CI jobs, `build.ps1 console` and the Wine notes in the README work
+- [ ] Check that the macOS and Windows CI jobs (including the new `test-cross-platform` job), `build.ps1 console` and the Wine notes in the README work

@@ -69,7 +69,7 @@ namespace dnSpy.Avalonia.SmokeTest {
 	// --only runs the browse checks and then only the named tests (method names, eg. TestResources).
 	//
 	// The exit code is 1 if any check failed.
-	sealed class Program {
+	sealed partial class Program {
 		static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
 		readonly string? screenshotDir;
@@ -85,6 +85,10 @@ namespace dnSpy.Avalonia.SmokeTest {
 		int failures;
 
 		static int Main(string[] args) {
+			// The program that TestDebugger debugs
+			if (args.Length != 0 && args[0] == "-debuggee")
+				return Debuggee.Run(args);
+
 			string? screenshotDir = null;
 			for (int i = 0; i < args.Length; i++) {
 				if (args[i] == "--screenshots" && i + 1 < args.Length)
@@ -133,6 +137,7 @@ namespace dnSpy.Avalonia.SmokeTest {
 		}
 
 		int Run() {
+			Check("there are no MEF composition errors", AssertLogger.MefErrors == 0);
 			Check("assembly from the command line is decompiled", WaitFor(() => code.Text.Contains("[assembly: AssemblyVersion")));
 			Screenshot("01-start");
 
@@ -204,6 +209,7 @@ namespace dnSpy.Avalonia.SmokeTest {
 			RunTest(nameof(TestAnalyzer), TestAnalyzer);
 			RunTest(nameof(TestSearch), TestSearch);
 			RunTest(nameof(TestExtensions), TestExtensions);
+			RunTest(nameof(TestDebugger), TestDebugger);
 
 			SelectTreeItem("dnlib (");
 			int rootCount = RootCount;
@@ -1592,7 +1598,8 @@ namespace dnSpy.Avalonia.SmokeTest {
 				if (done)
 					return;
 				if (DialogWindow.OpenDialogs.Count <= depth) {
-					Dispatcher.UIThread.Post(Job, DispatcherPriority.Background);
+					// Not Post(): RunJobs() runs until the queue is empty and the key press methods call it
+					DispatcherTimer.RunOnce(Job, TimeSpan.FromMilliseconds(20));
 					return;
 				}
 				done = ran = true;
@@ -1725,9 +1732,15 @@ namespace dnSpy.Avalonia.SmokeTest {
 			decompilerComboBox.SelectedItem = decompilerComboBox.ItemsSource!.Cast<IDecompiler>().First(a => a.UniqueNameUI == name);
 
 		sealed class AssertLogger : TraceListener {
+			public static int MefErrors;
 			public override void Fail(string? message, string? detailMessage) => Console.WriteLine($"  Debug.Assert failed: {message}");
 			public override void Write(string? message) { }
-			public override void WriteLine(string? message) { }
+			public override void WriteLine(string? message) {
+				if (message?.StartsWith("MEF error: ", StringComparison.Ordinal) == true) {
+					MefErrors++;
+					Console.WriteLine("  " + message);
+				}
+			}
 		}
 	}
 }

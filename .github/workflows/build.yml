@@ -187,3 +187,39 @@ jobs:
           name: dnSpy-avalonia-smoke-test-screenshots
           path: avalonia-screenshots
           if-no-files-found: ignore
+
+  # These haven't been checked on real machines yet, so a failure doesn't fail the workflow
+  test-cross-platform:
+    name: Test the cross-platform GUI and debugger (${{matrix.os}})
+    runs-on: ${{matrix.os}}
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          submodules: true
+
+      - uses: actions/setup-dotnet@v6.0.0
+        with:
+          dotnet-version: 10.0.x
+          dotnet-quality: ga
+
+      - name: Test the cross-platform debugger engine
+        shell: bash
+        run: ./build.sh debugger-test
+
+      - name: Smoke test dnSpy.Avalonia
+        if: always()
+        shell: bash
+        run: ./build.sh avalonia-test --screenshots avalonia-screenshots
+
+      - uses: actions/upload-artifact@v7.0.2
+        if: failure()
+        with:
+          name: dnSpy-avalonia-smoke-test-screenshots-${{matrix.os}}
+          path: avalonia-screenshots
+          if-no-files-found: ignore
