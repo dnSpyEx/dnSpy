@@ -32,7 +32,7 @@ namespace dnSpy.Composition {
 #else
 #error Unknown framework
 #endif
-			return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), DnSpyFile, "Startup" + (IntPtr.Size * 8).ToString(), frameworkDir);
+			return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.Create), DnSpyFile, "Startup" + (IntPtr.Size * 8).ToString(), frameworkDir);
 		}
 	}
 }

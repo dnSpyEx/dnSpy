@@ -62,7 +62,8 @@ namespace dnSpy.Contracts.App {
 			if (File.Exists(settingsFilename))
 				DataDirectory = BinDirectory;
 			else {
-				DataDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "dnSpy");
+				// Create it: an empty string is returned if ~/.config doesn't exist (Linux)
+				DataDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData, Environment.SpecialFolderOption.Create), "dnSpy");
 				settingsFilename = Path.Combine(DataDirectory, DNSPY_SETTINGS_FILENAME);
 			}
 		}
