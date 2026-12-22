@@ -308,7 +308,17 @@ namespace dnSpy.Debugger.Impl {
 				ReadMemory(address, p, size);
 		}
 
-		public override void ReadMemory(ulong address, void* destination, int size) {
+		public override bool TryReadMemory(ulong address, byte[] destination) {
+			if (destination is null)
+				throw new ArgumentNullException(nameof(destination));
+			fixed (byte* p = destination)
+				return ReadMemoryCore(address, p, destination.Length);
+		}
+
+		public override void ReadMemory(ulong address, void* destination, int size) => ReadMemoryCore(address, destination, size);
+
+		// Returns false if some of the memory couldn't be read
+		bool ReadMemoryCore(ulong address, void* destination, int size) {
 			if (destination is null && size != 0)
 				throw new ArgumentNullException(nameof(destination));
 			if (size < 0)
@@ -316,13 +326,16 @@ namespace dnSpy.Debugger.Impl {
 			var dest = (byte*)destination;
 			if (processAccess.IsClosed || (Bitness == 32 && address > uint.MaxValue)) {
 				Clear(dest, size);
-				return;
+				return size == 0;
 			}
 			if (!processAccess.CanAccessMemory) {
-				if (GetEngine() is not DbgEngine engine || !engine.TryReadMemory(this, address, destination, size))
-					Clear(dest, size);
-				return;
+				if (GetEngine() is DbgEngine engine && engine.TryReadMemory(this, address, destination, size))
+					return true;
+				Clear(dest, size);
+				return size == 0;
 			}
+
+			bool success = true;
 
 			ulong endAddr = Bitness == 32 ? (ulong)uint.MaxValue + 1 : 0UL;
 			uint count = (uint)size;
@@ -335,8 +348,10 @@ namespace dnSpy.Debugger.Impl {
 				if ((ulong)len > pageSizeLeft)
 					len = (int)pageSizeLeft;
 
-				if (!processAccess.Read(address, dest, len))
+				if (!processAccess.Read(address, dest, len)) {
 					Clear(dest, len);
+					success = false;
+				}
 
 				address += (ulong)len;
 				count -= (uint)len;
@@ -344,9 +359,11 @@ namespace dnSpy.Debugger.Impl {
 
 				if (address == endAddr) {
 					Clear(dest, (int)count);
+					success &= count == 0;
 					break;
 				}
 			}
+			return success;
 		}
 
 		unsafe void Clear(byte* destination, int size) => Memset.Clear(destination, 0, size);

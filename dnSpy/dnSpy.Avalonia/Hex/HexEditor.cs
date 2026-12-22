@@ -212,7 +212,7 @@ namespace dnSpy.Avalonia.Hex {
 				for (int b = 0; b < count; b++) {
 					if (b == BytesPerLine / 2)
 						sb.Append(' ');
-					sb.Append(doc[lineOffset + b].ToString("X2", CultureInfo.InvariantCulture));
+					sb.Append(doc.IsReadable(lineOffset + b) ? doc[lineOffset + b].ToString("X2", CultureInfo.InvariantCulture) : "??");
 					if (b + 1 < count)
 						sb.Append(' ');
 				}
@@ -221,7 +221,7 @@ namespace dnSpy.Avalonia.Hex {
 				sb.Clear();
 				for (int b = 0; b < count; b++) {
 					byte value = doc[lineOffset + b];
-					sb.Append(value >= 0x20 && value <= 0x7E ? (char)value : '.');
+					sb.Append(!doc.IsReadable(lineOffset + b) ? '?' : value >= 0x20 && value <= 0x7E ? (char)value : '.');
 				}
 				var asciiText = new FormattedText(sb.ToString(), CultureInfo.InvariantCulture, FlowDirection.LeftToRight, typeface, fontSize, asciiBrush);
 

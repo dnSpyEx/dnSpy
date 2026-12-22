@@ -161,6 +161,17 @@ namespace dnSpy.Contracts.Debugger {
 		}
 
 		/// <summary>
+		/// Reads memory. Returns false if some of the memory isn't readable, it's returned as 0s.
+		/// </summary>
+		/// <param name="address">Address in the debugged process</param>
+		/// <param name="destination">Destination buffer</param>
+		/// <returns></returns>
+		public virtual bool TryReadMemory(ulong address, byte[] destination) {
+			ReadMemory(address, destination);
+			return true;
+		}
+
+		/// <summary>
 		/// Writes memory.
 		/// </summary>
 		/// <param name="address">Address in the debugged process</param>

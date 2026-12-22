@@ -44,7 +44,6 @@ Work to make dnSpy run on Linux and macOS: the cross-platform `dnSpy.Console`, t
   - [x] Module Breakpoints, Memory 1-4 and Watch 1-4 windows, breakpoint import/export and object ids
   - [x] Disassembly tabs. The disassembler (`dnSpy.Core/Disassembly`) and its contracts are shared with the WPF app.
 - [x] Bookmarks: View > Bookmarks and the Ctrl+K shortcuts. The bookmarks service (`dnSpy.Core/Bookmarks`) and its contracts are shared with the WPF app, and the settings and exported files have the same format.
-- [ ] The Memory window shows unreadable memory as 00 (the WPF one shows ??) and can't undo, `DbgProcess.ReadMemory()` doesn't tell if the memory is readable
 - [ ] Test the debugger on macOS (it has only been run on Linux x64). Unity games use the Mono engine, starting and connecting to one has not been tested outside Windows.
 - [ ] Linux/macOS: the exit code of threads is always 0 and the exit code of an attached process is -1, the runtime doesn't report them
 - [ ] Run the WPF debugger on Windows after the COM declaration changes (`StringBuilder` -> `char*`, `IUnknown` objects -> `IntPtr`, `ComHelpers`) and the engine split (MEF parts and string resources moved to the `*.Core` assemblies, `"res:"` strings use `ResourceManagerProvider`)

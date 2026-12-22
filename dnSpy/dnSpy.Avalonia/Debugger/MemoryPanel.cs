@@ -33,19 +33,23 @@ namespace dnSpy.Avalonia.Debugger {
 	sealed class ProcessMemoryBuffer : HexBuffer {
 		const int PageSize = 0x1000;
 		const int MaxCachedPages = 0x1000;
-		readonly Dictionary<long, byte[]> pages = new Dictionary<long, byte[]>();
+		// The value is null if the page isn't readable
+		readonly Dictionary<long, byte[]?> pages = new Dictionary<long, byte[]?>();
+		volatile bool hasRun;
 
 		public DbgProcess Process { get; }
 		// User mode addresses use at most 48 bits
 		public override long Length { get; }
 
+		// Raised when the user changed the memory
+		public event EventHandler? Written;
+
 		public ProcessMemoryBuffer(DbgProcess process) {
 			Process = process;
 			Length = process.Bitness == 32 ? 1L << 32 : 1L << 48;
+			// Raised on the debugger thread
+			process.IsRunningChanged += (s, e) => hasRun = true;
 		}
-
-		// Raised when the user changed the memory
-		public event EventHandler? Written;
 
 		// Reads the memory again when it's needed
 		public void Invalidate() {
@@ -53,21 +57,21 @@ namespace dnSpy.Avalonia.Debugger {
 			OnChanged();
 		}
 
-		byte[] GetPage(long address) {
+		byte[]? GetPage(long address) {
 			long pageAddress = address & ~(PageSize - 1L);
 			if (!pages.TryGetValue(pageAddress, out var page)) {
 				if (pages.Count >= MaxCachedPages)
 					pages.Clear();
 				page = new byte[PageSize];
-				// Unreadable memory is returned as 0s
-				if (!Process.IsClosed)
-					Process.ReadMemory((ulong)pageAddress, page, 0, page.Length);
+				if (Process.IsClosed || !Process.TryReadMemory((ulong)pageAddress, page))
+					page = null;
 				pages.Add(pageAddress, page);
 			}
 			return page;
 		}
 
-		public override byte this[long offset] => GetPage(offset)[(int)(offset & (PageSize - 1))];
+		public override byte this[long offset] => GetPage(offset) is byte[] page ? page[(int)(offset & (PageSize - 1))] : (byte)0;
+		public override bool IsReadable(long offset) => GetPage(offset) is not null;
 		public override bool IsByteModified(long offset) => false;
 
 		public override byte[] Read(long offset, int count) {
@@ -79,17 +83,39 @@ namespace dnSpy.Avalonia.Debugger {
 			return result;
 		}
 
-		public override void Write(long offset, byte[] bytes, bool merge = false) {
-			if (offset < 0 || offset >= Length || Process.IsClosed)
-				return;
-			Process.WriteMemory((ulong)offset, bytes, 0, (int)Math.Min(bytes.Length, Length - offset));
+		protected override void WriteCore(long offset, byte[] bytes) {
+			if (!Process.IsClosed)
+				Process.WriteMemory((ulong)offset, bytes, 0, bytes.Length);
 			// Read it again, it's not changed if the memory isn't writable
-			Invalidate();
+			pages.Clear();
+		}
+
+		// The GC could've moved the objects if the process has been running, so old changes can't be undone
+		void ClearOldChanges() {
+			if (hasRun) {
+				hasRun = false;
+				ClearUndo();
+			}
+		}
+
+		public override void Write(long offset, byte[] bytes, bool merge = false) {
+			ClearOldChanges();
+			if (Process.IsClosed || offset < 0 || offset >= Length || bytes.Length == 0 || !IsReadable(offset) || !IsReadable(Math.Min(offset + bytes.Length, Length) - 1))
+				return;
+			base.Write(offset, bytes, merge);
 			Written?.Invoke(this, EventArgs.Empty);
 		}
 
-		public override long? Undo() => null;
-		public override long? Redo() => null;
+		public override long? Undo() => OnUndoRedo(() => base.Undo());
+		public override long? Redo() => OnUndoRedo(() => base.Redo());
+
+		long? OnUndoRedo(Func<long?> action) {
+			ClearOldChanges();
+			var offset = Process.IsClosed ? null : action();
+			if (offset is not null)
+				Written?.Invoke(this, EventArgs.Empty);
+			return offset;
+		}
 	}
 
 	sealed class MemoryPanel : DebuggerPanel {

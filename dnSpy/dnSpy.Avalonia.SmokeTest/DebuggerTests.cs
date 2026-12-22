@@ -282,11 +282,16 @@ namespace dnSpy.Avalonia.SmokeTest {
 			window.ShowDebuggerPanel(window.LocalsPanel);
 			Check("the memory can be changed", WaitFor(() => FindLocal("Name")?.Value.ToString() == "\"DnSpy\""));
 			window.ShowDebuggerPanel(panel);
-			panel.Buffer!.Write(address, new[] { (byte)'d' });
+			Check("a memory change can be undone and redone", panel.Buffer!.Undo() == address && panel.Buffer[address] == (byte)'d' && panel.Buffer.Redo() == address && panel.Buffer[address] == (byte)'D');
+			editor.Undo();
+			Check("unreadable memory is known", panel.Buffer.IsReadable(address) && !panel.Buffer.IsReadable(0));
+			panel.GoToAddress("0");
+			Settle();
+			Screenshot("6421-unreadable-memory");
 			Check("an address can be entered", panel.GoToAddress($"0x{address + 2:X}") && editor.CaretOffset == address + 2 && panel.Buffer[address + 2] == (byte)'n');
 			Check("an invalid address is ignored", !panel.GoToAddress("xyz") && editor.CaretOffset == address + 2);
 			window.ShowDebuggerPanel(window.LocalsPanel);
-			Check("the string is restored", WaitFor(() => FindLocal("Name")?.Value.ToString() == "\"dnSpy\""));
+			Check("the undone string is shown", WaitFor(() => FindLocal("Name")?.Value.ToString() == "\"dnSpy\""));
 		}
 
 		void TestDisassembly() {
@@ -371,6 +376,7 @@ namespace dnSpy.Avalonia.SmokeTest {
 			window.ShowDebuggerPanel(window.LocalsPanel);
 			code.Focus();
 			Check("F11 steps into the method", RunUntil(() => PressKey(Key.F11, RawInputModifiers.None, PhysicalKey.F11), "a + b") || CurrentStatement.Length != 0 && code.Text.Contains(" Add("));
+			Check("a memory change can't be undone after the process has been running", window.MemoryPanels[0].Buffer!.Redo() is null);
 			Check("the callee's parameters are shown", WaitFor(() => FindLocal("a")?.Value.ToString() == "6" && FindLocal("b")?.Value.ToString() == "50"));
 			code.Focus();
 			PressKey(Key.F11, RawInputModifiers.Shift, PhysicalKey.F11);
