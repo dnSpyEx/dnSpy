@@ -29,7 +29,7 @@ using dnSpy.Contracts.Documents.TreeView;
 using dnSpy.Contracts.Menus;
 
 namespace dnSpy.AsmEditor.Commands {
-	[ExportMenuItem(OwnerGuid = MenuConstants.APP_MENU_FILE_GUID, Header = "res:CloseOldInMemoryModules", Group = MenuConstants.GROUP_APP_MENU_FILE_OPEN, Order = 50)]
+	[ExportMenuItem(OwnerGuid = MenuConstants.APP_MENU_FILE_GUID, Header = "res:CloseOldInMemoryModules", Group = MenuConstants.GROUP_APP_MENU_FILE_OPEN, Order = 45)]
 	sealed class CloseOldInMemoryModulesCommand : MenuItemBase {
 		readonly IDocumentTreeView documentTreeView;
 		readonly Lazy<IUndoCommandService> undoCommandService;
