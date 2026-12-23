@@ -64,8 +64,8 @@ namespace dnSpy.BamlDecompiler.Xaml {
 		}
 
 		static (PropertyDef, ITypeDefOrRef) FindProperty(ITypeDefOrRef declType, string name) {
-			while (declType is not null) {
-				var td = declType.ResolveTypeDef();
+			for (int i = 0; i < 100; i++) {
+				var td = declType?.ResolveTypeDef();
 				if (td is null)
 					break;
 
@@ -80,8 +80,8 @@ namespace dnSpy.BamlDecompiler.Xaml {
 		}
 
 		static (EventDef, ITypeDefOrRef) FindEvent(ITypeDefOrRef declType, string name) {
-			while (declType is not null) {
-				var td = declType.ResolveTypeDef();
+			for (int i = 0; i < 100; i++) {
+				var td = declType?.ResolveTypeDef();
 				if (td is null)
 					break;
 
@@ -96,8 +96,8 @@ namespace dnSpy.BamlDecompiler.Xaml {
 		}
 
 		static (FieldDef, ITypeDefOrRef) FindField(ITypeDefOrRef declType, string name) {
-			while (declType is not null) {
-				var td = declType.ResolveTypeDef();
+			for (int i = 0; i < 100; i++) {
+				var td = declType?.ResolveTypeDef();
 				if (td is null)
 					break;
 
