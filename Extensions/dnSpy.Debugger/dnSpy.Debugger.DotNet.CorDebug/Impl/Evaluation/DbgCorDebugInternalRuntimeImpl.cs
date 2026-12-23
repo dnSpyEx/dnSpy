@@ -475,12 +475,11 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Impl.Evaluation {
 		}
 
 		bool HasNativeCode(DmdMethodBase method) {
-			var reflectionAppDomain = method.AppDomain;
 			var methodDbgModule = method.Module.GetDebuggerModule() ?? throw new InvalidOperationException();
 			if (!engine.TryGetDnModule(methodDbgModule, out var methodModule))
 				return false;
 			var func = methodModule.CorModule.GetFunctionFromToken((uint)method.MetadataToken) ?? throw new InvalidOperationException();
-			return func.NativeCode is null;
+			return func.NativeCode is not null;
 		}
 
 		// Calls System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor():

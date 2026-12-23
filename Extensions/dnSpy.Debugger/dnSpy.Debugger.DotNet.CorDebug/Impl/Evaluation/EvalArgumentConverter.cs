@@ -290,7 +290,7 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Impl.Evaluation {
 				CorValue? arrayValue = res.Value.ResultOrException!;
 				if (arrayValue.IsReference) {
 					arrayValue = arrayValue.GetDereferencedValue(out hr);
-					if (arrayValue is not null)
+					if (arrayValue is null)
 						return new EvalArgumentResult(CordbgErrorHelper.GetErrorMessage(hr));
 				}
 				Debug.Assert(arrayValue?.IsArray == true);
