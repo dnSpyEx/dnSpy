@@ -219,7 +219,7 @@ namespace dnSpy.BamlDecompiler.Rewrite {
 
 							if (reField is null || re.Code != ILCode.Ldsfld || ctor.Code != ILCode.Newobj ||
 								ctor.Arguments.Count != 2 || ctor.Arguments[1].Code != ILCode.Ldftn && ctor.Arguments[1].Operand is IMethod) {
-								cb += new Error { Msg = string.Format(dnSpy_BamlDecompiler_Resources.Error_AttachedEvent, reField.Name) }.Callback;
+								cb += new Error { Msg = string.Format(dnSpy_BamlDecompiler_Resources.Error_AttachedEvent, reField?.Name ?? "null") }.Callback;
 								break;
 							}
 
@@ -250,7 +250,7 @@ namespace dnSpy.BamlDecompiler.Rewrite {
 							var ctor = expr.Arguments[1];
 							if (eventName is null || ctor.Code != ILCode.Newobj ||
 								ctor.Arguments.Count != 2 || ctor.Arguments[1].Code != ILCode.Ldftn && ctor.Arguments[1].Operand is IMethod) {
-								cb += new Error { Msg = string.Format(dnSpy_BamlDecompiler_Resources.Error_AttachedEvent, add.Name) }.Callback;
+								cb += new Error { Msg = string.Format(dnSpy_BamlDecompiler_Resources.Error_AttachedEvent, eventName ?? "null") }.Callback;
 								break;
 							}
 							var handler = (IMethod)ctor.Arguments[1].Operand;
