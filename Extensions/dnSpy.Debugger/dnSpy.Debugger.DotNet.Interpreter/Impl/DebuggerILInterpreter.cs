@@ -54,6 +54,10 @@ namespace dnSpy.Debugger.DotNet.Interpreter.Impl {
 				//	- ResolveString() gets called with an invalid offset
 				throw new InvalidMethodBodyInterpreterException(ex);
 			}
+			catch (ArithmeticException ex) {
+				// Divide by zero, checked overflow, ckfinite
+				throw new InvalidMethodBodyInterpreterException(ex);
+			}
 			finally {
 				ilValueStack.Clear();
 				this.debuggerRuntime = null!;
@@ -321,22 +325,22 @@ namespace dnSpy.Debugger.DotNet.Interpreter.Impl {
 
 					case OpCodeFE.Cgt:
 						Pop2(out v1, out v2);
-						ilValueStack.Add(new ConstantInt32ILValue(currentMethod.AppDomain, CompareSigned(v1, v2) > 0 ? 1 : 0));
+						ilValueStack.Add(new ConstantInt32ILValue(currentMethod.AppDomain, !IsUnordered(v1, v2) && CompareSigned(v1, v2) > 0 ? 1 : 0));
 						break;
 
 					case OpCodeFE.Cgt_Un:
 						Pop2(out v1, out v2);
-						ilValueStack.Add(new ConstantInt32ILValue(currentMethod.AppDomain, CompareUnsigned(v1, v2) > 0 ? 1 : 0));
+						ilValueStack.Add(new ConstantInt32ILValue(currentMethod.AppDomain, IsUnordered(v1, v2) || CompareUnsigned(v1, v2) > 0 ? 1 : 0));
 						break;
 
 					case OpCodeFE.Clt:
 						Pop2(out v1, out v2);
-						ilValueStack.Add(new ConstantInt32ILValue(currentMethod.AppDomain, CompareSigned(v1, v2) < 0 ? 1 : 0));
+						ilValueStack.Add(new ConstantInt32ILValue(currentMethod.AppDomain, !IsUnordered(v1, v2) && CompareSigned(v1, v2) < 0 ? 1 : 0));
 						break;
 
 					case OpCodeFE.Clt_Un:
 						Pop2(out v1, out v2);
-						ilValueStack.Add(new ConstantInt32ILValue(currentMethod.AppDomain, CompareUnsigned(v1, v2) < 0 ? 1 : 0));
+						ilValueStack.Add(new ConstantInt32ILValue(currentMethod.AppDomain, IsUnordered(v1, v2) || CompareUnsigned(v1, v2) < 0 ? 1 : 0));
 						break;
 
 					case OpCodeFE.Cpblk:
@@ -1116,8 +1120,11 @@ namespace dnSpy.Debugger.DotNet.Interpreter.Impl {
 				case OpCode.Unbox_Any:
 					type = currentMethod.Module.ResolveType(ToInt32(bodyBytes, ref methodBodyPos), body.GenericTypeArguments, body.GenericMethodArguments, DmdResolveOptions.ThrowOnError)!;
 					v1 = Pop1();
-					if (v1.IsNull)
+					if (v1.IsNull) {
+						if (type.IsValueType && !type.IsNullable)
+							ThrowInvalidMethodBodyInterpreterException();
 						v1 = type.IsNullable ? debuggerRuntime.CreateTypeNoConstructor(type) : v1;
+					}
 					else
 						v1 = v1.UnboxAny(type) ?? v1;
 					if (v1 is null)
@@ -1186,7 +1193,7 @@ namespace dnSpy.Debugger.DotNet.Interpreter.Impl {
 					case ILValueKind.Float:
 						switch (v2.Kind) {
 						case ILValueKind.Float:
-							v3 = new ConstantFloatILValue(currentMethod.AppDomain, ((ConstantFloatILValue)v1).Value + ((ConstantFloatILValue)v2).Value);
+							v3 = CreateFloatResult(currentMethod.AppDomain, v1, v2, ((ConstantFloatILValue)v1).Value + ((ConstantFloatILValue)v2).Value);
 							break;
 
 						case ILValueKind.Int32:
@@ -1585,7 +1592,7 @@ namespace dnSpy.Debugger.DotNet.Interpreter.Impl {
 					case ILValueKind.Float:
 						switch (v2.Kind) {
 						case ILValueKind.Float:
-							v3 = new ConstantFloatILValue(currentMethod.AppDomain, ((ConstantFloatILValue)v1).Value - ((ConstantFloatILValue)v2).Value);
+							v3 = CreateFloatResult(currentMethod.AppDomain, v1, v2, ((ConstantFloatILValue)v1).Value - ((ConstantFloatILValue)v2).Value);
 							break;
 
 						case ILValueKind.Int32:
@@ -1958,7 +1965,7 @@ namespace dnSpy.Debugger.DotNet.Interpreter.Impl {
 					case ILValueKind.Float:
 						switch (v2.Kind) {
 						case ILValueKind.Float:
-							v3 = new ConstantFloatILValue(currentMethod.AppDomain, ((ConstantFloatILValue)v1).Value * ((ConstantFloatILValue)v2).Value);
+							v3 = CreateFloatResult(currentMethod.AppDomain, v1, v2, ((ConstantFloatILValue)v1).Value * ((ConstantFloatILValue)v2).Value);
 							break;
 
 						case ILValueKind.Int32:
@@ -2251,7 +2258,7 @@ namespace dnSpy.Debugger.DotNet.Interpreter.Impl {
 					case ILValueKind.Float:
 						switch (v2.Kind) {
 						case ILValueKind.Float:
-							v3 = new ConstantFloatILValue(currentMethod.AppDomain, ((ConstantFloatILValue)v1).Value / ((ConstantFloatILValue)v2).Value);
+							v3 = CreateFloatResult(currentMethod.AppDomain, v1, v2, ((ConstantFloatILValue)v1).Value / ((ConstantFloatILValue)v2).Value);
 							break;
 
 						case ILValueKind.Int32:
@@ -2442,7 +2449,7 @@ namespace dnSpy.Debugger.DotNet.Interpreter.Impl {
 					case ILValueKind.Float:
 						switch (v2.Kind) {
 						case ILValueKind.Float:
-							v3 = new ConstantFloatILValue(currentMethod.AppDomain, ((ConstantFloatILValue)v1).Value % ((ConstantFloatILValue)v2).Value);
+							v3 = CreateFloatResult(currentMethod.AppDomain, v1, v2, ((ConstantFloatILValue)v1).Value % ((ConstantFloatILValue)v2).Value);
 							break;
 
 						case ILValueKind.Int32:
@@ -2597,7 +2604,7 @@ namespace dnSpy.Debugger.DotNet.Interpreter.Impl {
 						break;
 
 					case ILValueKind.Float:
-						v3 = new ConstantFloatILValue(currentMethod.AppDomain, -((ConstantFloatILValue)v1).Value);
+						v3 = CreateFloatResult(currentMethod.AppDomain, v1, v1, -((ConstantFloatILValue)v1).Value);
 						break;
 
 					case ILValueKind.NativeInt:
@@ -4173,7 +4180,7 @@ namespace dnSpy.Debugger.DotNet.Interpreter.Impl {
 				case OpCode.Bge_S:
 					i = (i != (int)OpCode.Bge ? (sbyte)bodyBytes[methodBodyPos++] : ToInt32(bodyBytes, ref methodBodyPos)) + methodBodyPos;
 					Pop2(out v1, out v2);
-					if (CompareSigned(v1, v2) >= 0)
+					if (!IsUnordered(v1, v2) && CompareSigned(v1, v2) >= 0)
 						methodBodyPos = i;
 					break;
 
@@ -4181,7 +4188,7 @@ namespace dnSpy.Debugger.DotNet.Interpreter.Impl {
 				case OpCode.Bge_Un_S:
 					i = (i != (int)OpCode.Bge_Un ? (sbyte)bodyBytes[methodBodyPos++] : ToInt32(bodyBytes, ref methodBodyPos)) + methodBodyPos;
 					Pop2(out v1, out v2);
-					if (CompareUnsigned(v1, v2) >= 0)
+					if (IsUnordered(v1, v2) || CompareUnsigned(v1, v2) >= 0)
 						methodBodyPos = i;
 					break;
 
@@ -4189,7 +4196,7 @@ namespace dnSpy.Debugger.DotNet.Interpreter.Impl {
 				case OpCode.Bgt_S:
 					i = (i != (int)OpCode.Bgt ? (sbyte)bodyBytes[methodBodyPos++] : ToInt32(bodyBytes, ref methodBodyPos)) + methodBodyPos;
 					Pop2(out v1, out v2);
-					if (CompareSigned(v1, v2) > 0)
+					if (!IsUnordered(v1, v2) && CompareSigned(v1, v2) > 0)
 						methodBodyPos = i;
 					break;
 
@@ -4197,7 +4204,7 @@ namespace dnSpy.Debugger.DotNet.Interpreter.Impl {
 				case OpCode.Bgt_Un_S:
 					i = (i != (int)OpCode.Bgt_Un ? (sbyte)bodyBytes[methodBodyPos++] : ToInt32(bodyBytes, ref methodBodyPos)) + methodBodyPos;
 					Pop2(out v1, out v2);
-					if (CompareUnsigned(v1, v2) > 0)
+					if (IsUnordered(v1, v2) || CompareUnsigned(v1, v2) > 0)
 						methodBodyPos = i;
 					break;
 
@@ -4205,7 +4212,7 @@ namespace dnSpy.Debugger.DotNet.Interpreter.Impl {
 				case OpCode.Ble_S:
 					i = (i != (int)OpCode.Ble ? (sbyte)bodyBytes[methodBodyPos++] : ToInt32(bodyBytes, ref methodBodyPos)) + methodBodyPos;
 					Pop2(out v1, out v2);
-					if (CompareSigned(v1, v2) <= 0)
+					if (!IsUnordered(v1, v2) && CompareSigned(v1, v2) <= 0)
 						methodBodyPos = i;
 					break;
 
@@ -4213,7 +4220,7 @@ namespace dnSpy.Debugger.DotNet.Interpreter.Impl {
 				case OpCode.Ble_Un_S:
 					i = (i != (int)OpCode.Ble_Un ? (sbyte)bodyBytes[methodBodyPos++] : ToInt32(bodyBytes, ref methodBodyPos)) + methodBodyPos;
 					Pop2(out v1, out v2);
-					if (CompareUnsigned(v1, v2) <= 0)
+					if (IsUnordered(v1, v2) || CompareUnsigned(v1, v2) <= 0)
 						methodBodyPos = i;
 					break;
 
@@ -4221,7 +4228,7 @@ namespace dnSpy.Debugger.DotNet.Interpreter.Impl {
 				case OpCode.Blt_S:
 					i = (i != (int)OpCode.Blt ? (sbyte)bodyBytes[methodBodyPos++] : ToInt32(bodyBytes, ref methodBodyPos)) + methodBodyPos;
 					Pop2(out v1, out v2);
-					if (CompareSigned(v1, v2) < 0)
+					if (!IsUnordered(v1, v2) && CompareSigned(v1, v2) < 0)
 						methodBodyPos = i;
 					break;
 
@@ -4229,7 +4236,7 @@ namespace dnSpy.Debugger.DotNet.Interpreter.Impl {
 				case OpCode.Blt_Un_S:
 					i = (i != (int)OpCode.Blt_Un ? (sbyte)bodyBytes[methodBodyPos++] : ToInt32(bodyBytes, ref methodBodyPos)) + methodBodyPos;
 					Pop2(out v1, out v2);
-					if (CompareUnsigned(v1, v2) < 0)
+					if (IsUnordered(v1, v2) || CompareUnsigned(v1, v2) < 0)
 						methodBodyPos = i;
 					break;
 
@@ -4328,6 +4335,12 @@ namespace dnSpy.Debugger.DotNet.Interpreter.Impl {
 			}
 		}
 
+		static ConstantFloatILValue CreateFloatResult(DmdAppDomain appDomain, ILValue v1, ILValue v2, double value) {
+			if (v1.Type == appDomain.System_Single && v2.Type == appDomain.System_Single)
+				return new ConstantFloatILValue(appDomain.System_Single, (float)value);
+			return new ConstantFloatILValue(appDomain.System_Double, value);
+		}
+
 		static bool CheckFinite(double value) => !double.IsNaN(value) && !double.IsInfinity(value);
 
 		enum ZeroResult {
@@ -4369,7 +4382,8 @@ namespace dnSpy.Debugger.DotNet.Interpreter.Impl {
 		}
 
 		bool CompareEquals(ILValue v1, ILValue v2) {
-			if (v1 == v2)
+			// We can't do v1 == v2 for floats as NaN != NaN
+			if (v1 == v2 && v1.Kind != ILValueKind.Float)
 				return true;
 
 			var v1z = IsIntegerZeroOrNull(v1);
@@ -4420,7 +4434,7 @@ namespace dnSpy.Debugger.DotNet.Interpreter.Impl {
 			case ILValueKind.Float:
 				switch (v2.Kind) {
 				case ILValueKind.Float:
-					return ((ConstantFloatILValue)v1).Value.Equals(((ConstantFloatILValue)v2).Value);
+					return ((ConstantFloatILValue)v1).Value == ((ConstantFloatILValue)v2).Value;
 
 				case ILValueKind.Int32:
 				case ILValueKind.Int64:
@@ -4471,6 +4485,9 @@ namespace dnSpy.Debugger.DotNet.Interpreter.Impl {
 
 			throw new InvalidMethodBodyInterpreterException();
 		}
+
+		static bool IsUnordered(ILValue v1, ILValue v2) =>
+			v1 is ConstantFloatILValue f1 && v2 is ConstantFloatILValue f2 && (double.IsNaN(f1.Value) || double.IsNaN(f2.Value));
 
 		int CompareSigned(ILValue v1, ILValue v2) {
 			if (v1 == v2)
