@@ -435,7 +435,7 @@ namespace dnSpy.Text.Operations {
 			foreach (Match? match in regex.Matches(searchText, index)) {
 				Debug2.Assert(match is not null);
 				int position = searchTextPosition.Position + match.Index;
-				if (!onlyWords || IsWord(searchTextPosition.Snapshot, position, searchPattern.Length))
+				if (!onlyWords || IsWord(searchTextPosition.Snapshot, position, match.Length))
 					yield return new FindResult(position, match.Length, replacePattern is null ? null : match.Result(replacePattern));
 			}
 		}
