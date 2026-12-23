@@ -361,6 +361,8 @@ namespace dnSpy.AsmEditor.Method {
 		MethodDefOptions CopyTo(MethodDefOptions options) {
 			options.ImplAttributes = ImplAttributes;
 			options.Attributes = Attributes;
+			options.SemanticsAttributes  = origOptions.SemanticsAttributes;
+			options.RVA = origOptions.RVA;
 			options.Name = Name;
 			options.MethodSig = MethodSig!;
 			options.ImplMap = PinvokeImpl ? ImplMap : null;
