@@ -275,7 +275,7 @@ namespace dnSpy.Debugger.DotNet.Metadata.Impl.COMD {
 				newTokens = UpdateTypeTables_COMThread(mdToken.Raw);
 			else
 				newTokens = GetNewTokens_COMThread(mdToken.Raw);
-			typeDefList.TryGet(mdToken.Raw)?.DynamicType_InvalidateCachedMembers();
+			typeDefList.TryGet(mdToken.Rid - 1)?.DynamicType_InvalidateCachedMembers();
 
 			TypesUpdated?.Invoke(this, new DmdTypesUpdatedEventArgs(newTokens));
 		}
@@ -297,7 +297,7 @@ namespace dnSpy.Debugger.DotNet.Metadata.Impl.COMD {
 			foreach (var token in tokens) {
 				uint rid = MDToken.ToRID(token);
 				if (token != typeToken) {
-					b = typeDefList.TryGet(rid) is not null;
+					b = typeDefList.TryGet(rid - 1) is not null;
 					Debug.Assert(!b);
 					if (b)
 						continue;
@@ -307,7 +307,7 @@ namespace dnSpy.Debugger.DotNet.Metadata.Impl.COMD {
 				b = ridToEnclosing.TryGetValue(rid, out uint enclTypeRid);
 				Debug.Assert(b);
 				if (enclTypeRid != 0) {
-					var enclType = typeDefList.TryGet(enclTypeRid);
+					var enclType = typeDefList.TryGet(enclTypeRid - 1);
 					enclType?.DynamicType_InvalidateCachedNestedTypes();
 				}
 			}
@@ -328,6 +328,8 @@ namespace dnSpy.Debugger.DotNet.Metadata.Impl.COMD {
 				if (rid == 0 || !hash.Add(rid))
 					break;
 				token = MDAPI.GetTypeDefEnclosingType(MetaDataImport, token);
+				if (MDToken.ToRID(token) != 0 && !MDAPI.IsValidToken(MetaDataImport, token))
+					break;
 			}
 			var tokens = new uint[hash.Count];
 			int i = 0;
@@ -552,9 +554,12 @@ namespace dnSpy.Debugger.DotNet.Metadata.Impl.COMD {
 			return genericParams;
 		}
 
-		(DmdMemberInfo member, bool containedGenericParams) CreateResolvedMemberRef_COMThread(uint rid, IList<DmdType>? genericTypeArguments, IList<DmdType>? genericMethodArguments) {
+		(DmdMemberInfo? member, bool containedGenericParams) CreateResolvedMemberRef_COMThread(uint rid, IList<DmdType>? genericTypeArguments, IList<DmdType>? genericMethodArguments) {
 			dispatcher.VerifyAccess();
 			uint token = new MDToken(Table.MemberRef, rid).Raw;
+			if (!MDAPI.IsValidToken(MetaDataImport, token))
+				return (null, containedGenericParams: true);
+
 			var signature = MDAPI.GetMemberRefSignatureBlob(MetaDataImport, token);
 			var name = MDAPI.GetMemberRefName(MetaDataImport, token) ?? string.Empty;
 

@@ -40,7 +40,7 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Impl {
 			public DmdDataStreamImpl(ProcessBinaryReader reader) => this.reader = reader;
 			public override long Position {
 				get => reader.Position;
-				set => reader.Position = (uint)value;
+				set => reader.Position = value;
 			}
 			public override long Length => reader.Length;
 			public override byte ReadByte() => reader.ReadByte();
