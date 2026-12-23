@@ -65,25 +65,26 @@ namespace dnSpy.Debugger.Exceptions {
 							}
 							else {
 								code = code.Trim();
+								int codeValue;
 								bool isHex = code.StartsWith("0x", StringComparison.OrdinalIgnoreCase) || code.StartsWith("&H", StringComparison.OrdinalIgnoreCase);
 								if (isHex) {
 									code = code.Substring(2);
 									if (code != code.Trim() || code.StartsWith("-") || code.StartsWith("+"))
 										continue;
-									if (!int.TryParse(code, NumberStyles.HexNumber, null, out int codeValue)) {
+									if (!int.TryParse(code, NumberStyles.HexNumber, null, out codeValue)) {
 										if (!uint.TryParse(code, NumberStyles.HexNumber, null, out uint codeValueU))
 											continue;
 										codeValue = (int)codeValueU;
 									}
 								}
 								else {
-									if (!int.TryParse(code, out int codeValue)) {
+									if (!int.TryParse(code, out codeValue)) {
 										if (!uint.TryParse(code, out uint codeValueU))
 											continue;
 										codeValue = (int)codeValueU;
 									}
 								}
-								id = new DbgExceptionId(category, code);
+								id = new DbgExceptionId(category, codeValue);
 							}
 							ExceptionDefinitions.Add(new DbgExceptionDefinition(id, ParseExceptionFlags(flagsAttr), description));
 						}
