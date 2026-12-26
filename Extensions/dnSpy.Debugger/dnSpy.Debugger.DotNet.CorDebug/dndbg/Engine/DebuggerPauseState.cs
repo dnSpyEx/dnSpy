@@ -31,6 +31,7 @@ namespace dndbg.Engine {
 		UserBreak,
 		Eval,
 		EntryPointBreakpoint,
+		ExitCallBreakpoint,
 	}
 
 	class DebuggerPauseState {
@@ -77,6 +78,17 @@ namespace dndbg.Engine {
 			Breakpoint = bp;
 			CorAppDomain = corAppDomain;
 			CorThread = corThread;
+		}
+	}
+
+	sealed class ExitCallBreakpointPauseState : DebuggerPauseState {
+		public CorThread? CorThread { get; }
+		public string Message { get; }
+
+		public ExitCallBreakpointPauseState(CorThread? corThread, string message)
+			: base(DebuggerPauseReason.ExitCallBreakpoint) {
+			CorThread = corThread;
+			Message = message;
 		}
 	}
 

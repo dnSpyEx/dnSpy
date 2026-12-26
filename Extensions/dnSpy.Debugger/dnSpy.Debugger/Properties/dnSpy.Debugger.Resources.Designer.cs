@@ -1320,6 +1320,24 @@ namespace dnSpy.Debugger.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Hide time spent paused from the game (shift its clocks, relax packet flood kicks after long pauses).
+        /// </summary>
+        public static string DbgSettings_CompensateFerritePauses {
+            get {
+                return ResourceManager.GetString("DbgSettings_CompensateFerritePauses", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Break before Environment.FailFast() or Environment.Exit() ends the process.
+        /// </summary>
+        public static string DbgSettings_BreakOnFailFastAndExit {
+            get {
+                return ResourceManager.GetString("DbgSettings_BreakOnFailFastAndExit", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Ignore unhandled exceptions.
         /// </summary>
         public static string DbgSettings_IgnoreUnhandledExceptions {
