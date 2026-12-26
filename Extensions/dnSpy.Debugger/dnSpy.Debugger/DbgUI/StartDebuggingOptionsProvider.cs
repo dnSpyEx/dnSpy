@@ -32,23 +32,35 @@ using dnSpy.Contracts.Debugger.StartDebugging;
 using dnSpy.Contracts.Debugger.StartDebugging.Dialog;
 using dnSpy.Contracts.Documents.Tabs;
 using dnSpy.Contracts.Documents.TreeView;
+using dnSpy.Contracts.Settings;
 using dnSpy.Debugger.Dialogs.DebugProgram;
 using dnSpy.Debugger.Properties;
+using dnSpy.Debugger.Settings;
 
 namespace dnSpy.Debugger.DbgUI {
 	[Export(typeof(StartDebuggingOptionsProvider))]
 	sealed class StartDebuggingOptionsProvider {
+		static readonly Guid SETTINGS_GUID = StartDebuggingOptionsSettings.SETTINGS_GUID;
+		const string PageGuidAttr = "PageGuid";
+		const string FilenameAttr = "Filename";
+		const string OptionsSectionName = "Options";
+
 		readonly IAppWindow appWindow;
 		readonly IDocumentTabService documentTabService;
+		readonly ISettingsService settingsService;
+		readonly DebuggerSettings debuggerSettings;
 		readonly Lazy<StartDebuggingOptionsPageProvider>[] startDebuggingOptionsPageProviders;
 		readonly Lazy<DbgProcessStarterService> dbgProcessStarterService;
 		readonly Lazy<GenericDebugEngineGuidProvider, IGenericDebugEngineGuidProviderMetadata>[] genericDebugEngineGuidProviders;
 		readonly StartDebuggingOptionsMru mru;
+		bool mruLoaded;
 
 		[ImportingConstructor]
-		StartDebuggingOptionsProvider(IAppWindow appWindow, IDocumentTabService documentTabService, Lazy<DbgProcessStarterService> dbgProcessStarterService, [ImportMany] IEnumerable<Lazy<StartDebuggingOptionsPageProvider>> startDebuggingOptionsPageProviders, [ImportMany] IEnumerable<Lazy<GenericDebugEngineGuidProvider, IGenericDebugEngineGuidProviderMetadata>> genericDebugEngineGuidProviders) {
+		StartDebuggingOptionsProvider(IAppWindow appWindow, IDocumentTabService documentTabService, ISettingsService settingsService, DebuggerSettings debuggerSettings, Lazy<DbgProcessStarterService> dbgProcessStarterService, [ImportMany] IEnumerable<Lazy<StartDebuggingOptionsPageProvider>> startDebuggingOptionsPageProviders, [ImportMany] IEnumerable<Lazy<GenericDebugEngineGuidProvider, IGenericDebugEngineGuidProviderMetadata>> genericDebugEngineGuidProviders) {
 			this.appWindow = appWindow;
 			this.documentTabService = documentTabService;
+			this.settingsService = settingsService;
+			this.debuggerSettings = debuggerSettings;
 			this.dbgProcessStarterService = dbgProcessStarterService;
 			this.startDebuggingOptionsPageProviders = startDebuggingOptionsPageProviders.ToArray();
 			this.genericDebugEngineGuidProviders = genericDebugEngineGuidProviders.OrderBy(a => a.Metadata.Order).ToArray();
@@ -84,6 +96,14 @@ namespace dnSpy.Debugger.DbgUI {
 			Debug.Assert(pages.Length != 0, "No debug engines!");
 			if (pages.Length == 0)
 				return default;
+
+			if (!mruLoaded) {
+				mruLoaded = true;
+				if (debuggerSettings.RememberStartDebuggingOptions)
+					LoadLastOptions(pages);
+				else
+					StartDebuggingOptionsSettings.RemoveSavedOptions(settingsService);
+			}
 
 			var oldOptions = mru.TryGetOptions(filename);
 			var lastOptions = mru.TryGetLastOptions();
@@ -130,7 +150,61 @@ namespace dnSpy.Debugger.DbgUI {
 			}
 
 			mru.Add(info.Filename!, info.Options, vm.SelectedPageGuid);
+			if (debuggerSettings.RememberStartDebuggingOptions)
+				SaveLastOptions(pages, info.Filename, info.Options, vm.SelectedPageGuid);
 			return (info.Options, info.Flags);
+		}
+
+		void LoadLastOptions(StartDebuggingOptionsPage[] pages) {
+			var section = settingsService.GetOrCreateSection(SETTINGS_GUID);
+			var pageGuid = section.Attribute<Guid?>(PageGuidAttr);
+			if (pageGuid is null) {
+				// Nothing has been saved, don't leave an empty section behind
+				settingsService.RemoveSection(SETTINGS_GUID);
+				return;
+			}
+			var optionsSection = section.TryGetSection(OptionsSectionName);
+			if (optionsSection is null)
+				return;
+			// The page could be missing, eg. if its extension got uninstalled or disabled
+			var page = pages.FirstOrDefault(a => a.Guid == pageGuid.Value);
+			StartDebuggingOptions? options;
+			try {
+				options = page?.DeserializeOptions(optionsSection);
+			}
+			catch {
+				// The settings file can be edited by the user. Invalid options are the same as no options.
+				options = null;
+			}
+			if (options is null)
+				return;
+			// Add them to the MRU list so they're also used if the same file is debugged again,
+			// it's the same thing that happens when the file is debugged twice without restarting dnSpy.
+			var filename = section.Attribute<string>(FilenameAttr);
+			if (!string.IsNullOrEmpty(filename))
+				mru.Add(filename, options, pageGuid.Value);
+			else
+				mru.SetLastOptions(options, pageGuid.Value);
+		}
+
+		void SaveLastOptions(StartDebuggingOptionsPage[] pages, string? filename, StartDebuggingOptions options, Guid pageGuid) {
+			var page = pages.FirstOrDefault(a => a.Guid == pageGuid);
+			if (page is null)
+				return;
+			var section = settingsService.RecreateSection(SETTINGS_GUID);
+			section.Attribute(PageGuidAttr, pageGuid);
+			if (!string.IsNullOrEmpty(filename))
+				section.Attribute(FilenameAttr, filename);
+			bool saved;
+			try {
+				saved = page.SerializeOptions(section.CreateSection(OptionsSectionName), options);
+			}
+			catch {
+				// Failing to remember the options must not prevent the program from being debugged
+				saved = false;
+			}
+			if (!saved)
+				settingsService.RemoveSection(SETTINGS_GUID);
 		}
 
 		static bool? IsCompatibleWithCurrentArchitecture(string fileName) {
