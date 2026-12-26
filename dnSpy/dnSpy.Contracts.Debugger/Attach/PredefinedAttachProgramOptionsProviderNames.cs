@@ -41,5 +41,10 @@ namespace dnSpy.Contracts.Debugger.Attach {
 		/// Unity Player
 		/// </summary>
 		public const string UnityPlayer = nameof(UnityPlayer);
+
+		/// <summary>
+		/// Ferrite engine (CoreCLR)
+		/// </summary>
+		public const string Ferrite = nameof(Ferrite);
 	}
 }
