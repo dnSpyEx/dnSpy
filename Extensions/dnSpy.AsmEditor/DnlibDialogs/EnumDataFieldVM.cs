@@ -219,19 +219,26 @@ namespace dnSpy.AsmEditor.DnlibDialogs {
 		}
 
 		protected override DataFieldVM? CreateEnumUnderlyingTypeFieldFromValue(object value) {
-			if (value is IList<bool>)	return new BooleanListDataFieldVM((IList<bool>)value, a => { });
-			if (value is IList<char>)	return new CharListDataFieldVM((IList<char>)value, a => { });
-			if (value is IList<sbyte>)	return new SByteListDataFieldVM((IList<sbyte>)value, a => { });
-			if (value is IList<byte>)	return new ByteListDataFieldVM((IList<byte>)value, a => { });
-			if (value is IList<short>)	return new Int16ListDataFieldVM((IList<short>)value, a => { });
-			if (value is IList<ushort>)	return new UInt16ListDataFieldVM((IList<ushort>)value, a => { });
-			if (value is IList<int>)	return new Int32ListDataFieldVM((IList<int>)value, a => { });
-			if (value is IList<uint>)	return new UInt32ListDataFieldVM((IList<uint>)value, a => { });
-			if (value is IList<long>)	return new Int64ListDataFieldVM((IList<long>)value, a => { });
-			if (value is IList<ulong>)	return new UInt64ListDataFieldVM((IList<ulong>)value, a => { });
-			if (value is IList<float>)	return new SingleListDataFieldVM((IList<float>)value, a => { });
-			if (value is IList<double>)	return new DoubleListDataFieldVM((IList<double>)value, a => { });
+			if (IsListOf<bool>(value))		return new BooleanListDataFieldVM((IList<bool>)value, a => { });
+			if (IsListOf<char>(value))		return new CharListDataFieldVM((IList<char>)value, a => { });
+			if (IsListOf<sbyte>(value))		return new SByteListDataFieldVM((IList<sbyte>)value, a => { });
+			if (IsListOf<byte>(value))		return new ByteListDataFieldVM((IList<byte>)value, a => { });
+			if (IsListOf<short>(value))		return new Int16ListDataFieldVM((IList<short>)value, a => { });
+			if (IsListOf<ushort>(value))	return new UInt16ListDataFieldVM((IList<ushort>)value, a => { });
+			if (IsListOf<int>(value))		return new Int32ListDataFieldVM((IList<int>)value, a => { });
+			if (IsListOf<uint>(value))		return new UInt32ListDataFieldVM((IList<uint>)value, a => { });
+			if (IsListOf<long>(value))		return new Int64ListDataFieldVM((IList<long>)value, a => { });
+			if (IsListOf<ulong>(value))		return new UInt64ListDataFieldVM((IList<ulong>)value, a => { });
+			if (IsListOf<float>(value))		return new SingleListDataFieldVM((IList<float>)value, a => { });
+			if (IsListOf<double>(value))	return new DoubleListDataFieldVM((IList<double>)value, a => { });
 			return null;
+		}
+
+		static bool IsListOf<T>(object value) {
+			if (value is not IList<T>)
+				return false;
+			var type = value.GetType();
+			return !type.IsArray || Type.GetTypeCode(type.GetElementType()) == Type.GetTypeCode(typeof(T));
 		}
 
 		protected override DataFieldVM? CreateEnumUnderlyingTypeField(ElementType elementType) {
