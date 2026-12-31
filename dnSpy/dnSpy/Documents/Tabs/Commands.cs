@@ -330,7 +330,8 @@ namespace dnSpy.Documents.Tabs {
 				return;
 			var args = $"/select,{filename}";
 			try {
-				Process.Start(new ProcessStartInfo("explorer.exe", args) { UseShellExecute = false });
+				var explorerPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
+				Process.Start(new ProcessStartInfo(explorerPath, args) { UseShellExecute = false });
 			}
 			catch (IOException) {
 			}
