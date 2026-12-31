@@ -191,8 +191,14 @@ namespace dnSpy.Contracts.Search {
 			case TypeCode.Byte:		return searchValue == (byte)obj;
 			case TypeCode.Int16:	return searchValue == (short)obj;
 			case TypeCode.UInt16:	return searchValue == (ushort)obj;
-			case TypeCode.Int32:	return searchValue == (int)obj;
-			case TypeCode.UInt32:	return searchValue == (uint)obj;
+			case TypeCode.Int32: {
+				int value = (int)obj;
+				return searchValue == value || searchValue == unchecked((uint)value);
+			}
+			case TypeCode.UInt32: {
+				uint value = (uint)obj;
+				return searchValue == value || searchValue == unchecked((int)value);
+			}
 			case TypeCode.Int64:	return searchValue == (long)obj;
 			case TypeCode.UInt64:	return searchValue == unchecked((long)(ulong)obj);
 			case TypeCode.Single:	return searchValue == (float)obj;

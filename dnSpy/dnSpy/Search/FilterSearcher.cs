@@ -678,6 +678,7 @@ namespace dnSpy.Search {
 				case Code.Ldc_I4_8: operand = 8; break;
 				case Code.Ldc_I4:
 				case Code.Ldc_I4_S:
+				case Code.Ldc_I8:
 				case Code.Ldc_R4:
 				case Code.Ldc_R8:
 				case Code.Ldstr: operand = instr.Operand; break;
