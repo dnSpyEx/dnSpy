@@ -181,7 +181,7 @@ namespace dnSpy.Roslyn.Debugger.Formatters.CSharp {
 				bool needSep = false;
 				foreach (var info in enumInfo.FieldInfos) {
 					var flag = info.Value;
-					if ((f & flag) == 0)
+					if ((f & flag) != flag)
 						continue;
 					if (needSep)
 						WriteEnumSeperator();
