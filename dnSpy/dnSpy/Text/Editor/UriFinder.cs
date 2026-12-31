@@ -36,7 +36,14 @@ namespace dnSpy.Text.Editor {
 				if (lineIndex >= line.Length)
 					return null;
 
-				var match = regex.Match(line, lineIndex);
+				Match match;
+				try {
+					match = regex.Match(line, lineIndex);
+				}
+				catch (RegexMatchTimeoutException) {
+					lineIndex = line.Length;
+					return null;
+				}
 				if (!match.Success) {
 					lineIndex = line.Length;
 					return null;
@@ -101,7 +108,7 @@ namespace dnSpy.Text.Editor {
 			// protocol identifier
 			"(?:(?:https?|ftp)://)" +
 			// user:pass authentication
-			"(?:\\S+(?::\\S*)?@)?" +
+			"(?:[^\\s:@/?#]*(?::[^\\s@/?#]*)?@)?" +
 			"(?:" +
 			  "(?:\\d{1,3}(?:\\.\\d{1,3}){3})" +
 			"|" +
@@ -118,6 +125,6 @@ namespace dnSpy.Text.Editor {
 			"(?::\\d{2,5})?" +
 			// resource path
 			"(?:[/?#][^\\s}>\\]\"]*)?"
-		, RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.Singleline);
+		, RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.Singleline, TimeSpan.FromMilliseconds(500));
 	}
 }
