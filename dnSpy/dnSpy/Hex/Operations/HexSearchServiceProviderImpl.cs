@@ -44,7 +44,7 @@ namespace dnSpy.Hex.Operations {
 			if (pattern.Length == 0)
 				throw new ArgumentOutOfRangeException(nameof(pattern));
 			if (isCaseSensitive)
-				return CreateByteSearchService(Encoding.Unicode.GetBytes(pattern));
+				return CreateByteSearchService((isBigEndian ? Encoding.BigEndianUnicode : Encoding.Unicode).GetBytes(pattern));
 			if (isBigEndian)
 				return new BigEndianUtf16StringHexSearchService(pattern);
 			return new Utf16StringHexSearchService(pattern);
