@@ -720,6 +720,8 @@ namespace dnSpy.Documents {
 				}
 			}
 
+			// First we try to find a matching assembly that is already loaded in dnSpy.
+
 			if (sourceModuleDir is not null) {
 				document = TryFindFromDir(asmName, dirPath: sourceModuleDir);
 				if (document is not null)
@@ -754,10 +756,21 @@ namespace dnSpy.Documents {
 				}
 			}
 
+			// If we reach this point the assembly, was not yet loaded in dnSpy,
+			// We now try to load it from the search directories.
+
 			if (sourceModuleDir is not null) {
 				document = TryLoadFromDir(asmName, checkVersion: false, checkPublicKeyToken: false, dirPath: sourceModuleDir);
 				if (document is not null)
 					return (document, true);
+			}
+
+			if (configProbePaths is not null) {
+				foreach (var path in configProbePaths) {
+					document = TryLoadFromDir(asmName, checkVersion: false, checkPublicKeyToken: false, dirPath: path);
+					if (document is not null)
+						return (document, true);
+				}
 			}
 
 			if (dotNetPaths is not null) {
