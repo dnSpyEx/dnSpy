@@ -4112,7 +4112,7 @@ namespace dnSpy.Debugger.DotNet.Interpreter.Impl {
 						break;
 
 					case ILValueKind.Float:
-						v3 = v1;
+						v3 = new ConstantFloatILValue(currentMethod.AppDomain.System_Double, ((ConstantFloatILValue)v1).Value);
 						break;
 
 					case ILValueKind.NativeInt:
