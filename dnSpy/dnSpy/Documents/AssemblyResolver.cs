@@ -794,38 +794,46 @@ namespace dnSpy.Documents {
 				return null;
 
 			try {
-				using (var xmlStream = File.OpenRead(configName)) {
-					var doc = new XmlDocument();
-					doc.Load(XmlReader.Create(xmlStream, new XmlReaderSettings { XmlResolver = null }));
+				var sep = Path.DirectorySeparatorChar;
+				var comparison = sep == '\\' ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+				var prefix = Path.GetFullPath(sourceModuleDir).TrimEnd(sep, Path.AltDirectorySeparatorChar) + sep;
 
-					var searchPaths = new List<string>();
+				var doc = new XmlDocument();
+				using (var xmlStream = File.OpenRead(configName))
+				using (var reader = XmlReader.Create(xmlStream, new XmlReaderSettings { XmlResolver = null }))
+					doc.Load(reader);
 
-					foreach (var tmp in doc.GetElementsByTagName("probing")) {
-						if (tmp is not XmlElement probingElem)
+				var searchPaths = new List<string>();
+
+				foreach (var tmp in doc.GetElementsByTagName("probing")) {
+					if (tmp is not XmlElement probingElem)
+						continue;
+					var privatePath = probingElem.GetAttribute("privatePath");
+					if (string2.IsNullOrEmpty(privatePath))
+						continue;
+					string[] paths = privatePath.Split(';');
+					for (int i = 0; i < paths.Length; i++) {
+						var path = paths[i].Trim();
+						if (string2.IsNullOrEmpty(path))
 							continue;
-						var privatePath = probingElem.GetAttribute("privatePath");
-						if (string2.IsNullOrEmpty(privatePath))
-							continue;
-						string[] paths = privatePath.Split(';');
-						for (int i = 0; i < paths.Length; i++) {
-							var path = paths[i].Trim();
-							if (string2.IsNullOrEmpty(path))
-								continue;
-							var newPath = Path.GetFullPath(Path.Combine(sourceModuleDir, path));
-							if (Directory.Exists(newPath) && FileUtils.IsFileInDir(sourceModuleDir, newPath))
+						try {
+							var newPath = Path.GetFullPath(Path.Combine(sourceModuleDir, path.Replace('\\', sep)));
+							if (newPath.Length > prefix.Length && newPath.StartsWith(prefix, comparison) && Directory.Exists(newPath))
 								searchPaths.Add(newPath);
 						}
+						catch (ArgumentException) { }
+						catch (NotSupportedException) { }
+						catch (PathTooLongException) { }
 					}
-
-					return searchPaths;
 				}
+
+				return searchPaths;
 			}
-			catch (ArgumentException) {
-			}
-			catch (IOException) {
-			}
-			catch (XmlException) {
-			}
+			catch (ArgumentException) { }
+			catch (IOException) { }
+			catch (UnauthorizedAccessException) { }
+			catch (NotSupportedException) { }
+			catch (XmlException) { }
 
 			return null;
 		}
@@ -899,10 +907,14 @@ namespace dnSpy.Documents {
 			if (document is not null)
 				return document;
 
+			string? name = assembly.Name.String;
+			if (string2.IsNullOrEmpty(name) || name.IndexOfAny(invalidFileNameChars) >= 0)
+				return null;
+
 			foreach (var winmdPath in GacInfo.WinmdPaths) {
 				string file;
 				try {
-					file = Path.Combine(winmdPath, assembly.Name + ".winmd");
+					file = Path.Combine(winmdPath, name + ".winmd");
 				}
 				catch (ArgumentException) {
 					continue;

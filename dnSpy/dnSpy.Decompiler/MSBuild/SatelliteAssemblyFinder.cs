@@ -83,29 +83,41 @@ namespace dnSpy.Decompiler.MSBuild {
 				if (dirName is null)
 					return searchPaths;
 
-				using (var xmlStream = File.OpenRead(configFileName)) {
-					var doc = new XmlDocument();
-					doc.Load(XmlReader.Create(xmlStream, new XmlReaderSettings { XmlResolver = null }));
-					foreach (object tmp in doc.GetElementsByTagName("probing")) {
-						if (tmp is not XmlElement probingElem)
+				var sep = Path.DirectorySeparatorChar;
+				var comparison = sep == '\\' ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+				var prefix = dirName.TrimEnd(sep, Path.AltDirectorySeparatorChar) + sep;
+
+				var doc = new XmlDocument();
+				using (var xmlStream = File.OpenRead(configFileName))
+				using (var reader = XmlReader.Create(xmlStream, new XmlReaderSettings { XmlResolver = null }))
+					doc.Load(reader);
+
+				foreach (object tmp in doc.GetElementsByTagName("probing")) {
+					if (tmp is not XmlElement probingElem)
+						continue;
+					string privatePath = probingElem.GetAttribute("privatePath");
+					if (string.IsNullOrEmpty(privatePath))
+						continue;
+					string[] paths = privatePath.Split(';');
+					for (int i = 0; i < paths.Length; i++) {
+						string path = paths[i].Trim();
+						if (string.IsNullOrEmpty(path))
 							continue;
-						string privatePath = probingElem.GetAttribute("privatePath");
-						if (string.IsNullOrEmpty(privatePath))
-							continue;
-						string[] paths = privatePath.Split(';');
-						for (int i = 0; i < paths.Length; i++) {
-							string path = paths[i].Trim();
-							if (string.IsNullOrEmpty(path))
-								continue;
-							string newPath = Path.GetFullPath(Path.Combine(dirName, path.Replace('\\', Path.DirectorySeparatorChar)));
-							if (Directory.Exists(newPath) && newPath.StartsWith(dirName + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+						try {
+							var newPath = Path.GetFullPath(Path.Combine(dirName, path.Replace('\\', sep)));
+							if (newPath.Length > prefix.Length && newPath.StartsWith(prefix, comparison) && Directory.Exists(newPath))
 								searchPaths.Add(newPath);
 						}
+						catch (ArgumentException) { }
+						catch (NotSupportedException) { }
+						catch (PathTooLongException) { }
 					}
 				}
 			}
 			catch (ArgumentException) { }
 			catch (IOException) { }
+			catch (UnauthorizedAccessException) { }
+			catch (NotSupportedException) { }
 			catch (XmlException) { }
 
 			return searchPaths;

@@ -181,9 +181,25 @@ namespace dnSpy.Contracts.Decompiler.XmlDoc {
 
 			var fileName = target.Replace ("%PROGRAMFILESDIR%", programFilesDir)
 				.Replace ("%CORSYSDIR%", corSysDir);
-			if (!Path.IsPathRooted (fileName))
-				fileName = Path.Combine (Path.GetDirectoryName (xmlFileName)!, fileName);
-			return LookupLocalizedXmlDoc(fileName);
+
+
+			var xmlDir = Path.GetDirectoryName (Path.GetFullPath (xmlFileName))!;
+			fileName = Path.GetFullPath (Path.Combine (xmlDir, fileName));
+			var comparison = Path.DirectorySeparatorChar == '\\' ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+
+			string[] allowedLocations = [
+				xmlDir,
+				corSysDir,
+				Path.Combine(programFilesDir, "Reference Assemblies"),
+				Path.Combine(programFilesDir, "Microsoft SDKs")
+			];
+
+			foreach (var dir in allowedLocations) {
+				if (fileName.StartsWith (AppendDirectorySeparator (dir), comparison))
+					return LookupLocalizedXmlDoc(fileName);
+			}
+
+			return null;
 		}
 
 		static string AppendDirectorySeparator(string dir)
@@ -394,6 +410,9 @@ namespace dnSpy.Contracts.Decompiler.XmlDoc {
 						// may happen if the documentation file was changed so that the file position no longer starts on a valid XML element
 						return allowReload ? ReloadAndGetDocumentation(key) : null;
 					}
+					catch (UnauthorizedAccessException) {
+						return allowReload ? ReloadAndGetDocumentation(key) : null;
+					}
 				}
 				return val;
 			}
@@ -432,6 +451,9 @@ namespace dnSpy.Contracts.Decompiler.XmlDoc {
 						// may happen if the documentation file was changed so that the file position no longer starts on a valid XML element
 						return allowReload ? ReloadAndGetDocumentation(keyStr) : null;
 					}
+					catch (UnauthorizedAccessException) {
+						return allowReload ? ReloadAndGetDocumentation(keyStr) : null;
+					}
 				}
 				return val;
 			}
@@ -454,6 +476,10 @@ namespace dnSpy.Contracts.Decompiler.XmlDoc {
 				return null;
 			} catch (XmlException) {
 				index = Array.Empty<IndexEntry>(); // clear index to avoid future load attempts
+				return null;
+			}
+			catch (UnauthorizedAccessException) {
+				index = Array.Empty<IndexEntry>();
 				return null;
 			}
 			return GetDocumentation(key, allowReload: false); // prevent infinite reload loops
