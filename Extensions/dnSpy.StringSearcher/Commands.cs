@@ -62,11 +62,20 @@ namespace dnSpy.StringSearcher {
 
 		protected abstract IEnumerable<ModuleDef> GetModules(IMenuItemContext context);
 
+		static IList<ModuleDef> GetModulesFromNode(DocumentTreeNodeData node) {
+			var mod = node.GetModule();
+			if (mod is null)
+				return [];
+			if (mod.Assembly is null)
+				return [mod];
+			return mod.Assembly.Modules;
+		}
+
 		[ExportMenuItem(Header = "res:FindStringReferencesInModuleCommand", Icon = DsImagesAttribute.Search, Group = MenuConstants.GROUP_CTX_DOCUMENTS_OTHER, Order = 0)]
 		sealed class DocumentsCommand : FindStringReferencesInModuleCommand {
 
 			[ImportingConstructor]
-			public DocumentsCommand(IDsToolWindowService toolWindowService, IStringReferencesService stringReferencesService) 
+			public DocumentsCommand(IDsToolWindowService toolWindowService, IStringReferencesService stringReferencesService)
 				: base(toolWindowService, stringReferencesService) {
 			}
 
@@ -76,7 +85,7 @@ namespace dnSpy.StringSearcher {
 					return [];
 
 				return nodes.OfType<DocumentTreeNodeData>()
-					.SelectMany(n => n.GetModule()?.Assembly.Modules ?? [])
+					.SelectMany(GetModulesFromNode)
 					.Distinct();
 			}
 		}
@@ -94,7 +103,7 @@ namespace dnSpy.StringSearcher {
 			protected override IEnumerable<ModuleDef> GetModules(IMenuItemContext context) {
 				return documentTabService.DocumentTreeView.TreeView.SelectedItems
 					.OfType<DocumentTreeNodeData>()
-					.SelectMany(n => n.GetModule()?.Assembly.Modules ?? [])
+					.SelectMany(GetModulesFromNode)
 					.Distinct();
 			}
 		}
@@ -167,7 +176,7 @@ namespace dnSpy.StringSearcher {
 	abstract class OpenReferenceCommandBase : ReferenceCommandBase {
 		readonly bool newTab;
 
-		protected OpenReferenceCommandBase(Lazy<IStringReferencesService> service, bool newTab) 
+		protected OpenReferenceCommandBase(Lazy<IStringReferencesService> service, bool newTab)
 			: base(service) {
 			this.newTab = newTab;
 		}

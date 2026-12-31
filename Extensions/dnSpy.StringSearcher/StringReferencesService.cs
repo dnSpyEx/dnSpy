@@ -158,9 +158,18 @@ namespace dnSpy.StringSearcher {
 		public void AnalyzeTreeViewSelection() {
 			selectedModules = documentTabService.DocumentTreeView.TreeView.SelectedItems
 				.OfType<DocumentTreeNodeData>()
-				.SelectMany(n => n.GetModule()?.Assembly.Modules ?? [])
+				.SelectMany(GetModulesFromNode)
 				.Distinct().ToArray();
 			AnalyzeSelectedModules();
+
+			static IList<ModuleDef> GetModulesFromNode(DocumentTreeNodeData node) {
+				var mod = node.GetModule();
+				if (mod is null)
+					return [];
+				if (mod.Assembly is null)
+					return [mod];
+				return mod.Assembly.Modules;
+			}
 		}
 
 		private void AnalyzeSelectedModules() {
