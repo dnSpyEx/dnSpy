@@ -65,6 +65,7 @@
                 <CheckBox Margin="0 5 5 0" Content="{x:Static p:dnSpy_StringSearcher_Resources.SearchCaseSensitiveSearch}" IsChecked="{Binding Settings.SearchCaseSensitive}" />
                 <CheckBox Margin="0 5 5 0" Content="{x:Static p:dnSpy_StringSearcher_Resources.SearchRegex}" IsChecked="{Binding Settings.SearchIsRegex}" />
                 <CheckBox Margin="0 5 5 0" Content="{x:Static p:dnSpy_StringSearcher_Resources.SearchMatchFormattedString}" IsChecked="{Binding Settings.SearchMatchFormattedString}" />
+                <CheckBox Margin="0 5 5 0" Content="{x:Static p:dnSpy_StringSearcher_Resources.SearchCompilerGeneratedMembers}" IsChecked="{Binding Settings.SearchCompilerGeneratedMembers}" />
             </WrapPanel>
         </StackPanel>
         <ListView

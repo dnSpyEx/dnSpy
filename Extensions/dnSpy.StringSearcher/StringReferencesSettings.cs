@@ -28,6 +28,7 @@ namespace dnSpy.StringSearcher {
 		bool SearchCaseSensitive { get; set; }
 		bool SearchIsRegex { get; set; }
 		bool SearchMatchFormattedString { get; set; }
+		bool SearchCompilerGeneratedMembers { get; set; }
 	}
 
 	class StringReferencesSettings : ViewModelBase, IStringReferencesSettings {
@@ -61,12 +62,23 @@ namespace dnSpy.StringSearcher {
 			}
 		}
 
+		public bool SearchCompilerGeneratedMembers {
+			get;
+			set {
+				if (field != value) {
+					field = value;
+					OnPropertyChanged();
+				}
+			}
+		} = true;
+
 		public StringReferencesSettings Clone() => CopyTo(new StringReferencesSettings());
 
 		public StringReferencesSettings CopyTo(StringReferencesSettings other) {
 			other.SearchCaseSensitive = SearchCaseSensitive;
 			other.SearchIsRegex = SearchIsRegex;
 			other.SearchMatchFormattedString = SearchMatchFormattedString;
+			other.SearchCompilerGeneratedMembers = SearchCompilerGeneratedMembers;
 			return other;
 		}
 	}
@@ -85,6 +97,7 @@ namespace dnSpy.StringSearcher {
 			SearchCaseSensitive = sect.Attribute<bool?>(nameof(SearchCaseSensitive)) ?? SearchCaseSensitive;
 			SearchIsRegex = sect.Attribute<bool?>(nameof(SearchIsRegex)) ?? SearchIsRegex;
 			SearchMatchFormattedString = sect.Attribute<bool?>(nameof(SearchMatchFormattedString)) ?? SearchMatchFormattedString;
+			SearchCompilerGeneratedMembers = sect.Attribute<bool?>(nameof(SearchCompilerGeneratedMembers)) ?? SearchCompilerGeneratedMembers;
 			PropertyChanged += SearchSettingsImpl_PropertyChanged;
 		}
 
@@ -93,6 +106,7 @@ namespace dnSpy.StringSearcher {
 			sect.Attribute(nameof(SearchCaseSensitive), SearchCaseSensitive);
 			sect.Attribute(nameof(SearchIsRegex), SearchIsRegex);
 			sect.Attribute(nameof(SearchMatchFormattedString), SearchMatchFormattedString);
+			sect.Attribute(nameof(SearchCompilerGeneratedMembers), SearchCompilerGeneratedMembers);
 		}
 	}
 }

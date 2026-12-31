@@ -63,6 +63,7 @@ namespace dnSpy.StringSearcher {
 		private readonly IClassificationFormatMapService classificationFormatMapService;
 		private readonly IDocumentTabService documentTabService;
 		private readonly IDotNetImageService dotNetImageService;
+		private readonly IStringReferencesSettings settings;
 		private readonly Action<IEnumerable<StringReference>> addItems;
 		private readonly StringsControlVM vm;
 		private readonly Dispatcher dispatcher;
@@ -97,6 +98,7 @@ namespace dnSpy.StringSearcher {
 			this.classificationFormatMapService = classificationFormatMapService;
 			this.documentTabService = documentTabService;
 			this.dotNetImageService = dotNetImageService;
+			this.settings = settings;
 			UIObject = new StringsControl {
 				DataContext = vm = new StringsControlVM(this, settings)
 			};
@@ -230,7 +232,7 @@ namespace dnSpy.StringSearcher {
 					Object = type,
 				};
 
-				if (!context.Decompiler.ShowMember(type))
+				if (!settings.SearchCompilerGeneratedMembers && !context.Decompiler.ShowMember(type))
 					return;
 
 				var items = new List<StringReference>();
@@ -251,7 +253,7 @@ namespace dnSpy.StringSearcher {
 
 				if (type.HasMethods) {
 					foreach (var method in type.Methods) {
-						if (!context.Decompiler.ShowMember(method))
+						if (!settings.SearchCompilerGeneratedMembers && !context.Decompiler.ShowMember(method))
 							continue;
 
 						var methodContext = typeContext with { Object = method, Container = method };
