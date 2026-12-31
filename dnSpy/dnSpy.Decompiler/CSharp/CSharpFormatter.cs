@@ -1154,7 +1154,7 @@ namespace dnSpy.Decompiler.CSharp {
 							var customCallConv = customCallConvs[i];
 							if (customCallConv.Name.StartsWith("CallConv", StringComparison.Ordinal) &&
 								customCallConv.Name.Length > 8)
-								OutputWrite(customCallConv.Name.Substring(8), BoxedTextColor.Keyword);
+								OutputWrite(IdentifierEscaper.Escape(customCallConv.Name.Substring(8)), BoxedTextColor.Keyword);
 							else
 								Write(customCallConv);
 						}
