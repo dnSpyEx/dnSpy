@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using dnSpy.BamlDecompiler.Baml;
 
 namespace dnSpy.BamlDecompiler {
@@ -46,6 +47,8 @@ namespace dnSpy.BamlDecompiler {
 		}
 
 		public static void ProcessChildren(XamlContext ctx, BamlBlockNode node, BamlElement nodeElem) {
+			RuntimeHelpers.EnsureSufficientExecutionStack();
+
 			ctx.XmlNs.PushScope(nodeElem);
 			nodeElem.Xaml.Element?.AddAnnotation(ctx.XmlNs.CurrentScope);
 			foreach (var child in node.Children) {
