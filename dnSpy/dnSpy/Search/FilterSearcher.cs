@@ -495,6 +495,7 @@ namespace dnSpy.Search {
 					while (++i < nameBuilder.Length && char.IsDigit(nameBuilder[i]))
 						;
 					nameBuilder.Remove(startIndex, i - startIndex);
+					i = startIndex - 1;
 					break;
 				}
 			}
