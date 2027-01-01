@@ -113,7 +113,9 @@ namespace dnSpy.Decompiler {
 
 		static int GetNumberOfOverloads(TypeDef? type, string name, bool checkBaseTypes) {
 			var hash = new HashSet<MethodDef>(MethodEqualityComparer.DontCompareDeclaringTypes);
-			while (type is not null) {
+			for (int i = 0; i < 100; i++) {
+				if (type is null)
+					break;
 				foreach (var m in type.Methods) {
 					if (m.Name == name)
 						hash.Add(m);

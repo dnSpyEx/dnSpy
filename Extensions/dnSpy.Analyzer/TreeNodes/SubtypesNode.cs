@@ -60,7 +60,9 @@ namespace dnSpy.Analyzer.TreeNodes {
 			if (!type.IsClass)
 				yield break;
 
-			while (currentType is not null) {
+			for (int i = 0; i < 100; i++) {
+				if (currentType is null)
+					break;
 				if (IsEqual(currentType.BaseType))
 					yield return new TypeNode(type) { Context = Context };
 

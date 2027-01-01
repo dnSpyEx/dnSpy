@@ -33,7 +33,9 @@ namespace dnSpy.Contracts.Decompiler {
 				var comparableBaseType = baseType.ResolveTypeDef();
 				if (comparableBaseType is null)
 					return false;
-				while (derivedType.BaseType is not null) {
+				for (int i = 0; i < 100; i++) {
+					if (derivedType.BaseType is null)
+						break;
 					var resolvedBaseType = derivedType.BaseType.Resolve();
 					if (resolvedBaseType is null)
 						return false;
