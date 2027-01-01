@@ -41,20 +41,6 @@ namespace dnSpy.Decompiler.ILSpy.Core.VisualBasic {
 			return mr is null ? string.Empty : mr.FullName;
 		}
 
-		/*
-var annotation = type.Annotation<TypeReference>();
-if (annotation is null )
-	return null;
-
-IEntity current = null;
-if (entity is not null) {
-	var typeInfo = entity.Annotation<TypeReference>();
-	current = loader.ReadTypeReference(typeInfo).Resolve(context).GetDefinition();
-}
-
-return loader.ReadTypeReference(annotation, entity: current).Resolve(context);*/
-		public ICSharpCode.NRefactory.TypeSystem.IType ResolveType(ICSharpCode.NRefactory.VB.Ast.AstType type, ICSharpCode.NRefactory.VB.Ast.TypeDeclaration? entity = null) => SpecialType.UnknownType;
-
 		public TypeKind GetTypeKindForAstType(ICSharpCode.NRefactory.CSharp.AstType type) {
 			var annotation = type.Annotation<ITypeDefOrRef>();
 			if (annotation is null)
@@ -63,70 +49,94 @@ return loader.ReadTypeReference(annotation, entity: current).Resolve(context);*/
 			var definition = annotation.ResolveTypeDef();
 			if (definition is null)
 				return TypeKind.Unknown;
-			if (definition.IsClass)
-				return TypeKind.Class;
 			if (definition.IsInterface)
 				return TypeKind.Interface;
 			if (definition.IsEnum)
 				return TypeKind.Enum;
+			if (definition.IsDelegate)
+				return TypeKind.Delegate;
 			if (definition.IsValueType)
 				return TypeKind.Struct;
+			if (definition.IsClass)
+				return TypeKind.Class;
 
 			return TypeKind.Unknown;
 		}
 
 		public TypeCode ResolveExpression(ICSharpCode.NRefactory.CSharp.Expression expression) {
-			var annotation = expression.Annotations.OfType<TypeInformation>().FirstOrDefault();
-
-			if (annotation is null || annotation.InferredType is null)
+			if (expression is ICSharpCode.NRefactory.CSharp.NullReferenceExpression)
 				return TypeCode.Object;
 
-			var definition = annotation.InferredType.GetScopeTypeDefOrRef().ResolveTypeDef();
-
-			if (definition is null)
+			var type = GetInferredType(expression);
+			if (type is null)
 				return TypeCode.Object;
 
-			switch (definition.FullName) {
-			case "System.String":
-				return TypeCode.String;
-			default:
-				break;
-			}
-
-			return TypeCode.Object;
+			return type.ElementType switch {
+				ElementType.Boolean => TypeCode.Boolean,
+				ElementType.Char => TypeCode.Char,
+				ElementType.I1 => TypeCode.SByte,
+				ElementType.U1 => TypeCode.Byte,
+				ElementType.I2 => TypeCode.Int16,
+				ElementType.U2 => TypeCode.UInt16,
+				ElementType.I4 => TypeCode.Int32,
+				ElementType.U4 => TypeCode.UInt32,
+				ElementType.I8 => TypeCode.Int64,
+				ElementType.U8 => TypeCode.UInt64,
+				ElementType.R4 => TypeCode.Single,
+				ElementType.R8 => TypeCode.Double,
+				ElementType.String => TypeCode.String,
+				ElementType.Class => type.FullName == "System.String" ? TypeCode.String : TypeCode.Object,
+				_ => TypeCode.Object
+			};
 		}
 
 		public bool? IsReferenceType(ICSharpCode.NRefactory.CSharp.Expression expression) {
 			if (expression is ICSharpCode.NRefactory.CSharp.NullReferenceExpression)
 				return true;
 
-			var annotation = expression.Annotations.OfType<TypeInformation>().FirstOrDefault();
-
-			if (annotation is null || annotation.InferredType is null)
+			var type = GetInferredType(expression);
+			if (type is null)
 				return null;
 
-			var definition = annotation.InferredType.GetScopeTypeDefOrRef().ResolveTypeDef();
-
-			if (definition is null)
-				return null;
-
-			return !definition.IsValueType;
-		}
-
-		public IEnumerable<ICSharpCode.NRefactory.VB.Ast.InterfaceMemberSpecifier> CreateMemberSpecifiersForInterfaces(IEnumerable<ICSharpCode.NRefactory.VB.Ast.AstType> interfaces) {
-			foreach (var type in interfaces) {
-				var def = type.Annotation<ITypeDefOrRef>().ResolveTypeDef();
-				if (def is null)
-					continue;
-				foreach (var method in def.Methods.Where(m => !m.Name.StartsWith("get_") && !m.Name.StartsWith("set_"))) {
-					yield return ICSharpCode.NRefactory.VB.Ast.InterfaceMemberSpecifier.CreateWithColor((ICSharpCode.NRefactory.VB.Ast.AstType)type.Clone(), method.Name, VisualBasicMetadataTextColorProvider.Instance.GetColor(method));
-				}
-
-				foreach (var property in def.Properties) {
-					yield return ICSharpCode.NRefactory.VB.Ast.InterfaceMemberSpecifier.CreateWithColor((ICSharpCode.NRefactory.VB.Ast.AstType)type.Clone(), property.Name, VisualBasicMetadataTextColorProvider.Instance.GetColor(property));
-				}
+			switch (type.ElementType) {
+			case ElementType.Void:
+			case ElementType.Boolean:
+			case ElementType.Char:
+			case ElementType.I1:
+			case ElementType.U1:
+			case ElementType.I2:
+			case ElementType.U2:
+			case ElementType.I4:
+			case ElementType.U4:
+			case ElementType.I8:
+			case ElementType.U8:
+			case ElementType.R4:
+			case ElementType.R8:
+			case ElementType.ValueType:
+			case ElementType.TypedByRef:
+			case ElementType.I:
+			case ElementType.U:
+			case ElementType.FnPtr:
+			case ElementType.Ptr:
+				return false;
+			case ElementType.String:
+			case ElementType.Class:
+			case ElementType.Array:
+			case ElementType.Object:
+			case ElementType.SZArray:
+				return true;
+			case ElementType.GenericInst:
+				return ((GenericInstSig)type).GenericType.RemovePinnedAndModifiers().ElementType switch {
+					ElementType.Class => true,
+					ElementType.ValueType => false,
+					_ => null
+				};
 			}
+			return null;
 		}
+
+		static TypeSig? GetInferredType(ICSharpCode.NRefactory.CSharp.Expression expression) => expression.Annotations
+			.OfType<TypeInformation>().FirstOrDefault()?.InferredType.RemovePinnedAndModifiers();
 
 		public bool HasEvent(ICSharpCode.NRefactory.VB.Ast.Expression expression) => expression.Annotation<EventDef>() is not null;
 
