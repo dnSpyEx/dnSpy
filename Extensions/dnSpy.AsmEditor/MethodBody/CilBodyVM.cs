@@ -25,6 +25,7 @@ using System.Linq;
 using System.Windows.Input;
 using dnlib.DotNet;
 using dnlib.DotNet.Emit;
+using dnlib.DotNet.Pdb;
 using dnSpy.AsmEditor.Commands;
 using dnSpy.AsmEditor.DnlibDialogs;
 using dnSpy.AsmEditor.ViewHelpers;
@@ -110,6 +111,8 @@ namespace dnSpy.AsmEditor.MethodBody {
 		internal TypeSigCreatorOptions TypeSigCreatorOptions { get; }
 
 		readonly MethodDef ownerMethod;
+		CilBodyOptions? pdbOptions;
+		Dictionary<object, object>? pdbOperands;
 
 		public CilBodyVM(CilBodyOptions options, ModuleDef ownerModule, IDecompilerService decompilerService, TypeDef ownerType, MethodDef ownerMethod, bool initialize) {
 			OwnerModule = ownerModule;
@@ -743,6 +746,9 @@ namespace dnSpy.AsmEditor.MethodBody {
 				foreach (var instr in options.Instructions)
 					((InstructionVM)ops[instr]).Initialize(new InstructionOptions(ops, instr));
 
+				pdbOptions = options.PdbMethod is null ? null : options;
+				pdbOperands = pdbOptions is null ? null : ops;
+
 				KeepOldMaxStack = options.KeepOldMaxStack;
 				InitLocals = options.InitLocals;
 				MaxStack.Value = options.MaxStack;
@@ -789,7 +795,86 @@ namespace dnSpy.AsmEditor.MethodBody {
 			options.Instructions.AddRange(InstructionsListVM.Select(a => a.CreateInstructionOptions().CopyTo(ops, (Instruction)ops[a])));
 			options.ExceptionHandlers.Clear();
 			options.ExceptionHandlers.AddRange(ExceptionHandlersListVM.Select(a => a.CreateExceptionHandlerOptions().Create(ops)));
+			options.PdbMethod = CopyPdbMethod(ops, options.Instructions);
 			return options;
+		}
+
+		PdbMethod? CopyPdbMethod(Dictionary<object, object> operands, List<Instruction> instructions) {
+			if (pdbOptions?.PdbMethod?.Scope is not PdbScope scope || pdbOperands is null || instructions.Count == 0)
+				return null;
+
+			var indexes = new Dictionary<Instruction, int>();
+			for (int i = 0; i < instructions.Count; i++)
+				indexes.Add(instructions[i], i);
+
+			// PDB scope ends are exclusive. A deleted boundary moves to the next surviving instruction.
+			var boundaries = new Dictionary<Instruction, int>();
+			var originalInstructions = pdbOptions.Instructions;
+			int next = instructions.Count;
+			for (int i = originalInstructions.Count - 1; i >= 0; i--) {
+				var original = originalInstructions[i];
+				if (operands.TryGetValue(pdbOperands[original], out var instruction))
+					next = indexes[(Instruction)instruction];
+				boundaries.Add(original, next);
+			}
+
+			bool wholeMethod = scope.End is null && (scope.Start is null ||
+				(originalInstructions.Count != 0 && scope.Start == originalInstructions[0]));
+			var newScope = CopyScope(scope, 0, instructions.Count, wholeMethod);
+			return newScope is null ? null : new PdbMethod { Scope = newScope };
+
+			PdbScope? CopyScope(PdbScope original, int parentStart, int parentEnd, bool wholeMethod = false) {
+				int start = 0;
+				int end = instructions.Count;
+				if (!wholeMethod && original.Start is not null && !boundaries.TryGetValue(original.Start, out start))
+					return null;
+				if (original.End is not null && !boundaries.TryGetValue(original.End, out end))
+					return null;
+				if (start < parentStart || end > parentEnd || start >= end)
+					return null;
+
+				var copy = new PdbScope {
+					Start = instructions[start],
+					End = end == instructions.Count ? null : instructions[end],
+					ImportScope = original.ImportScope,
+				};
+				foreach (var ns in original.Namespaces)
+					copy.Namespaces.Add(ns);
+				foreach (var constant in original.Constants)
+					copy.Constants.Add(constant);
+				foreach (var info in original.CustomDebugInfos)
+					copy.CustomDebugInfos.Add(info);
+				foreach (var variable in original.Variables) {
+					if (variable.Local is null || !pdbOperands.TryGetValue(variable.Local, out var vm) ||
+						!operands.TryGetValue(vm, out var operand))
+						continue;
+
+					var local = (Local)operand;
+					string? name = variable.Local.Name == local.Name ? variable.Name : local.Name;
+					var attributes = variable.Local.Attributes == local.Attributes ? variable.Attributes : local.Attributes;
+					var newVariable = new PdbLocal(local, name, attributes);
+					if (new SigComparer().Equals(variable.Local.Type, local.Type)) {
+						foreach (var info in variable.CustomDebugInfos)
+							newVariable.CustomDebugInfos.Add(info);
+					}
+					copy.Variables.Add(newVariable);
+				}
+				var children = new List<PdbScope>();
+				foreach (var child in original.Scopes) {
+					var newChild = CopyScope(child, start, end);
+					if (newChild is not null)
+						children.Add(newChild);
+				}
+				children.Sort((a, b) => indexes[a.Start].CompareTo(indexes[b.Start]));
+				int previousEnd = start;
+				foreach (var child in children) {
+					if (indexes[child.Start] >= previousEnd) {
+						copy.Scopes.Add(child);
+						previousEnd = child.End is null ? instructions.Count : indexes[child.End];
+					}
+				}
+				return copy;
+			}
 		}
 
 		public override bool HasError {
