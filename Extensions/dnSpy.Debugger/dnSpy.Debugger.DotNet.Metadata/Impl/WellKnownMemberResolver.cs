@@ -59,8 +59,10 @@ namespace dnSpy.Debugger.DotNet.Metadata.Impl {
 						if (!checkedModules.Add(module))
 							continue;
 
-						// There are no well known types in dynamic/in-memory assemblies
-						if (module.IsDynamic || module.IsInMemory)
+						// There are no well known types in dynamic
+						// We do not exclude in memory modules since in modern single file self-contained binaries,
+						// the core library is loaded in memory.
+						if (module.IsDynamic)
 							continue;
 
 						foreach (var type in module.GetTypes()) {
