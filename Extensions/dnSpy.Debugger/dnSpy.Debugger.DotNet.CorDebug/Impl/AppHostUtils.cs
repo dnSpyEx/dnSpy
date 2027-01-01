@@ -107,8 +107,7 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Impl {
 		// .NET Core 3.0
 		internal static bool IsDotNetBundleV2_or_AppHost(string filename) {
 			try {
-				var data = ReadBytes(filename, 512 * 1024);
-				return GetOffset(data, apphostSigV2) >= 0;
+				return FileContains(filename, apphostSigV2);
 			}
 			catch {
 			}
@@ -129,6 +128,22 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Impl {
 				if (sizeRead != data.Length)
 					throw new IOException($"Wanted to read {data.Length} bytes, but could only read {sizeRead} bytes, file '{filename}'");
 				return data;
+			}
+		}
+
+		static bool FileContains(string filename, byte[] pattern) {
+			using (var file = File.OpenRead(filename)) {
+				var buffer = new byte[64 * 1024 + pattern.Length - 1];
+				int kept = 0;
+				int sizeRead;
+				while ((sizeRead = file.Read(buffer, kept, buffer.Length - kept)) > 0) {
+					int length = kept + sizeRead;
+					if (GetOffset(buffer, length, pattern) >= 0)
+						return true;
+					kept = Math.Min(length, pattern.Length - 1);
+					Buffer.BlockCopy(buffer, length - kept, buffer, 0, kept);
+				}
+				return false;
 			}
 		}
 
@@ -225,22 +240,24 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Impl {
 			return true;
 		}
 
-		static int GetOffset(byte[] bytes, byte[] pattern) {
+		static int GetOffset(byte[] bytes, byte[] pattern) => GetOffset(bytes, bytes.Length, pattern);
+
+		static int GetOffset(byte[] bytes, int length, byte[] pattern) {
 			int si = 0;
 			var b = pattern[0];
-			while (si < bytes.Length) {
-				si = Array.IndexOf(bytes, b, si);
+			while (si < length) {
+				si = Array.IndexOf(bytes, b, si, length - si);
 				if (si < 0)
 					break;
-				if (Match(bytes, si, pattern))
+				if (Match(bytes, length, si, pattern))
 					return si;
 				si++;
 			}
 			return -1;
 		}
 
-		static bool Match(byte[] bytes, int index, byte[] pattern) {
-			if (index + pattern.Length > bytes.Length)
+		static bool Match(byte[] bytes, int length, int index, byte[] pattern) {
+			if (index + pattern.Length > length)
 				return false;
 			for (int i = 0; i < pattern.Length; i++) {
 				if (bytes[index + i] != pattern[i])
