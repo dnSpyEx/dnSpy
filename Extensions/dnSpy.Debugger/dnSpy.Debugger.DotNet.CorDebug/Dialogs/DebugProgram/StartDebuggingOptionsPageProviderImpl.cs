@@ -42,6 +42,7 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Dialogs.DebugProgram {
 		public override IEnumerable<StartDebuggingOptionsPage> Create(StartDebuggingOptionsPageContext context) {
 			yield return new DotNetFrameworkStartDebuggingOptionsPage(pickFilename, pickDirectory, environmentEditorService);
 			yield return new DotNetStartDebuggingOptionsPage(pickFilename, pickDirectory, environmentEditorService);
+			yield return new FerriteStartDebuggingOptionsPage(pickFilename, pickDirectory, environmentEditorService);
 		}
 	}
 }

@@ -48,7 +48,7 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Dialogs.AttachToProcess {
 			int bitness = IntPtr.Size * 8;
 			var dbgShimFilename = DotNetHelpers.GetDebugShimFilename(bitness);
 			foreach (var ccInfo in CoreCLRHelper.GetCoreCLRInfos(process.Id, null, dbgShimFilename))
-				yield return new DotNetAttachProgramOptions(process.Id, ccInfo.CoreCLRTypeInfo.Version, ccInfo.CoreCLRTypeInfo.CoreCLRFilename);
+				yield return new DotNetAttachProgramOptions(process.Id, ccInfo.CoreCLRTypeInfo.Version, ccInfo.CoreCLRTypeInfo.CoreCLRFilename, null);
 		}
 	}
 
@@ -62,10 +62,11 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Dialogs.AttachToProcess {
 		readonly string? clrModuleVersion;
 		readonly string? coreCLRFilename;
 
-		public DotNetAttachProgramOptions(int pid, string? clrModuleVersion, string? coreCLRFilename) {
+		public DotNetAttachProgramOptions(int pid, string? clrModuleVersion, string? coreCLRFilename, string? runtimeName) {
 			ProcessId = pid;
 			RuntimeId = new DotNetRuntimeId(clrModuleVersion);
-			RuntimeName = "CoreCLR " + clrModuleVersion;
+			// clrModuleVersion is an opaque dbgshim string (eg. "00000004;00004e74;00007FF9F28B0000"), show the real version
+			RuntimeName = runtimeName ?? "CoreCLR " + (Ferrite.FerriteInstall.GetRuntimeVersion(coreCLRFilename) ?? clrModuleVersion);
 			this.clrModuleVersion = clrModuleVersion;
 			this.coreCLRFilename = coreCLRFilename;
 		}

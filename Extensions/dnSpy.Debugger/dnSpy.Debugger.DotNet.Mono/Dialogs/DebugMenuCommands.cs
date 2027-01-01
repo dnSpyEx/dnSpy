@@ -40,13 +40,15 @@ namespace dnSpy.Debugger.DotNet.Mono.Dialogs {
 			}
 
 			public override void Execute(IMenuItemContext context) {
+				// Unity and Ferrite (Rust's engine, CoreCLR) games share one menu item and dialog
 				var options = new ShowAttachToProcessDialogOptions {
-					ProcessType = "Unity",
+					ProcessType = "Unity/Ferrite",
 					ProviderNames = new[] {
 						PredefinedAttachProgramOptionsProviderNames.UnityEditor,
 						PredefinedAttachProgramOptionsProviderNames.UnityPlayer,
+						PredefinedAttachProgramOptionsProviderNames.Ferrite,
 					},
-					Message = dnSpy_Debugger_DotNet_Mono_Resources.AttachToUnityProcess_DebugBuildsOnlyMessage,
+					Message = dnSpy_Debugger_DotNet_Mono_Resources.AttachToUnityProcess_DebugBuildsOnlyMessage.TrimEnd('.') + ". Ferrite: CoreCLR builds only, not NativeAOT.",
 					InfoLink = new AttachToProcessLinkInfo {
 						ToolTipMessage = DebuggingUnityGamesHelper.DebuggingUnityGamesText,
 						Url = DebuggingUnityGamesHelper.DebuggingUnityGamesUrl,
@@ -55,7 +57,7 @@ namespace dnSpy.Debugger.DotNet.Mono.Dialogs {
 				showAttachToProcessDialog.Value.Attach(options);
 			}
 			public override bool IsVisible(IMenuItemContext context) => mustBeDebugging is null || dbgManager.Value.IsDebugging == mustBeDebugging;
-			public override string? GetHeader(IMenuItemContext context) => string.Format(dnSpy_Debugger_DotNet_Mono_Resources.AttachToProcessXCommand, "_Unity");
+			public override string? GetHeader(IMenuItemContext context) => string.Format(dnSpy_Debugger_DotNet_Mono_Resources.AttachToProcessXCommand, "_Unity/Ferrite");
 		}
 
 		[ExportMenuItem(OwnerGuid = MenuConstants.APP_MENU_DEBUG_GUID, Icon = DsImagesAttribute.Metadata, Group = MenuConstants.GROUP_APP_MENU_DEBUG_START, Order = 40)]
