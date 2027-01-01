@@ -94,6 +94,16 @@ namespace dndbg.Engine {
 					return fileName;
 			}
 
+			// Try to find the file by searching all installed .NET runtimes.
+			var allPaths = dotNetPathProvider.GetSharedDotNetPaths();
+			foreach (var path in allPaths) {
+				if (path.Bitness != IntPtr.Size * 8)
+					continue;
+				var fileName = Path.Combine(path.Path, libraryName);
+				if (File.Exists(fileName) && VerifyPEMatches(fileName, timeStamp, sizeOfImage))
+					return fileName;
+			}
+
 			// Fall back to file path net to the runtime dll
 			return defaultFileName;
 		}
