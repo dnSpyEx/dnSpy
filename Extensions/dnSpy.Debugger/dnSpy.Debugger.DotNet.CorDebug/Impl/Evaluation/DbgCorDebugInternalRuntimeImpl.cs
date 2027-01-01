@@ -52,6 +52,7 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Impl.Evaluation {
 		ICorDebugValueConverter ICorDebugRuntime.ValueConverter => corDebugValueConverter;
 
 		readonly DbgEngineImpl engine;
+		internal DbgEngineImpl Engine => engine;
 		readonly Dictionary<DmdWellKnownType, ClassHook> classHooks;
 		readonly ICorDebugValueConverter corDebugValueConverter;
 

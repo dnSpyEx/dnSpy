@@ -30,6 +30,7 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Impl {
 	[Export(typeof(DbgEngineImplDependencies))]
 	sealed class DbgEngineImplDependencies {
 		public DebuggerSettings DebuggerSettings { get; }
+		public Lazy<UI.UIDispatcher> UIDispatcher { get; }
 		public Lazy<DbgDotNetNativeCodeLocationFactory> DbgDotNetNativeCodeLocationFactory { get; }
 		public Lazy<DbgDotNetCodeLocationFactory> DbgDotNetCodeLocationFactory { get; }
 		public ClrDacProvider ClrDacProvider { get; }
@@ -38,8 +39,9 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Impl {
 		public DbgEngineStepperFactory EngineStepperFactory { get; }
 
 		[ImportingConstructor]
-		DbgEngineImplDependencies(DebuggerSettings debuggerSettings, Lazy<DbgDotNetNativeCodeLocationFactory> dbgDotNetNativeCodeLocationFactory, Lazy<DbgDotNetCodeLocationFactory> dbgDotNetCodeLocationFactory, ClrDacProvider clrDacProvider, DbgModuleMemoryRefreshedNotifier2 dbgModuleMemoryRefreshedNotifier, DbgRawMetadataService rawMetadataService, DbgEngineStepperFactory dbgEngineStepperFactory) {
+		DbgEngineImplDependencies(DebuggerSettings debuggerSettings, Lazy<DbgDotNetNativeCodeLocationFactory> dbgDotNetNativeCodeLocationFactory, Lazy<DbgDotNetCodeLocationFactory> dbgDotNetCodeLocationFactory, ClrDacProvider clrDacProvider, DbgModuleMemoryRefreshedNotifier2 dbgModuleMemoryRefreshedNotifier, DbgRawMetadataService rawMetadataService, DbgEngineStepperFactory dbgEngineStepperFactory, Lazy<UI.UIDispatcher> uiDispatcher) {
 			DebuggerSettings = debuggerSettings;
+			UIDispatcher = uiDispatcher;
 			DbgDotNetNativeCodeLocationFactory = dbgDotNetNativeCodeLocationFactory;
 			DbgDotNetCodeLocationFactory = dbgDotNetCodeLocationFactory;
 			ClrDacProvider = clrDacProvider;

@@ -241,5 +241,16 @@ namespace dnSpy.Contracts.Debugger {
 		/// Show the full string value even if it's a very long string
 		/// </summary>
 		public abstract bool FullString { get; set; }
+
+		/// <summary>
+		/// Break before Environment.FailFast() or Environment.Exit() ends the process
+		/// </summary>
+		public abstract bool BreakOnFailFastAndExit { get; set; }
+
+		/// <summary>
+		/// Ferrite: hide the time the process spends paused in the debugger from the game (shift its
+		/// real-time clocks and relax packet-flood kicks while the network backlog drains)
+		/// </summary>
+		public abstract bool CompensateFerritePauses { get; set; }
 	}
 }
