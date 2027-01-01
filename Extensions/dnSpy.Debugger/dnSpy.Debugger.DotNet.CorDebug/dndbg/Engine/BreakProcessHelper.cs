@@ -83,7 +83,7 @@ namespace dndbg.Engine {
 
 			debugger.RemoveBreakpoint(breakpoint!);
 			breakpoint = null;
-			Debug.Assert(!mod.IsDynamic && !mod.IsInMemory);
+			Debug.Assert(!mod.IsDynamic);
 			// It's not a dyn/in-mem module so id isn't used
 			var moduleId = debugger.TryGetModuleId(mod) ?? mod.GetModuleId(uint.MaxValue);
 			SetILBreakpoint(moduleId, methodToken);
@@ -103,19 +103,17 @@ namespace dndbg.Engine {
 
 			if (GacInfo.IsGacPath(filename))
 				return false;
-			if (IsInDirOrSubDir(Path.GetDirectoryName(debugger.CLRPath)!, filename))
-				return false;
 
-			return true;
+			var clrDir = NormalizeDir(Path.GetDirectoryName(debugger.CLRPath)!);
+			if (!NormalizeDir(filename).StartsWith(clrDir, StringComparison.OrdinalIgnoreCase))
+				return true;
+
+			var processDir = Path.GetDirectoryName(debugger.Current.Process?.Filename);
+			return !string2.IsNullOrEmpty(processDir) && clrDir.Equals(NormalizeDir(processDir), StringComparison.OrdinalIgnoreCase);
 		}
 
-		static bool IsInDirOrSubDir(string dir, string filename) {
-			dir = dir.Replace(Path.AltDirectorySeparatorChar, Path.DirectorySeparatorChar);
-			if (dir.Length > 0 && dir[dir.Length - 1] != Path.DirectorySeparatorChar)
-				dir += Path.DirectorySeparatorChar.ToString();
-			filename = filename.Replace(Path.AltDirectorySeparatorChar, Path.DirectorySeparatorChar);
-			return filename.StartsWith(dir, StringComparison.OrdinalIgnoreCase);
-		}
+		static string NormalizeDir(string path) =>
+			Path.GetFullPath(path).TrimEnd('\\', '/') + Path.DirectorySeparatorChar;
 
 		static uint GetEntryPointToken(CorModule mod) {
 			if (File.Exists(mod.Name)) {
