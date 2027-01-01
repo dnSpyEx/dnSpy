@@ -1587,4 +1587,7 @@ Do you wish to continue?</value>
   <data name="Column_LoadModule" xml:space="preserve">
     <value>Load</value>
   </data>
+  <data name="DbgSettings_RememberStartDebuggingOptions" xml:space="preserve">
+    <value>Remember the last used Debug Program options after dnSpy is restarted</value>
+  </data>
 </root>
