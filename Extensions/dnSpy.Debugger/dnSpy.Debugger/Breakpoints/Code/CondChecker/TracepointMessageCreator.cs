@@ -356,8 +356,9 @@ namespace dnSpy.Debugger.Breakpoints.Code.CondChecker {
 
 				case TracepointMessageKind.WriteEvaluatedExpression:
 					output.Write(DbgTextColor.Punctuation, msg.Substring(pos, 1));
-					output.Write(DbgTextColor.Text, msg.Substring(pos + 1, part.Length - 2));
-					output.Write(DbgTextColor.Punctuation, msg.Substring(pos + part.Length - 1, 1));
+					output.Write(DbgTextColor.Text, part.String!);
+					if (part.Length == part.String!.Length + 2)
+						output.Write(DbgTextColor.Punctuation, msg.Substring(pos + part.Length - 1, 1));
 					break;
 
 				case TracepointMessageKind.WriteAddress:
