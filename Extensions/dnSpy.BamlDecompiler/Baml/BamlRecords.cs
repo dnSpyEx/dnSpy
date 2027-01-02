@@ -98,7 +98,8 @@ namespace dnSpy.BamlDecompiler.Baml {
 			int size = reader.ReadEncodedInt();
 
 			ReadData(reader, size - (int)(reader.BaseStream.Position - pos));
-			Debug.Assert(reader.BaseStream.Position - pos == size);
+			// PropertyCustom does not always use the full size, see PropertyCustomRecord.GetDataLength()
+			Debug.Assert(Type == BamlRecordType.PropertyCustom || reader.BaseStream.Position - pos == size);
 		}
 
 		static int SizeofEncodedInt(int val) {
@@ -309,7 +310,43 @@ namespace dnSpy.BamlDecompiler.Baml {
 			long pos = reader.BaseStream.Position;
 			AttributeId = reader.ReadUInt16();
 			RawSerializerTypeId = reader.ReadUInt16();
-			Data = reader.ReadBytes(size - (int)(reader.BaseStream.Position - pos));
+			Data = reader.ReadBytes(GetDataLength(reader, size - (int)(reader.BaseStream.Position - pos)));
+		}
+
+		int GetDataLength(BamlBinaryReader reader, int sizedLength) {
+			long start = reader.BaseStream.Position;
+			long length = sizedLength;
+
+			// The WPF BAML reader does not respect the size of the record for some serializers.
+			switch ((KnownTypes)SerializerTypeId) {
+			case KnownTypes.BooleanConverter:
+				length = 1;
+				break;
+
+			case KnownTypes.DependencyPropertyConverter:
+				if (sizedLength != 2) {
+					reader.ReadUInt16();
+					reader.ReadString();
+					length = reader.BaseStream.Position - start;
+				}
+				break;
+
+			case KnownTypes.XamlInt32CollectionSerializer:
+				byte type = reader.ReadByte();
+				long count = reader.ReadInt32();
+				if (type == 1)
+					length = 9;
+				else if (type == 2)
+					length = 5 + count;
+				else if (type == 3)
+					length = 5 + count * 2;
+				else if (type == 4)
+					length = 5 + count * 4;
+				break;
+			}
+
+			reader.BaseStream.Position = start;
+			return (int)Math.Min(length, reader.BaseStream.Length - start);
 		}
 
 		protected override void WriteData(BamlBinaryWriter writer) {

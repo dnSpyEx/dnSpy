@@ -108,6 +108,10 @@ namespace dnSpy.BamlDecompiler.Baml {
 			for (int i = 0; i < document.Count; i++) {
 				token.ThrowIfCancellationRequested();
 
+				// WPF's BAML reader skips DocumentStart records in the middle of the document.
+				if (i > 0 && document[i].Type == BamlRecordType.DocumentStart)
+					continue;
+
 				if (IsHeader(document[i])) {
 					var prev = current;
 
