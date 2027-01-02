@@ -311,6 +311,7 @@ namespace dnSpy.AsmEditor.MethodBody {
 		readonly MethodNode methodNode;
 		readonly MethodBodyOptions newOptions;
 		readonly dnlib.DotNet.Emit.MethodBody origMethodBody;
+		readonly dnlib.DotNet.MethodImplAttributes origCodeType;
 		bool isBodyModified;
 
 		ReplaceILMethodBodyWithStub(IMethodAnnotations methodAnnotations, MethodNode methodNode, MethodBodyOptions options) {
@@ -318,6 +319,7 @@ namespace dnSpy.AsmEditor.MethodBody {
 			this.methodNode = methodNode;
 			newOptions = options;
 			origMethodBody = methodNode.MethodDef.MethodBody;
+			origCodeType = methodNode.MethodDef.CodeType;
 		}
 
 		public string Description => dnSpy_AsmEditor_Resources.ReplaceMethodBodyWithStubCommand2;
@@ -330,6 +332,7 @@ namespace dnSpy.AsmEditor.MethodBody {
 
 		public void Undo() {
 			methodNode.MethodDef.MethodBody = origMethodBody;
+			methodNode.MethodDef.CodeType = origCodeType;
 			methodAnnotations.SetBodyModified(methodNode.MethodDef, isBodyModified);
 		}
 
