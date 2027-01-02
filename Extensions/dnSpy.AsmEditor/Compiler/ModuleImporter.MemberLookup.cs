@@ -59,6 +59,7 @@ namespace dnSpy.AsmEditor.Compiler {
 				properties.Clear();
 				events.Clear();
 				methods.Clear();
+				methodOverrides.Clear();
 				fields.Clear();
 				foreach (var p in targetType.Properties)
 					properties[p] = p;
