@@ -36,8 +36,8 @@ namespace dndbg.Engine {
 		public static extern bool VirtualProtectEx(IntPtr hProcess, IntPtr lpAddress, IntPtr dwSize, uint flNewProtect, out uint lpflOldProtect);
 		public const uint PAGE_EXECUTE_READWRITE = 0x40;
 
-		[DllImport("kernel32", CharSet = CharSet.Ansi, SetLastError = true)]
-		public static extern IntPtr LoadLibraryEx([In, MarshalAs(UnmanagedType.LPStr)] string lpFileName, IntPtr hFile, uint dwFlags);
+		[DllImport("kernel32", CharSet = CharSet.Unicode, SetLastError = true)]
+		public static extern IntPtr LoadLibraryEx([In, MarshalAs(UnmanagedType.LPWStr)] string lpFileName, IntPtr hFile, uint dwFlags);
 		public const uint LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR = 0x00000100;
 		public const uint LOAD_LIBRARY_SEARCH_DEFAULT_DIRS = 0x00001000;
 
