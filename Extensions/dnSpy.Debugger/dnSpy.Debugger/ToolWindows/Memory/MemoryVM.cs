@@ -54,6 +54,7 @@ namespace dnSpy.Debugger.ToolWindows.Memory {
 			this.uiDispatcher = uiDispatcher;
 			this.processHexBufferProvider = processHexBufferProvider;
 			dbgManager.IsDebuggingChanged += DbgManager_IsDebuggingChanged;
+			dbgManager.IsRunningChanged += DbgManager_IsDebuggingChanged;
 			InitializeCanEditMemory_UI();
 		}
 
